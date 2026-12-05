@@ -3,10 +3,17 @@ import SwiftUI
 /// The card beside the orbit. What it shows follows what you clicked.
 struct LaneView: View {
     @Environment(Store.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The lane on screen. It follows `store.shownLane` with its own
+    /// animation: a change made from the toolbar (History) reaches this view
+    /// without the toolbar's animation, so the card sometimes slid in and
+    /// sometimes just appeared.
+    @State private var shown: Lane?
 
     var body: some View {
+        let lane = shown ?? store.shownLane
         Group {
-            switch store.shownLane {
+            switch lane {
             case .log: FlightLogCard()
             case .history: HistoryCard()
             case .crowd: CrowdCard()
@@ -16,9 +23,18 @@ struct LaneView: View {
             case .detail: TransferCard()
             }
         }
-        .id(store.shownLane)
-        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
-        .animation(.spring(duration: 0.32, bounce: 0.25), value: store.shownLane)
+        .id(lane)
+        .transition(reduceMotion
+            ? .opacity
+            : .asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+        .onChange(of: store.shownLane, initial: true) { _, new in
+            guard new != shown else { return }
+            if shown == nil {
+                shown = new
+            } else {
+                withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.32, bounce: 0.25)) { shown = new }
+            }
+        }
     }
 }
 
