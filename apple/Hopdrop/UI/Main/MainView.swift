@@ -40,9 +40,9 @@ struct MainView: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            if store.visOpen && !store.flipped {
+            if !store.flipped {
                 // Starts at the button's left edge; wider pills run on to the right.
-                VisibilityPills()
+                VisibilityPills(isOpen: store.visOpen)
                     .fixedSize()
                     .frame(width: store.visButtonWidth, alignment: .leading)
                     .padding(.top, 8)
@@ -67,7 +67,6 @@ struct MainView: View {
             if let wipe { StyleWipe(theme: wipe).transition(.opacity) }
         }
         .animation(.spring(duration: 0.25, bounce: 0.2), value: store.cmdOpen)
-        .animation(.spring(duration: 0.25, bounce: 0.3), value: store.visOpen)
         .animation(.spring(duration: 0.25, bounce: 0.2), value: store.shelfOpen)
         .animation(.spring(duration: 0.25, bounce: 0.2), value: store.textOpen)
         .animation(.spring(duration: 0.22, bounce: 0.2), value: store.confirm)
@@ -121,13 +120,12 @@ struct MainView: View {
         }
     }
 
-    /// A clear layer that closes the visibility pills when clicked anywhere else.
-    @ViewBuilder
+    /// A light shade that closes the visibility pills when clicked anywhere else.
     private var dim: some View {
-        if store.visOpen {
-            Color.black.opacity(0.16)
-                .onTapGesture { store.visOpen = false }
-        }
+        Color.black.opacity(store.visOpen ? 0.16 : 0)
+            .allowsHitTesting(store.visOpen)
+            .onTapGesture { store.visOpen = false }
+            .animation(.easeOut(duration: 0.2), value: store.visOpen)
     }
 
     /// Less blur gives a thinner material.

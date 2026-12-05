@@ -36,12 +36,10 @@ struct HeaderToolbar: ToolbarContent {
         .sharedBackgroundVisibility(.hidden)
 
         ToolbarItem(placement: .primaryAction) {
-            HStack(spacing: 8) {
-                if store.flipped {
-                    IconButton(symbol: "house", label: "Back to Hopdrop", tip: "Back · Esc") {
-                        withAnimation(.easeInOut(duration: 0.28)) { store.flipped = false }
-                    }
-                } else {
+            // Both sets stay laid out so the item keeps one width: swapping
+            // them made the toolbar resize and the controls slide in from the left.
+            ZStack(alignment: .trailing) {
+                HStack(spacing: 8) {
                     VisibilityButton()
                     IconButton(symbol: theme.dark ? "sun.max" : "moon", label: theme.dark ? "Switch to light" : "Switch to dark") {
                         store.look.appearance = theme.dark ? .light : .dark
@@ -53,7 +51,17 @@ struct HeaderToolbar: ToolbarContent {
                         withAnimation(.easeInOut(duration: 0.28)) { store.flipped = true }
                     }
                 }
+                .opacity(store.flipped ? 0 : 1)
+                .allowsHitTesting(!store.flipped)
+                .accessibilityHidden(store.flipped)
+                IconButton(symbol: "house", label: "Back to Hopdrop", tip: "Back · Esc") {
+                    withAnimation(.easeInOut(duration: 0.28)) { store.flipped = false }
+                }
+                .opacity(store.flipped ? 1 : 0)
+                .allowsHitTesting(store.flipped)
+                .accessibilityHidden(!store.flipped)
             }
+            .animation(.easeInOut(duration: 0.2), value: store.flipped)
             .padding(.trailing, 4)
             .environment(\.theme, theme)
             .environment(store)

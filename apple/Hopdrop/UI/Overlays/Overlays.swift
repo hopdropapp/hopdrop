@@ -91,11 +91,16 @@ struct CommandList: View {
 struct VisibilityPills: View {
     @Environment(\.theme) private var theme
     @Environment(Store.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var isOpen: Bool
 
     var body: some View {
         let p = theme.palette
+        let all = Visibility.allCases
+        // Always laid out: the pills drop out of the button one after another
+        // and fold back up the other way round.
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(Visibility.allCases) { v in
+            ForEach(Array(all.enumerated()), id: \.element) { rank, v in
                 let on = store.settings.visibility == v
                 Button {
                     store.settings.visibility = v
@@ -115,9 +120,36 @@ struct VisibilityPills: View {
                 .buttonStyle(.plain)
                 .help(v.summary)
                 .accessibilityAddTraits(on ? .isSelected : [])
+                .modifier(DropOut(isOut: isOpen, rank: rank, count: all.count, step: 42, reduceMotion: reduceMotion))
             }
         }
-        .transition(.scale(scale: 0.9, anchor: .topTrailing).combined(with: .opacity))
+        .allowsHitTesting(isOpen)
+        .accessibilityHidden(!isOpen)
+    }
+}
+
+/// A pill `rank` places below the button springs down out of it after the
+/// nearer ones and folds back after the farther ones. Its leading edge never
+/// moves, so the column stays lined up with the button. Reduce Motion: they
+/// only fade, still in turn.
+private struct DropOut: ViewModifier {
+    let isOut: Bool
+    let rank: Int
+    let count: Int
+    /// One pill plus the spacing.
+    let step: CGFloat
+    let reduceMotion: Bool
+
+    func body(content: Content) -> some View {
+        let tucked = reduceMotion ? 0 : -0.6 * step * CGFloat(rank + 1)
+        let animation: Animation = isOut
+            ? (reduceMotion ? Animation.easeInOut(duration: 0.2) : .spring(duration: 0.38, bounce: 0.3)).delay(Double(rank) * 0.05)
+            : .easeIn(duration: 0.14).delay(Double(count - 1 - rank) * 0.03)
+        content
+            .scaleEffect(isOut || reduceMotion ? 1 : 0.5, anchor: .topLeading)
+            .offset(y: isOut ? 0 : tucked)
+            .opacity(isOut ? 1 : 0)
+            .animation(animation, value: isOut)
     }
 }
 
