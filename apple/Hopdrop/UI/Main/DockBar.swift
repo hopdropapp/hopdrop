@@ -338,6 +338,12 @@ struct ShelfPopover: View {
     var body: some View {
         let p = theme.palette
         let n = store.shelf.count
+        // The list's height comes from the row count rather than from the
+        // scroll view measuring itself: that measured a frame late whenever a
+        // batch arrived, so the scroller flickered on and off and the rows
+        // shook from side to side.
+        let fullHeight = CGFloat(n) * Self.rowHeight + CGFloat(max(n - 1, 0))
+        let scrolls = fullHeight > Self.maxListHeight
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Kicker(text: "Shelf · \(n) \(n == 1 ? "batch" : "batches")")
@@ -374,14 +380,17 @@ struct ShelfPopover: View {
                             .help("Remove from shelf")
                             .accessibilityLabel("Remove \(b.name) from the shelf")
                         }
-                        .padding(.vertical, 2)
-                        if b.id != store.shelf.last?.id { Divider().overlay(p.line) }
+                        .frame(height: Self.rowHeight)
+                        if b.id != store.shelf.last?.id { Rectangle().fill(p.line).frame(height: 1) }
                     }
                 }
             }
             .rowHighlightRoom()
-            .frame(maxHeight: 260)
-            .fixedSize(horizontal: false, vertical: true)
+            // While it all fits there is no scroller, even for the moment the
+            // list is still growing to fit a new row.
+            .scrollIndicators(scrolls ? .automatic : .never)
+            .scrollDisabled(!scrolls)
+            .frame(height: min(fullHeight, Self.maxListHeight))
             HStack {
                 Small("Removing keeps files and History")
                 Spacer()
@@ -395,6 +404,10 @@ struct ShelfPopover: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("All batches")
     }
+
+    private static let rowHeight: CGFloat = 40
+    /// Seven rows; more scroll.
+    private static let maxListHeight: CGFloat = 7 * rowHeight + 6
 }
 
 /// Write text to send.
