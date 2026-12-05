@@ -118,6 +118,8 @@ private struct SearchField: View {
         let p = theme.palette
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(p.muted)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: open)
             TextField("\(theme.traits.verb) to a device, or type a pickup code…", text: $store.query)
                 .textFieldStyle(.plain)
                 .font(.system(size: 13.5))
@@ -148,6 +150,8 @@ private struct SearchField: View {
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
                 .background(p.field, in: theme.tagShape(5))
+                .contentShape(Rectangle())
+                .onTapGesture(perform: open)
         }
         .padding(.horizontal, 12)
         .frame(width: 440)
@@ -177,6 +181,11 @@ private struct SearchField: View {
         }
         .onChange(of: store.focusSearch) { focused = true }
         .onChange(of: store.cmdOpen) { if !store.cmdOpen { focused = false } }
+    }
+
+    /// The icon and the ⌘K badge do what ⌘K does.
+    private func open() {
+        withAnimation(.spring(duration: 0.2)) { store.openSearch() }
     }
 }
 

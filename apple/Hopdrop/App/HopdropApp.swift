@@ -84,12 +84,7 @@ struct AppCommands: Commands {
         }
         CommandGroup(after: .textEditing) {
             Divider()
-            Button("Search") {
-                store.flipped = false
-                store.cmdIndex = 0
-                store.cmdOpen = true
-                store.focusSearch += 1
-            }
+            Button("Search") { store.openSearch() }
             .keyboardShortcut("k")
         }
         CommandMenu("Go") {

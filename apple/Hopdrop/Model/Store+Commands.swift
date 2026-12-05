@@ -96,6 +96,14 @@ extension Store {
         }
     }
 
+    /// Puts the cursor in the search field and opens the list under it.
+    func openSearch() {
+        flipped = false
+        cmdIndex = 0
+        cmdOpen = true
+        focusSearch += 1
+    }
+
     func closeCommand() {
         cmdOpen = false
         query = ""
