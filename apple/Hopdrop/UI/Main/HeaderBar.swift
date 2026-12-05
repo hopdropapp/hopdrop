@@ -112,7 +112,7 @@ private struct SearchField: View {
                 .foregroundStyle(p.muted)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
-                .background(p.field, in: .rect(cornerRadius: 5))
+                .background(p.field, in: theme.tagShape(5))
         }
         .padding(.horizontal, 12)
         .frame(width: 440)

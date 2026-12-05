@@ -38,8 +38,8 @@ struct QuickDrop: View {
                         .font(.system(size: 13))
                         GeometryReader { g in
                             ZStack(alignment: .leading) {
-                                Capsule().fill(p.track)
-                                Capsule().fill(f.done ? p.okFg : p.arc).frame(width: g.size.width * f.progress / 100)
+                                theme.controlShape.fill(p.track)
+                                theme.controlShape.fill(f.done ? p.okFg : p.arc).frame(width: g.size.width * f.progress / 100)
                             }
                         }
                         .frame(height: 4)

@@ -66,8 +66,8 @@ private struct PocketCard: View {
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(p.onAccent)
                     .frame(width: 44, height: 44)
-                    .background(p.pkt, in: .rect(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(p.pktStroke, lineWidth: 1.5))
+                    .background(p.pkt, in: theme.tagShape(10))
+                    .overlay(theme.tagShape(10).strokeBorder(p.pktStroke, lineWidth: 1.5))
                     .padding(.horizontal, 6)
             } else {
                 FileStack(kinds: batch.exts)
@@ -148,9 +148,9 @@ private struct FileStack: View {
         let shown = kinds.isEmpty ? ["FILE"] : Array(kinds.prefix(3))
         ZStack {
             ForEach(Array(shown.enumerated()), id: \.offset) { i, kind in
-                RoundedRectangle(cornerRadius: 4)
+                theme.tagShape(4)
                     .fill(fills[i])
-                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(p.pktStroke, lineWidth: 1))
+                    .overlay(theme.tagShape(4).strokeBorder(p.pktStroke, lineWidth: 1))
                     .overlay(alignment: .bottomLeading) {
                         Text(kind).font(.system(size: 7, weight: .heavy)).foregroundStyle(inks[i]).padding(4)
                     }
@@ -203,8 +203,8 @@ private struct ShelfTile: View {
                         .font(.system(size: 8, weight: .heavy))
                         .foregroundStyle(p.text)
                         .frame(width: 18, height: 18)
-                        .background(p.card, in: .circle)
-                        .overlay(Circle().strokeBorder(p.line))
+                        .background(p.card, in: theme.controlShape)
+                        .overlay(theme.controlShape.strokeBorder(p.line))
                 }
                 .buttonStyle(.plain)
                 .offset(x: 6, y: -6)
@@ -227,7 +227,7 @@ private struct ExtBadge: View {
             .font(.system(size: 8, weight: .heavy))
             .foregroundStyle(theme.palette.onAccent)
             .frame(width: size, height: size)
-            .background(theme.palette.pkt, in: .rect(cornerRadius: 5))
+            .background(theme.palette.pkt, in: theme.tagShape(5))
     }
 }
 
@@ -292,8 +292,8 @@ private struct FlightChip: View {
                         .font(.system(size: 11)).foregroundStyle(p.muted)
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(p.track)
-                            Capsule().fill(f.done ? p.okFg : p.arc).frame(width: g.size.width * f.progress / 100)
+                            theme.controlShape.fill(p.track)
+                            theme.controlShape.fill(f.done ? p.okFg : p.arc).frame(width: g.size.width * f.progress / 100)
                         }
                     }
                     .frame(height: 4)

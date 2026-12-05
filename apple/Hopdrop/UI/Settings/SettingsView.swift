@@ -247,7 +247,7 @@ private struct StyleCard: View {
                     PacketGlyph(glyph: t.traits.glyph, size: 14).environment(\.theme, t).offset(x: 53, y: 4)
                 }
                 .frame(height: 50)
-                .clipShape(.rect(cornerRadius: 8))
+                .clipShape(.rect(cornerRadius: min(t.traits.radius, 8)))
                 // Each style's own type has its own line height: give the
                 // name a fixed box so every card is the same size.
                 Text(t.title(t.traits.name)).font(t.display(15)).foregroundStyle(p.text)
@@ -262,8 +262,8 @@ private struct StyleCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(6)
             .padding(.bottom, 2)
-            .background(p.card, in: .rect(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selected ? current.palette.accent : p.line, lineWidth: 2))
+            .background(p.card, in: .rect(cornerRadius: min(t.traits.radius, 12)))
+            .overlay(RoundedRectangle(cornerRadius: min(t.traits.radius, 12)).strokeBorder(selected ? current.palette.accent : p.line, lineWidth: 2))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -297,7 +297,7 @@ private struct NetworkSettings: View {
                          (ReachMode.localOnly, "This network only", "Same Wi-Fi or LAN, nothing online")], id: \.0) { mode, label, desc in
                     Button { s.reach = mode } label: {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Circle()
+                            theme.controlShape
                                 .strokeBorder(s.reach == mode ? p.accent : p.muted, lineWidth: s.reach == mode ? 4.5 : 1.2)
                                 .frame(width: 14, height: 14)
                                 .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }

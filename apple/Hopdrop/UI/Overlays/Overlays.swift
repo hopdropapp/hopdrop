@@ -64,7 +64,7 @@ struct CommandList: View {
                             .foregroundStyle(p.muted)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(p.track, in: .rect(cornerRadius: 4))
+                            .background(p.track, in: theme.tagShape(4))
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
@@ -92,7 +92,7 @@ struct CommandList: View {
 
 // MARK: - Visibility
 
-/// Who can see this Mac, as three pills under the button.
+/// Who can see this Mac, as three pills under the button, shaped like it.
 struct VisibilityPills: View {
     @Environment(\.theme) private var theme
     @Environment(Store.self) private var store
@@ -119,7 +119,8 @@ struct VisibilityPills: View {
                     .foregroundStyle(on ? p.onAccent : p.text)
                     .padding(.horizontal, 14)
                     .frame(height: 34)
-                    .surface(Capsule(), fill: on ? p.accent : p.card, border: p.softBtnBorder, shadows: p.btnShadow)
+                    .surface(RoundedRectangle(cornerRadius: min(theme.traits.controlRadius, 17), style: .continuous),
+                             fill: on ? p.accent : p.card, border: p.softBtnBorder, shadows: p.btnShadow)
                     .compositingGroup()
                     .shadow(color: .black.opacity(0.18), radius: 10, y: 6)
                 }
@@ -196,7 +197,7 @@ struct ConfirmDialog: View {
                     .font(.system(size: 19, weight: .semibold))
                     .foregroundStyle(p.warnFg)
                     .frame(width: 44, height: 44)
-                    .background(p.warnBg, in: .circle)
+                    .background(p.warnBg, in: theme.traits.bubbleShape.shape)
                 Text(theme.title(confirmation.title))
                     .font(theme.display(theme.traits.uppercase ? 14 : 16))
                     .multilineTextAlignment(.center)

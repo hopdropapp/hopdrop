@@ -304,7 +304,7 @@ struct DeviceBubble: View {
                                 .font(.system(size: 9, weight: .heavy))
                                 .foregroundStyle(.white)
                                 .frame(width: 18, height: 18)
-                                .background(p.okFg, in: .circle)
+                                .background(p.okFg, in: theme.controlShape)
                                 .offset(x: 4, y: -4)
                         }
                     }
@@ -368,7 +368,7 @@ struct BubbleLabel: View {
         .fixedSize()
         .padding(.horizontal, 9)
         .padding(.vertical, 3)
-        .background(theme.palette.labelBg.opacity(0.5), in: .rect(cornerRadius: 10))
+        .background(theme.palette.labelBg.opacity(0.5), in: theme.tagShape(10))
         .allowsHitTesting(false)
     }
 }

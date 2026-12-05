@@ -11,6 +11,30 @@ extension Theme {
     func controlRadius(_ height: CGFloat) -> CGFloat { min(traits.controlRadius, height / 2) }
     var smallRadius: CGFloat { min(traits.controlRadius, 10) }
     var popRadius: CGFloat { min(traits.radius, 16) }
+    /// The outline of a control at any size: a pill in round styles, the
+    /// style's own corner otherwise. Switches, bars and small buttons use it.
+    var controlShape: ClampedRect { ClampedRect(radius: traits.controlRadius) }
+    /// A tag, badge or chip: the style's corner, never rounder than `cap`.
+    func tagShape(_ cap: CGFloat) -> ClampedRect { ClampedRect(radius: min(traits.controlRadius, cap)) }
+}
+
+/// A rounded rectangle whose corners never pass half its shorter side, so a
+/// style's "999" radius makes a pill or a circle at any size.
+nonisolated struct ClampedRect: InsettableShape {
+    var radius: CGFloat
+    var inset: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let r = rect.insetBy(dx: inset, dy: inset)
+        let corner = max(0, min(radius - inset, min(r.width, r.height) / 2))
+        return RoundedRectangle(cornerRadius: corner, style: .continuous).path(in: r)
+    }
+
+    func inset(by amount: CGFloat) -> ClampedRect {
+        var s = self
+        s.inset += amount
+        return s
+    }
 }
 
 // MARK: - Buttons
@@ -128,7 +152,7 @@ struct CloseButton: View {
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(theme.palette.muted)
                 .frame(width: 26, height: 26)
-                .background(theme.palette.track, in: .circle)
+                .background(theme.palette.track, in: theme.controlShape)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Close")
@@ -268,16 +292,104 @@ struct ThemedSwitch: View {
         Button {
             withAnimation(.snappy(duration: 0.18)) { isOn.toggle() }
         } label: {
-            Capsule()
+            theme.controlShape
                 .fill(isOn ? p.accent : p.track)
                 .overlay(alignment: isOn ? .trailing : .leading) {
-                    Circle().fill(.white).shadow(color: .black.opacity(0.2), radius: 1, y: 1).padding(2.5)
+                    theme.controlShape.inset(by: 2.5)
+                        .fill(.white)
+                        .shadow(color: .black.opacity(0.2), radius: 1, y: 1)
+                        .frame(width: 22, height: 22)
                 }
                 .frame(width: 38, height: 22)
         }
         .buttonStyle(.plain)
         .disabled(disabled)
         .opacity(disabled ? 0.45 : 1)
+        .accessibilityLabel(label)
+        .accessibilityValue(isOn ? "On" : "Off")
+        .accessibilityAddTraits(.isToggle)
+    }
+}
+
+/// A slider drawn in the style: a track and a handle in the control shape.
+struct ThemedSlider: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.isEnabled) private var enabled
+    @Binding var value: Double
+    var range: ClosedRange<Double>
+    var step: Double = 1
+
+    private static let handle: CGFloat = 16
+
+    var body: some View {
+        let p = theme.palette
+        let span = range.upperBound - range.lowerBound
+        let fraction = span > 0 ? (min(max(value, range.lowerBound), range.upperBound) - range.lowerBound) / span : 0
+        GeometryReader { g in
+            let travel = max(g.size.width - Self.handle, 1)
+            ZStack(alignment: .leading) {
+                theme.controlShape.fill(p.track).frame(height: 4)
+                theme.controlShape.fill(p.accent).frame(width: Self.handle / 2 + travel * fraction, height: 4)
+                theme.controlShape
+                    .fill(Color.white)
+                    .overlay(theme.controlShape.strokeBorder(p.line))
+                    .shadow(color: .black.opacity(0.2), radius: 1.5, y: 1)
+                    .frame(width: Self.handle, height: Self.handle)
+                    .offset(x: travel * fraction)
+            }
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                guard enabled else { return }
+                let f = min(max((drag.location.x - Self.handle / 2) / travel, 0), 1)
+                set(range.lowerBound + f * span)
+            })
+        }
+        .frame(height: 22)
+        .accessibilityElement()
+        .accessibilityValue("\(Int(value))")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: set(value + step)
+            case .decrement: set(value - step)
+            @unknown default: break
+            }
+        }
+    }
+
+    private func set(_ v: Double) {
+        let stepped = step > 0 ? (v / step).rounded() * step : v
+        value = min(max(stepped, range.lowerBound), range.upperBound)
+    }
+}
+
+/// A checkbox in the style's corner, filled with the accent when on.
+struct ThemedCheckbox: View {
+    @Environment(\.theme) private var theme
+    var label: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        let p = theme.palette
+        let box = theme.tagShape(4)
+        Button {
+            isOn.toggle()
+        } label: {
+            HStack(spacing: 7) {
+                box.fill(isOn ? p.accent : p.field)
+                    .overlay(box.strokeBorder(isOn ? p.accent : p.muted, lineWidth: 1.2))
+                    .overlay {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 9, weight: .heavy))
+                            .foregroundStyle(p.onAccent)
+                            .opacity(isOn ? 1 : 0)
+                    }
+                    .frame(width: 15, height: 15)
+                Text(label).font(.system(size: 13)).foregroundStyle(p.text)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
         .accessibilityLabel(label)
         .accessibilityValue(isOn ? "On" : "Off")
         .accessibilityAddTraits(.isToggle)
@@ -328,6 +440,8 @@ struct CopyRow: View {
                 case .words:
                     Text(theme.title(shown ?? text))
                         .font(theme.display(theme.traits.uppercase ? 18 : 22))
+                        // Wide display faces shrink the words rather than cut one.
+                        .minimumScaleFactor(0.6)
                         .foregroundStyle(p.softText)
                         .padding(.horizontal, 12)
                         .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)
@@ -416,9 +530,8 @@ struct ValueSlider: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Slider(value: $value, in: range)
+            ThemedSlider(value: $value, range: range)
                 .frame(width: 200)
-                .tint(theme.palette.accent)
             Text(text)
                 .font(.system(size: 11.5).monospacedDigit())
                 .foregroundStyle(theme.palette.muted)

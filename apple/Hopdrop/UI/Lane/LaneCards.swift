@@ -348,7 +348,7 @@ struct ReceiveCard: View {
                         Text("Send this reply back").font(.system(size: 13, weight: .semibold))
                         CopyRow(text: store.replyCode, key: "reply", message: "Copied your reply code")
                         Small(store.redeeming ? "Trying to reach them. Connects the moment they paste it."
-                                              : "Connects the moment they paste it. Both sides within 2 minutes.")
+                                              : "Connects the moment they paste it, if they do within a minute.")
                         if store.demo {
                             Button("Prototype: they pasted it") { store.startIncoming() }.buttonStyle(.proto)
                         }
@@ -379,6 +379,7 @@ struct ReceiveCard: View {
 
 /// A QR code on white, crisp at any size.
 struct QRImage: View {
+    @Environment(\.theme) private var theme
     var text: String
     var size: CGFloat = 104
 
@@ -392,7 +393,7 @@ struct QRImage: View {
         }
         .padding(6)
         .frame(width: size, height: size)
-        .background(.white, in: .rect(cornerRadius: 6))
+        .background(.white, in: theme.tagShape(6))
         .accessibilityLabel("QR code")
     }
 }
@@ -411,41 +412,10 @@ struct InviteCard: View {
                 CardHeader(kicker: "Someone far away") { store.closeLane() }
                 CardTitle(text: "Send without a server")
                 SegmentedTabs(labels: ["Code", "QR & link", "Manual"], selection: $store.invTab)
-                switch store.invTab {
-                case 0:
-                    CopyRow(text: store.inviteCode, look: .words, key: "code", message: "Copied “\(store.inviteCode)”")
-                    TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                        let left = max(0, Int(store.inviteExpiry.timeIntervalSince(ctx.date)))
-                        Small(left > 0 ? "On the DHT · expires in \(String(format: "%02d:%02d", left / 60, left % 60)) · works once"
-                                       : "Expired. Open this card again for a new code.")
-                    }
-                    Steps(items: [Text("Say it or send it to them."),
-                                  Text("In hopdrop they click their own bubble and paste or type it."),
-                                  Text("You both check the same safety number.")])
-                    Small("No hopdrop yet? Send the link instead.")
-                case 1:
-                    HStack(spacing: 14) {
-                        QRImage(text: store.inviteLink)
-                        Small("Scan with a phone camera, or send the link below. The QR is this same link.")
-                    }
-                    CopyRow(text: store.inviteLink, shown: Store.shortLink(store.inviteLink), key: "link", message: "Copied the invite link")
-                    Steps(items: [Text("Phone nearby:").bold() + Text(" they point the camera at the QR. hopdrop opens and connects."),
-                                  Text("In a chat:").bold() + Text(" they click the link. hopdrop opens, or a download page if they don’t have it.")])
-                    Small("The link page is static. The part after # never leaves their device.")
-                default:
-                    Text("1 · Send them your code").font(.system(size: 13, weight: .semibold))
-                    CopyRow(text: store.manualCode, key: "manual", message: "Copied your hd1 code")
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("2 · They paste it in hopdrop").font(.system(size: 13, weight: .semibold))
-                        Small("Their own bubble → Enter code. It gives them a reply code.")
-                    }
-                    Text("3 · Paste their reply").font(.system(size: 13, weight: .semibold))
-                    HStack(spacing: 6) {
-                        ThemedField(placeholder: "hd1:…", text: $store.replyInput, mono: true) { store.submitReply() }
-                        Button("Paste") { store.pasteReply() }.buttonStyle(ThemedButtonStyle(kind: .secondary, height: 30))
-                    }
-                    Small("No relay, no DHT. Both sides within 2 minutes.")
-                }
+                // Swap the tab's content at once: faded, the old and the new
+                // tab share the card for a moment, it overflows, and the
+                // scroller that comes and goes shakes everything sideways.
+                Group { tabContent }.transaction { $0.animation = nil }
                 if store.demo && store.samState == .none {
                     Button(["Prototype: they entered it", "Prototype: they opened it", "Prototype: they replied"][store.invTab]) {
                         store.prototypeConnected()
@@ -477,6 +447,45 @@ struct InviteCard: View {
         .laneCard()
         .onAppear {
             if store.demo { store.inviteExpiry = .now.addingTimeInterval(582) } else { store.refreshInvite() }
+        }
+    }
+
+    @ViewBuilder private var tabContent: some View {
+        @Bindable var store = store
+        switch store.invTab {
+        case 0:
+            CopyRow(text: store.inviteCode, look: .words, key: "code", message: "Copied “\(store.inviteCode)”")
+            TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                let left = max(0, Int(store.inviteExpiry.timeIntervalSince(ctx.date)))
+                Small(left > 0 ? "On the DHT · expires in \(String(format: "%02d:%02d", left / 60, left % 60)) · works once"
+                               : "Expired. Open this card again for a new code.")
+            }
+            Steps(items: [Text("Say it or send it to them."),
+                          Text("In hopdrop they click their own bubble and paste or type it."),
+                          Text("You both check the same safety number.")])
+            Small("No hopdrop yet? Send the link instead.")
+        case 1:
+            HStack(spacing: 14) {
+                QRImage(text: store.inviteLink)
+                Small("Scan with a phone camera, or send the link below. The QR is this same link.")
+            }
+            CopyRow(text: store.inviteLink, shown: Store.shortLink(store.inviteLink), key: "link", message: "Copied the invite link")
+            Steps(items: [Text("Phone nearby:").bold() + Text(" they point the camera at the QR. hopdrop opens and connects."),
+                          Text("In a chat:").bold() + Text(" they click the link. hopdrop opens, or a download page if they don’t have it.")])
+            Small("The link page is static. The part after # never leaves their device.")
+        default:
+            Text("1 · Send them your code").font(.system(size: 13, weight: .semibold))
+            CopyRow(text: store.manualCode, key: "manual", message: "Copied your hd1 code")
+            VStack(alignment: .leading, spacing: 2) {
+                Text("2 · They paste it in hopdrop").font(.system(size: 13, weight: .semibold))
+                Small("Their own bubble → Enter code. It gives them a reply code.")
+            }
+            Text("3 · Paste their reply").font(.system(size: 13, weight: .semibold))
+            HStack(spacing: 6) {
+                ThemedField(placeholder: "hd1:…", text: $store.replyInput, mono: true) { store.submitReply() }
+                Button("Paste") { store.pasteReply() }.buttonStyle(ThemedButtonStyle(kind: .secondary, height: 30))
+            }
+            Small("No relay, no DHT. Paste their reply within a minute of getting it.")
         }
     }
 }
@@ -527,10 +536,7 @@ struct IncomingCard: View {
                     }
                 }
                 if k.owner != nil {
-                    Toggle("Keep \(k.owner!) as a device", isOn: $store.keepVisitor)
-                        .toggleStyle(.checkbox)
-                        .font(.system(size: 13))
-                        .tint(p.accent)
+                    ThemedCheckbox(label: "Keep \(k.owner!) as a device", isOn: $store.keepVisitor)
                 }
                 HStack(spacing: 8) {
                     Spacer()
@@ -644,8 +650,8 @@ struct TransferCard: View {
                 }
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(p.track)
-                        Capsule().fill(f.done && f.failure == nil ? p.okFg : p.arc)
+                        theme.controlShape.fill(p.track)
+                        theme.controlShape.fill(f.done && f.failure == nil ? p.okFg : p.arc)
                             .frame(width: g.size.width * (f.asking > 0 ? 0 : f.progress / 100))
                     }
                 }
@@ -678,7 +684,7 @@ struct TransferCard: View {
                         Spacer()
                         Text(settings.uploadText).font(.system(size: 11.5)).foregroundStyle(p.muted)
                     }
-                    Slider(value: $settings.uploadLimit, in: 10...100, step: 1).tint(p.accent)
+                    ThemedSlider(value: $settings.uploadLimit, range: 10...100)
                 } else {
                     HStack(spacing: 8) {
                         if f.outgoing && f.batch != nil {
