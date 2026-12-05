@@ -37,6 +37,15 @@ fi
 DIR=$([[ $PROFILE == dev ]] && echo debug || echo release)
 
 cd "$ROOT"
+
+# Install the standard library for any target that is missing.
+if command -v rustup >/dev/null; then
+  INSTALLED=$(rustup target list --installed)
+  for t in "${TARGETS[@]}"; do
+    grep -qx "$t" <<<"$INSTALLED" || rustup target add "$t"
+  done
+fi
+
 LIBS=()
 for t in "${TARGETS[@]}"; do
   cargo build --profile "$PROFILE" -p hopdrop-core --target "$t"
