@@ -260,6 +260,9 @@ final class Store {
     var textOpen = false
     var textDraft = ""
     var shelfOpen = false
+    /// Where the shelf's "all" tile sits in the window, so the shelf popover
+    /// grows out of it and shrinks back into it.
+    var shelfTileFrame: CGRect = .zero
     var nudge = 0
     private var batchCounter = 1
 

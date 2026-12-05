@@ -20,6 +20,19 @@ struct MainView: View {
     /// `store.flipped` with its own animation, so a flip asked for from the
     /// toolbar turns the same way as one from the menu or the keyboard.
     @State private var angle: Double = 0
+    @State private var height: CGFloat = 0
+
+    /// The window's own coordinates, for things that line up across views.
+    static let space = "window"
+    private static let shelfLeading: CGFloat = 314
+    private static let popBottom: CGFloat = 84
+
+    /// The middle of the shelf's "all" tile, from the shelf popover's bottom-left corner.
+    private var shelfOrigin: CGPoint? {
+        let tile = store.shelfTileFrame
+        guard tile.width > 0, height > 0 else { return nil }
+        return CGPoint(x: tile.midX - Self.shelfLeading, y: tile.midY - (height - Self.popBottom))
+    }
 
     var body: some View {
         let target = look.theme(systemDark: colorScheme == .dark, reduceTransparency: reduceTransparency)
@@ -47,6 +60,8 @@ struct MainView: View {
             }
             DockBar()
         }
+        .coordinateSpace(.named(Self.space))
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .overlay { dim }
         .overlay(alignment: .top) {
             if store.cmdOpen && !store.flipped {
@@ -66,13 +81,13 @@ struct MainView: View {
         .overlay(alignment: .bottomLeading) {
             ZStack(alignment: .bottomLeading) {
                 if store.shelfOpen {
-                    ShelfPopover().padding(.leading, 314)
+                    ShelfPopover(origin: shelfOrigin).padding(.leading, Self.shelfLeading)
                 }
                 if store.textOpen {
                     TextComposer().padding(.leading, 16)
                 }
             }
-            .padding(.bottom, 84)
+            .padding(.bottom, Self.popBottom)
         }
         .overlay {
             if let c = store.confirm { ConfirmDialog(confirmation: c) }
