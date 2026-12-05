@@ -80,7 +80,7 @@ private struct PocketCard: View {
             }
             .lineLimit(1)
             Spacer(minLength: 4)
-            VStack(spacing: 4) {
+            VStack(spacing: 6) {
                 Button { batch.kind == .text ? store.openText() : store.chooseFiles() } label: { Text("+").frame(minWidth: 28) }
                     .buttonStyle(.small())
                     .help(batch.kind == .text ? "Edit or start new text" : "Add files")

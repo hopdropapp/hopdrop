@@ -37,22 +37,29 @@ struct ThemedButtonStyle: ButtonStyle {
             switch kind {
             case .primary:
                 label.foregroundStyle(p.onAccent)
-                    .surface(shape, fill: p.accent, border: p.btnBorder, shadows: p.btnShadow)
+                    .surface(shape, fill: p.accent, border: p.btnBorder, shadows: shadows(p))
             case .secondary:
                 label.foregroundStyle(p.text)
-                    .surface(shape, fill: p.card, border: p.softBtnBorder, shadows: p.btnShadow)
+                    .surface(shape, fill: p.card, border: p.softBtnBorder, shadows: shadows(p))
             case .danger:
                 label.foregroundStyle(p.softText)
-                    .surface(shape, fill: p.card, border: p.softBtnBorder, shadows: p.btnShadow)
+                    .surface(shape, fill: p.card, border: p.softBtnBorder, shadows: shadows(p))
             case .proto:
                 label.foregroundStyle(p.ink)
                     .overlay(shape.strokeBorder(p.ink, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
             }
         }
+        // Faded as one piece, so the fill doesn't show the layers under it.
+        .compositingGroup()
         .opacity(enabled ? 1 : 0.45)
         .offset(y: configuration.isPressed ? 1 : 0)
         .brightness(configuration.isPressed ? -0.04 : 0)
     }
+}
+
+extension ThemedButtonStyle {
+    /// A disabled button sits flat: no lift to suggest it can be pressed.
+    private func shadows(_ p: Palette) -> [Shadow] { enabled ? p.btnShadow : [] }
 }
 
 extension ButtonStyle where Self == ThemedButtonStyle {
@@ -310,6 +317,9 @@ struct CopyRow: View {
     var key: String
     var message: String
 
+    /// The box and the Copy button share one height.
+    private var height: CGFloat { look == .words ? 38 : 30 }
+
     var body: some View {
         let p = theme.palette
         HStack(spacing: 6) {
@@ -320,16 +330,14 @@ struct CopyRow: View {
                         .font(theme.display(theme.traits.uppercase ? 18 : 22))
                         .foregroundStyle(p.softText)
                         .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)
                         .background(p.soft, in: .rect(cornerRadius: theme.smallRadius))
                 case .mono:
                     Text(shown ?? text)
                         .font(.system(size: 11.5, design: .monospaced))
                         .foregroundStyle(p.text)
                         .padding(.horizontal, 9)
-                        .padding(.vertical, 7)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)
                         .background(p.field, in: .rect(cornerRadius: min(theme.traits.controlRadius, 8)))
                         .overlay(RoundedRectangle(cornerRadius: min(theme.traits.controlRadius, 8)).strokeBorder(p.line))
                 }
@@ -338,7 +346,7 @@ struct CopyRow: View {
             .truncationMode(.middle)
             .textSelection(.enabled)
             Button(store.copyLabel(key)) { store.copy(text, key: key, message: message) }
-                .buttonStyle(ThemedButtonStyle(kind: .secondary, height: 30))
+                .buttonStyle(ThemedButtonStyle(kind: .secondary, height: height))
                 .frame(minWidth: 64)
         }
     }

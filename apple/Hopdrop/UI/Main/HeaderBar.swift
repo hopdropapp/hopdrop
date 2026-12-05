@@ -154,10 +154,19 @@ private struct VisibilityButton: View {
         Button {
             withAnimation(.spring(duration: 0.25, bounce: 0.3)) { store.visOpen.toggle() }
         } label: {
-            HStack(spacing: 7) {
-                Circle().fill(v == .hidden ? p.muted : v == .myDevices ? p.c2 : p.okFg).frame(width: 7, height: 7)
-                Text(v.label).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(p.text)
+            // Every label stays laid out and only the current one shows, so
+            // the button keeps one width and the pills hanging from it never
+            // move when the choice changes.
+            ZStack {
+                ForEach(Visibility.allCases) { option in
+                    HStack(spacing: 7) {
+                        Circle().fill(option == .hidden ? p.muted : option == .myDevices ? p.c2 : p.okFg).frame(width: 7, height: 7)
+                        Text(option.label).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(p.text)
+                    }
+                    .opacity(option == v ? 1 : 0)
+                }
             }
+            .animation(.easeInOut(duration: 0.18), value: v)
             .fixedSize()
             .padding(.horizontal, 14)
             .themedControl(height: 32)
