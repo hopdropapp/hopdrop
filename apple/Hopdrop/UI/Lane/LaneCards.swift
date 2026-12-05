@@ -76,12 +76,13 @@ struct FlightLogCard: View {
         let p = theme.palette
         VStack(alignment: .leading, spacing: 11) {
             Kicker(text: "Flight log")
-            CardTitle(text: theme.traits.uppercase ? "Recent" : "What \(store.verb == "Hop" ? "hopped" : "went") lately")
+            CardTitle(text: theme.traits.uppercase ? "Recent" : theme.style == .hop ? "What hopped lately" : "What went lately")
             SoftBox {
-                tip("Click bubbles", "to \(store.verbLower) your pocket to one person or several. It stays filled until you start a new batch.")
-                tip("Earlier batches", "wait on the shelf beside the pocket. Click one, or drag it onto a bubble.")
-                tip("Text and the clipboard", "work too: Text, Paste, or ⌘V anywhere.")
-                tip("Click yourself", "to receive. ⌘K finds everything else.")
+                // Markdown keeps each tip one sentence for translators; the ** part is bold.
+                tip("**Click bubbles** to \(store.verbLower) your pocket to one person or several. It stays filled until you start a new batch.")
+                tip("**Earlier batches** wait on the shelf beside the pocket. Click one, or drag it onto a bubble.")
+                tip("**Text and the clipboard** work too: Text, Paste, or ⌘V anywhere.")
+                tip("**Click yourself** to receive. ⌘K finds everything else.")
             }
             VStack(spacing: 0) {
                 ForEach(store.history.prefix(3)) { h in
@@ -90,7 +91,7 @@ struct FlightLogCard: View {
                             DirectionBadge(outgoing: h.outgoing)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(h.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(p.text)
-                                Text("\(h.outgoing ? "to" : "from") \(h.deviceName) · \(h.how)")
+                                Text(h.outgoing ? "to \(h.deviceName) · \(h.how)" : "from \(h.deviceName) · \(h.how)")
                                     .font(.system(size: 11.5)).foregroundStyle(p.muted)
                             }
                             .lineLimit(1)
@@ -110,8 +111,8 @@ struct FlightLogCard: View {
         .laneCard()
     }
 
-    private func tip(_ lead: String, _ rest: String) -> some View {
-        (Text(lead).bold() + Text(" " + rest)).fixedSize(horizontal: false, vertical: true)
+    private func tip(_ text: LocalizedStringKey) -> some View {
+        Text(text).fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -131,7 +132,7 @@ struct HistoryCard: View {
         VStack(alignment: .leading, spacing: 11) {
             CardHeader(kicker: "History") { store.closeLane() }
             VStack(alignment: .leading, spacing: 2) {
-                CardTitle(text: "\(store.history.count) \(store.history.count == 1 ? "transfer" : "transfers")")
+                CardTitle(text: "\(store.history.count) transfers")
                 Small("Kept on this Mac only")
             }
             SegmentedTabs(labels: ["All", "Sent", "Received"], selection: $store.historyTab)
@@ -216,7 +217,21 @@ private struct HistoryRow: View {
 
     private var subtitle: String {
         let h = entry
-        return "\(h.outgoing ? "to" : "from") \(h.deviceName) · \(h.detail)" + (h.folder.map { " · in \($0)" } ?? "") + " · \(Format.when(h.date))"
+        let when = Format.when(h.date)
+        switch (h.outgoing, h.folder) {
+        case (true, nil):
+            return String(localized: "to \(h.deviceName) · \(h.detail) · \(when)",
+                          comment: "History row: device, what was sent, when")
+        case (true, let folder?):
+            return String(localized: "to \(h.deviceName) · \(h.detail) · in \(folder) · \(when)",
+                          comment: "History row: device, what was sent, the folder it came from, when")
+        case (false, nil):
+            return String(localized: "from \(h.deviceName) · \(h.detail) · \(when)",
+                          comment: "History row: device, what was received, when")
+        case (false, let folder?):
+            return String(localized: "from \(h.deviceName) · \(h.detail) · in \(folder) · \(when)",
+                          comment: "History row: device, what was received, the folder it was saved in, when")
+        }
     }
 }
 
@@ -236,7 +251,7 @@ struct CrowdCard: View {
             CardHeader(kicker: f == "off" ? "Offline" : f != nil ? "Devices" : "Everyone around") { store.closeLane() }
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
-                    CardTitle(text: f == "off" ? "Not around right now" : f.map { "\($0.dropFirst(6))’s devices" } ?? "\(onlineCount) devices")
+                    CardTitle(text: crowdTitle(f, online: onlineCount))
                     Small(f == "off" ? "They come back on their own" : "Pin one to keep it on the ring")
                 }
                 Spacer()
@@ -267,6 +282,16 @@ struct CrowdCard: View {
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .laneCard()
+    }
+
+    /// The filter is "off", "owner:<name>", or nil for everyone.
+    private func crowdTitle(_ f: String?, online: Int) -> LocalizedStringResource {
+        if f == "off" { return "Not around right now" }
+        if let f {
+            let owner = String(f.dropFirst(6))
+            return "\(owner)’s devices"
+        }
+        return "\(online) devices"
     }
 }
 
@@ -332,8 +357,8 @@ struct ReceiveCard: View {
         let p = theme.palette
         VStack(alignment: .leading, spacing: 11) {
             CardHeader(kicker: "Receive · this Mac") { store.closeLane() }
-            CardTitle(text: store.deviceName)
-            Small("Visible to \(["everyone nearby", "your devices only", "no one"][store.settings.visibility.rawValue]). Your devices can always reach you.")
+            CardTitle(text: .verbatim(store.deviceName))
+            Small(visibleLine)
             SegmentedTabs(labels: ["Enter code", "My QR"], selection: $store.meTab)
             if store.meTab == 0 {
                 Text("Paste or type what they sent you").font(.system(size: 13, weight: .semibold)).foregroundStyle(p.text)
@@ -342,7 +367,7 @@ struct ReceiveCard: View {
                         .disabled(store.redeeming)
                     Button("Paste") { store.pasteCode() }.buttonStyle(ThemedButtonStyle(kind: .secondary, height: 30))
                 }
-                Small(store.codeHint)
+                Small(.verbatim(store.codeHint))
                 if store.rxReply {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Send this reply back").font(.system(size: 13, weight: .semibold))
@@ -374,6 +399,14 @@ struct ReceiveCard: View {
             }
         }
         .laneCard()
+    }
+
+    private var visibleLine: LocalizedStringResource {
+        switch store.settings.visibility {
+        case .everyone: "Visible to everyone nearby. Your devices can always reach you."
+        case .myDevices: "Visible to your devices only. Your devices can always reach you."
+        case .hidden: "Visible to no one. Your devices can always reach you."
+        }
     }
 }
 
@@ -477,8 +510,8 @@ struct InviteCard: View {
                 Small("Scan with a phone camera, or send the link below. The QR is this same link.")
             }
             CopyRow(text: store.inviteLink, shown: Store.shortLink(store.inviteLink), key: "link", message: "Copied the invite link")
-            Steps(items: [Text("Phone nearby:").bold() + Text(" they point the camera at the QR. hopdrop opens and connects."),
-                          Text("In a chat:").bold() + Text(" they click the link. hopdrop opens, or a download page if they don’t have it.")])
+            Steps(items: [Text("**Phone nearby:** they point the camera at the QR. hopdrop opens and connects."),
+                          Text("**In a chat:** they click the link. hopdrop opens, or a download page if they don’t have it.")])
             Small("The link page is static. The part after # never leaves their device.")
         default:
             Text("1 · Send them your code").font(.system(size: 13, weight: .semibold))
@@ -509,7 +542,7 @@ struct IncomingCard: View {
         if let k = store.knock {
             VStack(alignment: .leading, spacing: 11) {
                 Kicker(text: "Knock knock", warn: true)
-                CardTitle(text: k.deviceName)
+                CardTitle(text: .verbatim(k.deviceName))
                 Small("wants to send you \(k.summary)")
                 if let n = k.safetyNumber {
                     VStack(alignment: .leading, spacing: 4) {
@@ -589,7 +622,7 @@ struct FolderMenu: View {
                 }
             }
         } label: {
-            DropdownLabel(text: label ?? current.label, icon: "folder.fill", iconColor: p.c2)
+            DropdownLabel(text: .verbatim(label ?? current.label), icon: "folder.fill", iconColor: p.c2)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -604,7 +637,7 @@ struct FolderMenu: View {
 /// their edges whatever their text.
 struct DropdownLabel: View {
     @Environment(\.theme) private var theme
-    var text: String
+    var text: LocalizedStringResource
     var icon: String?
     var iconColor: Color?
 
@@ -639,12 +672,14 @@ struct TransferCard: View {
             let pct = Int(f.progress.rounded())
             let name = store.name(of: f.deviceID)
             VStack(alignment: .leading, spacing: 11) {
-                CardHeader(kicker: f.failure ?? (f.outgoing ? store.traits.verbing.replacingOccurrences(of: " to", with: "") : "Receiving"),
+                CardHeader(kicker: .verbatim(f.failure ?? (f.outgoing ? store.traits.verbing : String(localized: "Receiving"))),
                            warn: f.failure != nil) { store.closeLane() }
-                CardTitle(text: f.title)
-                Small("\(f.outgoing ? "to" : "from") \(name) · \(f.meta)")
+                CardTitle(text: .verbatim(f.title))
+                Small(f.outgoing ? "to \(name) · \(f.meta)" : "from \(name) · \(f.meta)")
                 HStack(alignment: .bottom) {
-                    Text(f.asking > 0 ? "Asking…" : f.done ? (f.failure == nil ? "Done" : f.failure!) : "\(pct)%")
+                    Text(f.asking > 0 ? String(localized: "Asking…")
+                         : f.done ? (f.failure ?? String(localized: "Done", comment: "Transfer card: the transfer finished"))
+                         : "\(pct)%")
                         .font(theme.display(f.asking > 0 || f.done ? 30 : 44))
                         .foregroundStyle(p.text)
                         .monospacedDigit()
@@ -694,10 +729,10 @@ struct TransferCard: View {
                     }
                     Divider().overlay(p.line)
                     Text("Congestion control").font(.system(size: 13, weight: .semibold)).foregroundStyle(p.text)
-                    SegmentedTabs(labels: CongestionControl.allCases.map(\.label), selection: Binding(
+                    SegmentedTabs(labels: CongestionControl.allCases.map { .verbatim($0.label) }, selection: Binding(
                         get: { CongestionControl.allCases.firstIndex(of: settings.congestion) ?? 0 },
                         set: { settings.congestion = CongestionControl.allCases[$0] }))
-                    Small(settings.congestion.summary)
+                    Small(.verbatim(settings.congestion.summary))
                     HStack {
                         Text("Upload limit").font(.system(size: 13, weight: .semibold)).foregroundStyle(p.text)
                         Spacer()
@@ -731,8 +766,8 @@ struct TransferCard: View {
     }
 
     private func path(_ f: Flight, _ name: String) -> String {
-        if f.asking > 0 { return "Waiting for \(name) to accept on their screen" }
-        guard store.demo else { return f.reach == .relay ? "Relay · n0 public" : "LAN · QUIC" }
+        if f.asking > 0 { return String(localized: "Waiting for \(name) to accept on their screen") }
+        guard store.demo else { return f.reach == .relay ? String(localized: "Relay · n0 public") : "LAN · QUIC" }
         switch f.reach {
         case .lan: return "LAN · 192.168.1.23 · QUIC"
         case .direct: return "Direct · IPv6 240e:3a1::9c · hole punched"

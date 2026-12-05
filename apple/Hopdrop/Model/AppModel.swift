@@ -99,7 +99,7 @@ final class AppModel {
     func send(files urls: [URL], to peer: Peer, scoped: Bool, title: String? = nil) -> String? {
         let accessible = scoped ? urls.filter { $0.startAccessingSecurityScopedResource() } : urls
         let items = accessible.map { SendItem.path(path: $0.path(percentEncoded: false)) }
-        let name = title ?? (urls.count == 1 ? urls[0].lastPathComponent : "\(urls.count) items")
+        let name = title ?? (urls.count == 1 ? urls[0].lastPathComponent : String(localized: "\(urls.count) items"))
         let id = start(items, to: peer, title: name)
         if let id, scoped {
             scopedURLs[id] = accessible
@@ -113,7 +113,7 @@ final class AppModel {
     func send(text: String, to peer: Peer, title: String? = nil) -> String? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        return start([.text(text: text)], to: peer, title: title ?? "Text")
+        return start([.text(text: text)], to: peer, title: title ?? String(localized: "Text", comment: "Title of a transfer that carries a text snippet"))
     }
 
     private func start(_ items: [SendItem], to peer: Peer, title: String) -> String? {
@@ -176,7 +176,7 @@ final class AppModel {
     // MARK: Pairing
 
     func createInvite() async throws -> Invite {
-        guard let node else { throw CoreError.Unavailable(message: "Hopdrop isn’t running") }
+        guard let node else { throw CoreError.Unavailable(message: String(localized: "Hopdrop isn’t running")) }
         return try await node.createInvite()
     }
 
@@ -186,12 +186,12 @@ final class AppModel {
 
     /// Uses someone's words, link or hd1 code; returns once they answer.
     func redeem(_ code: String) async throws -> Peer {
-        guard let node else { throw CoreError.Unavailable(message: "Hopdrop isn’t running") }
+        guard let node else { throw CoreError.Unavailable(message: String(localized: "Hopdrop isn’t running")) }
         return try await node.redeemCode(code: code)
     }
 
     func replyCode(for code: String) throws -> String {
-        guard let node else { throw CoreError.Unavailable(message: "Hopdrop isn’t running") }
+        guard let node else { throw CoreError.Unavailable(message: String(localized: "Hopdrop isn’t running")) }
         return try node.replyCode(code: code)
     }
 
@@ -231,7 +231,7 @@ final class AppModel {
             receivedTexts.insert(ReceivedText(from: offer.from.name, text: text), at: 0)
         }
         if !offer.files.isEmpty {
-            let title = offer.files.count == 1 ? offer.files[0].path : "\(offer.files.count) files"
+            let title = offer.files.count == 1 ? offer.files[0].path : String(localized: "\(offer.files.count) files")
             transfers.insert(
                 Transfer(id: offer.transferId, direction: .incoming, peerID: offer.from.id, peerName: offer.from.name,
                          title: title, files: offer.files.map(\.path), total: offer.totalBytes, started: true),

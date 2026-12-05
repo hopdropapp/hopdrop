@@ -12,9 +12,9 @@ enum AppearanceChoice: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .auto: "Auto"
-        case .light: "Light"
-        case .dark: "Dark"
+        case .auto: String(localized: "Auto", comment: "Appearance: follow macOS")
+        case .light: String(localized: "Light", comment: "Appearance")
+        case .dark: String(localized: "Dark", comment: "Appearance")
         }
     }
 }
@@ -23,6 +23,12 @@ enum AppearanceChoice: String, CaseIterable, Identifiable {
 enum SurfaceMaterial: String, CaseIterable, Identifiable {
     case solid, glass
     var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .solid: String(localized: "Solid", comment: "Material: opaque surfaces")
+        case .glass: String(localized: "Glass", comment: "Material: see-through surfaces")
+        }
+    }
 }
 
 /// The small mark a style uses for things in flight.
@@ -61,7 +67,9 @@ struct Shadow {
 struct StyleTraits {
     var name: String
     var tagline: String
+    /// Sending, in the style's words: "Toss" as in "Toss your pocket to Sam".
     var verb: String
+    /// "Tossing", the label on a card while something is on its way.
     var verbing: String
     var nearLabel: String
     var farLabel: String

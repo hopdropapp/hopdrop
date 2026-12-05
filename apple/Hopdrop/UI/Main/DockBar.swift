@@ -58,7 +58,7 @@ private struct PocketCard: View {
         let p = theme.palette
         let sent = batch.sentTo
         let to = sent.isEmpty
-            ? "Click bubbles to \(store.verbLower)"
+            ? String(localized: "Click bubbles to \(store.verbLower)")
             : "→ " + sent.prefix(2).map { store.name(of: $0) }.joined(separator: ", ") + (sent.count > 2 ? " +\(sent.count - 2)" : "")
         HStack(spacing: 12) {
             if batch.kind == .text {
@@ -104,7 +104,8 @@ private struct PocketCard: View {
         }
         .onDrag { batchDrag(batch.id) }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(batch.name), \(batch.meta)\(sent.isEmpty ? "" : ", sent to \(sent.count)"). Drag onto a device")
+        .accessibilityLabel(sent.isEmpty ? "\(batch.name), \(batch.meta). Drag onto a device"
+                                         : "\(batch.name), \(batch.meta), sent to \(sent.count). Drag onto a device")
     }
 }
 
@@ -118,8 +119,9 @@ private struct EmptyPocket: View {
         let shape = RoundedRectangle(cornerRadius: theme.traits.radius, style: .continuous)
         VStack(alignment: .leading, spacing: 7) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(theme.title("Pocket is empty")).font(theme.display(14)).foregroundStyle(p.text)
-                Text("drop files or").font(.system(size: 11.5)).foregroundStyle(p.muted)
+                Text(theme.title(String(localized: "Pocket is empty"))).font(theme.display(14)).foregroundStyle(p.text)
+                Text("drop files or", comment: "Empty pocket: followed by the Files, Text and Paste buttons")
+                    .font(.system(size: 11.5)).foregroundStyle(p.muted)
             }
             .lineLimit(1)
             HStack(spacing: 6) {
@@ -175,13 +177,16 @@ private struct ShelfTile: View {
         let p = theme.palette
         let shape = RoundedRectangle(cornerRadius: min(theme.traits.radius, 14), style: .continuous)
         let names = batch.sentTo.map { store.name(of: $0) }.joined(separator: ", ")
-        let tip = batch.name + (batch.sentTo.isEmpty ? ", not sent yet" : ", sent to " + names) + ". Click to use, or drag onto a bubble"
+        let tip = batch.sentTo.isEmpty
+            ? String(localized: "\(batch.name), not sent yet. Click to use, or drag onto a bubble")
+            : String(localized: "\(batch.name), sent to \(names). Click to use, or drag onto a bubble")
         Button {
             store.pickFromShelf(batch)
         } label: {
             VStack(spacing: 5) {
                 ExtBadge(text: batch.kind == .text ? "TXT" : batch.exts.first ?? "FILE")
-                Text(batch.sentTo.isEmpty ? "new" : "→ \(batch.sentTo.count)")
+                Text(batch.sentTo.isEmpty ? "new" : "→ \(batch.sentTo.count)",
+                     comment: "Shelf tile: “new” is a batch not sent yet, otherwise how many devices it went to")
                     .font(.system(size: 10.5, weight: .semibold))
                     .foregroundStyle(batch.sentTo.isEmpty ? p.muted : p.okFg)
             }
@@ -247,7 +252,8 @@ private struct MoreTile: View {
         } label: {
             VStack(spacing: 4) {
                 Text(n > 3 ? "+\(n - 3)" : "⋯").font(.system(size: 15, weight: .bold))
-                Text(n > 3 ? "more" : "all").font(.system(size: 10.5))
+                Text(n > 3 ? "more" : "all", comment: "Shelf tile under “+3” (more batches) or “⋯” (show all batches)")
+                    .font(.system(size: 10.5))
             }
             .foregroundStyle(p.text)
             .frame(width: 50, height: 64)
@@ -318,13 +324,15 @@ private struct FlightChip: View {
     static func sub(_ f: Flight, store: Store) -> String {
         if f.done {
             if let failure = f.failure { return failure }
-            return f.outgoing ? "Landed" : "Saved to \(f.folder ?? "Downloads")"
+            if f.outgoing { return String(localized: "Landed", comment: "Transfer status: the files reached the other device") }
+            return f.folder.map { String(localized: "Saved to \($0)") } ?? String(localized: "Saved to Downloads")
         }
-        if f.asking > 0 { return "Waiting for them to accept" }
-        if f.paused { return "Paused" }
+        if f.asking > 0 { return String(localized: "Waiting for them to accept") }
+        if f.paused { return String(localized: "Paused", comment: "Transfer status") }
+        let starting = String(localized: "starting", comment: "Transfer status: connected, no speed measured yet")
         let speed = store.demo
             ? (["lan": "112 MB/s", "direct": "38 MB/s", "relay": "3.1 MB/s"][f.reach.rawValue] ?? "")
-            : (f.rate.map { $0 > 0 ? Format.rate($0) : "starting" } ?? "starting")
+            : (f.rate.map { $0 > 0 ? Format.rate($0) : starting } ?? starting)
         return speed + " · " + f.reach.route
     }
 }
@@ -350,7 +358,7 @@ struct ShelfPopover: View {
         let scrolls = fullHeight > Self.maxListHeight
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Kicker(text: "Shelf · \(n) \(n == 1 ? "batch" : "batches")")
+                Kicker(text: "Shelf · \(n) batches")
                 Spacer()
                 CloseButton { withAnimation { store.shelfOpen = false } }
             }
@@ -364,7 +372,7 @@ struct ShelfPopover: View {
                                     ExtBadge(text: b.kind == .text ? "TXT" : b.exts.first ?? "FILE", size: 26)
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(b.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(p.text)
-                                        Text(b.meta + " · " + (b.sentTo.isEmpty ? "not sent yet" : "sent to " + names))
+                                        Text(b.sentTo.isEmpty ? "\(b.meta) · not sent yet" : "\(b.meta) · sent to \(names)")
                                             .font(.system(size: 11))
                                             .foregroundStyle(b.sentTo.isEmpty ? p.muted : p.okFg)
                                     }

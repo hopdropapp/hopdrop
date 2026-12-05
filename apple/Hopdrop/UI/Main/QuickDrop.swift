@@ -15,9 +15,9 @@ struct QuickDrop: View {
         let p = theme.palette
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text(theme.title("Quick drop")).font(theme.display(18)).foregroundStyle(p.text)
+                Text(theme.title(String(localized: "Quick drop"))).font(theme.display(18)).foregroundStyle(p.text)
                 Spacer(minLength: 12)
-                Text(store.pocket.map { "\($0.name) · \($0.meta)" } ?? "Pocket is empty")
+                Text(store.pocket.map { "\($0.name) · \($0.meta)" } ?? String(localized: "Pocket is empty"))
                     .font(.system(size: 11.5))
                     .foregroundStyle(p.muted)
                     .lineLimit(1)
@@ -103,12 +103,17 @@ struct QuickDrop: View {
     }
 
     private func quickSub(_ f: Flight) -> String {
-        if f.done { return f.failure ?? (f.outgoing ? "Landed" : "Saved") }
-        if f.asking > 0 { return "Waiting for them to accept" }
-        if f.paused { return "Paused" }
+        if f.done {
+            if let failure = f.failure { return failure }
+            return f.outgoing ? String(localized: "Landed", comment: "Transfer status: the files reached the other device")
+                              : String(localized: "Saved", comment: "Transfer status: received files were saved")
+        }
+        if f.asking > 0 { return String(localized: "Waiting for them to accept") }
+        if f.paused { return String(localized: "Paused", comment: "Transfer status") }
+        let starting = String(localized: "starting", comment: "Transfer status: connected, no speed measured yet")
         let speed = store.demo
             ? (["lan": "112 MB/s", "direct": "38 MB/s", "relay": "3.1 MB/s"][f.reach.rawValue] ?? "")
-            : (f.rate.map { $0 > 0 ? Format.rate($0) : "starting" } ?? "starting")
+            : (f.rate.map { $0 > 0 ? Format.rate($0) : starting } ?? starting)
         return speed + " · " + f.reach.route
     }
 

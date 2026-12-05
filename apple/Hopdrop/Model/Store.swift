@@ -12,18 +12,18 @@ enum Reach: String, Codable {
     var label: String {
         switch self {
         case .lan: "Wi-Fi"
-        case .direct: "Direct"
-        case .relay: "Relay"
-        case .offline: "Offline"
+        case .direct: String(localized: "Direct", comment: "How a device is reached: a direct connection, no relay")
+        case .relay: String(localized: "Relay", comment: "How a device is reached: through a public relay")
+        case .offline: String(localized: "Offline", comment: "A device that can’t be reached right now")
         }
     }
 
     var route: String {
         switch self {
-        case .lan: "LAN"
-        case .direct: "Direct"
-        case .relay: "Relay"
-        case .offline: "Offline"
+        case .lan: String(localized: "LAN", comment: "How a transfer went: over the local network")
+        case .direct: String(localized: "Direct", comment: "How a device is reached: a direct connection, no relay")
+        case .relay: String(localized: "Relay", comment: "How a device is reached: through a public relay")
+        case .offline: String(localized: "Offline", comment: "A device that can’t be reached right now")
         }
     }
 }
@@ -85,11 +85,11 @@ struct Batch: Identifiable, Equatable {
 
     var meta: String {
         if let note { return note }
-        if kind == .text { return "\(text?.count ?? 0) characters · text" }
-        return "\(files) \(files == 1 ? "file" : "files") · \(Format.bytes(bytes))"
+        if kind == .text { return String(localized: "\(text?.count ?? 0) characters · text") }
+        return String(localized: "\(files) files · \(Format.bytes(bytes))")
     }
 
-    var size: String { kind == .text ? "text" : Format.bytes(bytes) }
+    var size: String { kind == .text ? String(localized: "text", comment: "Size column of a text item") : Format.bytes(bytes) }
 }
 
 /// Something flying to or from a device.
@@ -107,6 +107,8 @@ struct Flight: Identifiable, Equatable {
     var done = false
     /// Set when it ended without landing.
     var failure: String?
+    /// Stopped on this Mac; set together with `failure`.
+    var cancelled = false
     /// Demo: ticks left until the other side accepts. Live: 1 while waiting.
     var asking = 0
     var folder: String?
@@ -139,6 +141,8 @@ struct Knock: Equatable {
         var id = UUID()
         var name: String
         var detail: String
+        /// A note rather than a file.
+        var isText = false
     }
 
     var id: String
@@ -163,37 +167,53 @@ enum Confirmation: Equatable {
     case historyItem(id: String, name: String, isText: Bool)
     case historyAll(count: Int)
     case forgetDevice(id: String, name: String)
+    /// Restart now in the language just picked.
+    case relaunch(language: String)
 
     var title: String {
         switch self {
-        case .shelfItem(_, let name): "Remove “\(name.trimmingCharacters(in: CharacterSet(charactersIn: "“”")))” from the shelf?"
-        case .shelfAll: "Clear the shelf?"
-        case .historyItem(_, let name, _): "Remove “\(name.trimmingCharacters(in: CharacterSet(charactersIn: "“”")))” from history?"
-        case .historyAll: "Clear all history?"
-        case .forgetDevice(_, let name): "Forget \(name)?"
+        case .shelfItem(_, let name):
+            String(localized: "Remove “\(name.trimmingCharacters(in: CharacterSet(charactersIn: "“”")))” from the shelf?")
+        case .shelfAll: String(localized: "Clear the shelf?")
+        case .historyItem(_, let name, _):
+            String(localized: "Remove “\(name.trimmingCharacters(in: CharacterSet(charactersIn: "“”")))” from history?")
+        case .historyAll: String(localized: "Clear all history?")
+        case .forgetDevice(_, let name): String(localized: "Forget \(name)?")
+        case .relaunch(let language): String(localized: "Restart in \(language)?")
         }
     }
 
     var body: String {
         switch self {
-        case .shelfItem: "Anything already sent keeps going. You can still find it in History."
-        case .shelfAll(let n): "\(n == 1 ? "1 batch" : "\(n) batches") will be removed. Transfers keep going and History keeps them."
+        case .shelfItem: String(localized: "Anything already sent keeps going. You can still find it in History.")
+        case .shelfAll(let n):
+            String(localized: "\(n) batches will be removed. Transfers keep going and History keeps them.")
         case .historyItem(_, _, let isText):
-            isText ? "Only the record goes. This can’t be undone."
-                : "Only the record goes. The file stays where it was saved. This can’t be undone."
+            isText ? String(localized: "Only the record goes. This can’t be undone.")
+                : String(localized: "Only the record goes. The file stays where it was saved. This can’t be undone.")
         case .historyAll(let n):
-            "\(n == 1 ? "1 record" : "\(n) records") will be removed. Received files stay where they are. This can’t be undone."
+            String(localized: "\(n) records will be removed. Received files stay where they are. This can’t be undone.")
         case .forgetDevice:
-            "It will have to ask before sending, and you’ll need a new code to reach it from afar. Pair again any time."
+            String(localized: "It will have to ask before sending, and you’ll need a new code to reach it from afar. Pair again any time.")
+        case .relaunch:
+            String(localized: "Hopdrop opens again right away. Anything in flight stops and can be sent again.")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .relaunch: "globe"
+        default: "trash"
         }
     }
 
     var action: String {
         switch self {
-        case .shelfItem, .historyItem: "Remove"
-        case .shelfAll: "Clear shelf"
-        case .historyAll: "Clear history"
-        case .forgetDevice: "Forget"
+        case .shelfItem, .historyItem: String(localized: "Remove", comment: "Button that removes an item from the shelf or history")
+        case .shelfAll: String(localized: "Clear shelf")
+        case .historyAll: String(localized: "Clear history")
+        case .forgetDevice: String(localized: "Forget", comment: "Button that unpairs a device")
+        case .relaunch: String(localized: "Restart")
         }
     }
 }
@@ -210,11 +230,11 @@ enum Format {
     /// "2 min", "1 h", "Yesterday", "Mon", "Nov 28".
     static func when(_ date: Date, now: Date = .now) -> String {
         let s = now.timeIntervalSince(date)
-        if s < 60 { return "now" }
-        if s < 3600 { return "\(Int(s / 60)) min" }
+        if s < 60 { return String(localized: "now", comment: "History time of something that just happened") }
+        if s < 3600 { return String(localized: "\(Int(s / 60)) min", comment: "Minutes ago, short") }
         let cal = Calendar.current
-        if cal.isDateInToday(date) { return "\(Int(s / 3600)) h" }
-        if cal.isDateInYesterday(date) { return "Yesterday" }
+        if cal.isDateInToday(date) { return String(localized: "\(Int(s / 3600)) h", comment: "Hours ago, short") }
+        if cal.isDateInYesterday(date) { return String(localized: "Yesterday") }
         if s < 6 * 86400 { return date.formatted(.dateTime.weekday(.abbreviated)) }
         return date.formatted(.dateTime.month(.abbreviated).day())
     }
@@ -351,9 +371,9 @@ final class Store {
 
     // MARK: Messages
 
-    func say(_ text: String) {
+    func say(_ text: LocalizedStringResource) {
         toastTask?.cancel()
-        toast = text
+        toast = String(localized: text)
         toastTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(3.2))
             guard !Task.isCancelled else { return }
@@ -366,7 +386,7 @@ final class Store {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
         copied = key
-        say(message)
+        say(.verbatim(message))
         copyTask?.cancel()
         copyTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.6))
@@ -375,12 +395,14 @@ final class Store {
         }
     }
 
-    func copyLabel(_ key: String) -> String { copied == key ? "Copied ✓" : "Copy" }
+    func copyLabel(_ key: String) -> String {
+        copied == key ? String(localized: "Copied ✓") : String(localized: "Copy", comment: "Button that copies text")
+    }
 
     // MARK: Lookups
 
     func device(_ id: String) -> Device? { devices[id] }
-    func name(of id: String) -> String { devices[id]?.name ?? "Unknown device" }
+    func name(of id: String) -> String { devices[id]?.name ?? String(localized: "Unknown device") }
 
     func lastFlight(for id: String) -> Flight? { flights.last { $0.deviceID == id } }
 
@@ -417,15 +439,15 @@ final class Store {
     var subtitle: String {
         var parts: [String] = []
         if settings.reach == .localOnly {
-            parts.append("This Wi‑Fi only")
+            parts.append(String(localized: "This Wi‑Fi only"))
         } else if liveFlights.contains(where: { $0.reach == .relay }) {
-            parts.append("Using public relay")
+            parts.append(String(localized: "Using public relay"))
         } else if !settings.relayFallback {
-            parts.append("No relay")
+            parts.append(String(localized: "No relay"))
         }
-        if !liveFlights.isEmpty { parts.append("\(liveFlights.count) in flight") }
+        if !liveFlights.isEmpty { parts.append(String(localized: "\(liveFlights.count) in flight")) }
         let n = visibleCount
-        parts.append("\(n) device\(n == 1 ? "" : "s") around")
+        parts.append(String(localized: "\(n) devices around"))
         return parts.joined(separator: " · ")
     }
 
@@ -475,7 +497,7 @@ final class Store {
             p.exts = Array((p.exts + stats.exts).filter { !$0.isEmpty }.uniqued().prefix(3))
             p.scoped = p.scoped || scoped
             pocket = p
-            say("Added \(stats.count) \(stats.count == 1 ? "file" : "files") to \(p.name)")
+            say("Added \(stats.count) files to \(p.name)")
             return
         }
         let name = urls.count == 1 ? urls[0].lastPathComponent : stats.name
@@ -523,18 +545,22 @@ final class Store {
         }
         let old = pocket
         activate(b)
-        say("Text is in your pocket" + (old.map { ". \($0.name) moved to the shelf" } ?? ""))
+        if let old {
+            say("Text is in your pocket. \(old.name) moved to the shelf")
+        } else {
+            say("Text is in your pocket")
+        }
     }
 
-    /// A text batch. `source` says where it came from, such as "clipboard".
-    func textBatch(_ t: String, from source: String? = nil) -> Batch {
+    /// A text batch, maybe pasted from the clipboard.
+    func textBatch(_ t: String, fromClipboard: Bool = false) -> Batch {
         let short = t.count > 24 ? String(t.prefix(24)) + "…" : t
         let isLink = URL(string: t).map { $0.scheme?.hasPrefix("http") == true } ?? false
-        let note: String? = switch (isLink, source) {
-        case (true, let s?): "Link from the \(s)"
-        case (true, nil): "Link · \(t.count) characters"
-        case (false, let s?): "Text from the \(s) · \(t.count) characters"
-        case (false, nil): nil
+        let note: String? = switch (isLink, fromClipboard) {
+        case (true, true): String(localized: "Link from the clipboard")
+        case (true, false): String(localized: "Link · \(t.count) characters")
+        case (false, true): String(localized: "Text from the clipboard · \(t.count) characters")
+        case (false, false): nil
         }
         return Batch(id: nextKey("x"), kind: .text, name: "“\(short)”", exts: [isLink ? "URL" : "Aa", "", ""], text: t,
                      note: note)
@@ -547,16 +573,20 @@ final class Store {
         case .files(let urls):
             addFiles(urls)
         case .image(let url):
-            addFiles([url], note: "Image from the clipboard · \(Format.bytes(FileStats([url]).bytes))")
-            pocket?.name = "Pasted image"
+            addFiles([url], note: String(localized: "Image from the clipboard · \(Format.bytes(FileStats([url]).bytes))"))
+            pocket?.name = String(localized: "Pasted image")
         case .text(let t):
-            activate(textBatch(t, from: "clipboard"))
+            activate(textBatch(t, fromClipboard: true))
         case .nothing:
             return say("The clipboard is empty")
         }
         flipped = false
         textOpen = false
-        say("Pasted into your pocket" + (old.map { ". \($0.name) moved to the shelf" } ?? ""))
+        if let old {
+            say("Pasted into your pocket. \(old.name) moved to the shelf")
+        } else {
+            say("Pasted into your pocket")
+        }
     }
 
     // MARK: Shelf
@@ -619,8 +649,12 @@ final class Store {
         markSent(b, to: id)
         let n = (known?.sentTo.count ?? 0) + 1
         openDetail(flightID)
-        say((d.paired || !demo ? "\(traits.verbing) \(d.name)" : "Asking \(d.name) to accept")
-            + (n > 1 ? " · \(b.name) is going to \(n) people" : ""))
+        switch (d.paired || !demo, n > 1) {
+        case (true, false): say("\(traits.verbing) to \(d.name)")
+        case (false, false): say("Asking \(d.name) to accept")
+        case (true, true): say("\(traits.verbing) to \(d.name) · \(b.name) is going to \(n) people")
+        case (false, true): say("Asking \(d.name) to accept · \(b.name) is going to \(n) people")
+        }
     }
 
     private func markSent(_ b: Batch, to id: String) {
@@ -721,7 +755,11 @@ final class Store {
         let wasDefault = settings.saveTo == f.path
         settings.forget(f)
         if inFolder?.path == f.path { inFolder = nil }
-        say("\(f.label) removed from recent folders" + (wasDefault ? ". Back to Last used" : "") + ". The folder itself is untouched.")
+        if wasDefault {
+            say("\(f.label) removed from recent folders. Back to Last used. The folder itself is untouched.")
+        } else {
+            say("\(f.label) removed from recent folders. The folder itself is untouched.")
+        }
     }
 
     // MARK: Receive with a code
@@ -740,11 +778,11 @@ final class Store {
 
     var codeHint: String {
         switch codeKind {
-        case .empty: "Words, a hopdrop link or an hd1 code all work here."
-        case .words: "Pickup code · looks the sender up on the DHT"
-        case .link: "Invite link · connects straight to the sender"
-        case .manual: "Manual code · makes a reply code for them"
-        case .bad: "That doesn’t look like a code, link or hd1 code"
+        case .empty: String(localized: "Words, a hopdrop link or an hd1 code all work here.")
+        case .words: String(localized: "Pickup code · looks the sender up on the DHT")
+        case .link: String(localized: "Invite link · connects straight to the sender")
+        case .manual: String(localized: "Manual code · makes a reply code for them")
+        case .bad: String(localized: "That doesn’t look like a code, link or hd1 code")
         }
     }
 
@@ -874,14 +912,22 @@ final class Store {
         if h.outgoing || h.paths.isEmpty { return showEntry(h) }
         let urls = h.paths.map { URL(filePath: $0) }
         if demo || !Platform.open(urls) {
-            say("Opened \(h.title)" + (h.folder.map { " from \($0)" } ?? ""))
+            if let folder = h.folder {
+                say("Opened \(h.title) from \(folder)")
+            } else {
+                say("Opened \(h.title)")
+            }
         }
     }
 
     func showEntry(_ h: HistoryEntry) {
         let urls = h.paths.map { URL(filePath: $0) }
         if !demo, !urls.isEmpty, Platform.reveal(urls) { return }
-        say("Shown in Finder" + (h.folder.map { " · \($0)" } ?? ""))
+        if let folder = h.folder {
+            say("Shown in Finder · \(folder)")
+        } else {
+            say("Shown in Finder")
+        }
     }
 
     func resend(_ h: HistoryEntry) {
@@ -911,7 +957,7 @@ final class Store {
         case .shelfAll(let n):
             shelf = []
             shelfOpen = false
-            say("Cleared \(n) \(n == 1 ? "batch" : "batches") from the shelf. History still has them.")
+            say("Cleared \(n) batches from the shelf. History still has them.")
         case .historyItem(let id, _, let isText):
             history.removeAll { $0.id == id }
             say(isText ? "Removed from history." : "Removed from history. The file stays.")
@@ -921,6 +967,8 @@ final class Store {
         case .forgetDevice(let id, let name):
             forgetDevice(id)
             say("\(name) is no longer paired")
+        case .relaunch:
+            Platform.relaunch()
         }
     }
 

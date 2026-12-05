@@ -12,10 +12,10 @@ struct HeaderToolbar: ToolbarContent {
         let p = theme.palette
         ToolbarItem(placement: .navigation) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(store.flipped ? theme.title("Settings") : "Hopdrop")
+                Text(store.flipped ? theme.title(String(localized: "Settings")) : "Hopdrop")
                     .font(store.flipped ? theme.display(15) : .system(size: 14.5, weight: .semibold))
                     .foregroundStyle(p.text)
-                Text(store.flipped ? "Transfers keep going below" : store.subtitle)
+                Text(store.flipped ? String(localized: "Transfers keep going below") : store.subtitle)
                     .font(.system(size: 11.5))
                     .foregroundStyle(p.muted)
             }
@@ -220,8 +220,8 @@ private struct VisibilityButton: View {
 struct IconButton: View {
     @Environment(\.theme) private var theme
     var symbol: String
-    var label: String
-    var tip: String?
+    var label: LocalizedStringResource
+    var tip: LocalizedStringResource?
     var pressed = false
     var action: () -> Void
     @State private var hovering = false
@@ -245,8 +245,8 @@ struct IconButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .accessibilityLabel(label)
+        .accessibilityLabel(Text(label))
         .accessibilityAddTraits(pressed ? .isSelected : [])
-        .help(tip ?? label)
+        .help(Text(tip ?? label))
     }
 }

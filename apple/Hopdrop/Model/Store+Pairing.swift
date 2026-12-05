@@ -39,7 +39,7 @@ extension Store {
                 liveInvite = invite
                 inviteExpiry = Date(timeIntervalSince1970: Double(invite.expiresAtMs) / 1000)
             } catch {
-                say(Self.describe(error))
+                say(.verbatim(Self.describe(error)))
             }
             inviteBusy = false
         }
@@ -57,7 +57,7 @@ extension Store {
                 liveReply = nil
                 say("Paired with \(peer.name). Files can now go both ways.")
             } catch {
-                say(Self.describe(error))
+                say(.verbatim(Self.describe(error)))
             }
             redeeming = false
         }
@@ -72,7 +72,7 @@ extension Store {
             rxReply = true
             redeemLive(code)
         } catch {
-            say(Self.describe(error))
+            say(.verbatim(Self.describe(error)))
         }
     }
 
@@ -82,7 +82,7 @@ extension Store {
             replyInput = ""
             say("Reaching out to them…")
         } catch {
-            say(Self.describe(error))
+            say(.verbatim(Self.describe(error)))
         }
     }
 
@@ -118,8 +118,8 @@ extension Store {
         let text: String
         switch error as? CoreError {
         case .Io(let m), .Network(let m), .InvalidInput(let m), .Refused(let m), .Unavailable(let m): text = m
-        case .UnknownPeer: text = "that device isn’t around"
-        case .UnknownTransfer: text = "that request is gone"
+        case .UnknownPeer: return String(localized: "That device isn’t around")
+        case .UnknownTransfer: return String(localized: "That request is gone")
         case nil: text = error.localizedDescription
         }
         return text.prefix(1).uppercased() + text.dropFirst()

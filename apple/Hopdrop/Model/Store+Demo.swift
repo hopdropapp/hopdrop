@@ -119,7 +119,7 @@ extension Store {
             }
             return t
         }
-        if let message { say(message) }
+        if let message { say(.verbatim(message)) }
         return true
     }
 

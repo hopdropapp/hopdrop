@@ -1,0 +1,54 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSLocalNetworkUsageDescription": {
+      "comment": "Asked before Hopdrop looks for devices on the local network",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hopdrop sucht nach Geräten in deinem Netzwerk, damit du ihnen Dateien senden kannst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Hopdrop looks for devices on your network so you can send them files."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hopdrop busca dispositivos en tu red para que puedas enviarles archivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hopdrop recherche les appareils de votre réseau pour que vous puissiez leur envoyer des fichiers."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hopdrop はネットワーク上のデバイスを探して、ファイルを送れるようにします。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Hopdrop procura dispositivos na sua rede para que você possa enviar arquivos para eles."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hopdrop 会查找你所在网络中的设备，方便你给它们发送文件。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -8,42 +8,42 @@ extension ThemeStyle {
         switch self {
         case .hop:
             StyleTraits(
-                name: "Hop", tagline: "Stickers on dotted paper · a bouncing ball", verb: "Hop", verbing: "Hopping to", nearLabel: "Same Wi-Fi", farLabel: "Anywhere",
+                name: "Hop", tagline: String(localized: "Stickers on dotted paper · a bouncing ball", comment: "Hop style: what it looks like"), verb: String(localized: "Hop", comment: "Hop style: the verb for sending, as in “Hop your pocket to Sam”"), verbing: String(localized: "Hopping", comment: "Hop style: a card’s label while sending"), nearLabel: String(localized: "Same Wi-Fi", comment: "Hop style: the inner ring, devices on this network"), farLabel: String(localized: "Anywhere", comment: "Hop style: the outer ring, devices elsewhere"),
                 glyph: .ball, uppercase: false, ringWidth: 1.5, ringDash: [6, 8], bubbleShape: .circle,
                 radius: 16, controlRadius: 999, tilt: -0.6, arcWidth: 3.5, arcDash: [0.5, 9],
                 logoTop: Color(hex: 0xFF9A50), logoBottom: Color(hex: 0xEC4A15)
             )
         case .courier:
             StyleTraits(
-                name: "Courier", tagline: "Ruled paper · stamps · envelopes", verb: "Deliver", verbing: "Delivering to", nearLabel: "Local delivery", farLabel: "Overseas",
+                name: "Courier", tagline: String(localized: "Ruled paper · stamps · envelopes", comment: "Courier style: what it looks like"), verb: String(localized: "Deliver", comment: "Courier style: the verb for sending, as in “Deliver your pocket to Sam”"), verbing: String(localized: "Delivering", comment: "Courier style: a card’s label while sending"), nearLabel: String(localized: "Local delivery", comment: "Courier style: the inner ring, devices on this network"), farLabel: String(localized: "Overseas", comment: "Courier style: the outer ring, devices elsewhere"),
                 glyph: .envelope, uppercase: false, ringWidth: 1.5, ringDash: [1, 7], bubbleShape: .rounded(8),
                 radius: 6, controlRadius: 6, tilt: 0.4, arcWidth: 1.8, arcDash: [7, 6],
                 logoTop: Color(hex: 0xD8344C), logoBottom: Color(hex: 0x9E0F24)
             )
         case .chamber:
             StyleTraits(
-                name: "Chamber", tagline: "Test-lab tiles · two-color rings · orbs", verb: "Beam", verbing: "Beaming to", nearLabel: "This chamber", farLabel: "Elsewhere",
+                name: "Chamber", tagline: String(localized: "Test-lab tiles · two-color rings · orbs", comment: "Chamber style: what it looks like"), verb: String(localized: "Beam", comment: "Chamber style: the verb for sending, as in “Beam your pocket to Sam”"), verbing: String(localized: "Beaming", comment: "Chamber style: a card’s label while sending"), nearLabel: String(localized: "This chamber", comment: "Chamber style: the inner ring, devices on this network"), farLabel: String(localized: "Elsewhere", comment: "Chamber style: the outer ring, devices elsewhere"),
                 glyph: .orb, uppercase: true, ringWidth: 1, ringDash: [], bubbleShape: .circle,
                 radius: 4, controlRadius: 4, tilt: 0, arcWidth: 2, arcDash: [],
                 logoTop: Color(hex: 0x5AA8FF), logoBottom: Color(hex: 0x1C6FE0)
             )
         case .glide:
             StyleTraits(
-                name: "Glide", tagline: "Soft sky · glass bubbles · paper planes", verb: "Glide", verbing: "Gliding to", nearLabel: "Nearby", farLabel: "Far away",
+                name: "Glide", tagline: String(localized: "Soft sky · glass bubbles · paper planes", comment: "Glide style: what it looks like"), verb: String(localized: "Glide", comment: "Glide style: the verb for sending, as in “Glide your pocket to Sam”"), verbing: String(localized: "Gliding", comment: "Glide style: a card’s label while sending"), nearLabel: String(localized: "Nearby", comment: "Glide style: the inner ring, devices on this network"), farLabel: String(localized: "Far away", comment: "Glide style: the outer ring, devices elsewhere"),
                 glyph: .plane, uppercase: false, ringWidth: 1.5, ringDash: [], bubbleShape: .circle,
                 radius: 22, controlRadius: 999, tilt: 0, arcWidth: 2, arcDash: [2, 6],
                 logoTop: Color(hex: 0x7D97FF), logoBottom: Color(hex: 0x4054D6)
             )
         case .draft:
             StyleTraits(
-                name: "Draft", tagline: "Blueprint grid · ruler ticks · red-pencil paths", verb: "Route", verbing: "Routing to", nearLabel: "Local", farLabel: "Remote",
+                name: "Draft", tagline: String(localized: "Blueprint grid · ruler ticks · red-pencil paths", comment: "Draft style: what it looks like"), verb: String(localized: "Route", comment: "Draft style: the verb for sending, as in “Route your pocket to Sam”"), verbing: String(localized: "Routing", comment: "Draft style: a card’s label while sending"), nearLabel: String(localized: "Local", comment: "Draft style: the inner ring, devices on this network"), farLabel: String(localized: "Remote", comment: "Draft style: the outer ring, devices elsewhere"),
                 glyph: .mark, uppercase: true, ringWidth: 1, ringDash: [10, 4, 2, 4], bubbleShape: .rounded(2),
                 radius: 2, controlRadius: 2, tilt: 0, arcWidth: 1.6, arcDash: [6, 4],
                 logoTop: Color(hex: 0x3E6FE0), logoBottom: Color(hex: 0x1A3E9A)
             )
         case .riso:
             StyleTraits(
-                name: "Riso", tagline: "Risograph print · blobs · misprinted shadows", verb: "Toss", verbing: "Tossing to", nearLabel: "Close by", farLabel: "Far out",
+                name: "Riso", tagline: String(localized: "Risograph print · blobs · misprinted shadows", comment: "Riso style: what it looks like"), verb: String(localized: "Toss", comment: "Riso style: the verb for sending, as in “Toss your pocket to Sam”"), verbing: String(localized: "Tossing", comment: "Riso style: a card’s label while sending"), nearLabel: String(localized: "Close by", comment: "Riso style: the inner ring, devices on this network"), farLabel: String(localized: "Far out", comment: "Riso style: the outer ring, devices elsewhere"),
                 glyph: .heart, uppercase: false, ringWidth: 2.5, ringDash: [], bubbleShape: .blob,
                 radius: 14, controlRadius: 999, tilt: -1, arcWidth: 3, arcDash: [],
                 logoTop: Color(hex: 0xFF7AB4), logoBottom: Color(hex: 0xE0307E)

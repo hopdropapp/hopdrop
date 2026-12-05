@@ -18,14 +18,14 @@ extension Store {
         for (i, peer) in model.peers.enumerated() {
             let slot = Self.liveSlots[i % Self.liveSlots.count]
             next[peer.id] = Device(id: peer.id, name: peer.name, icon: peer.kind.icon, ring: slot.0, angle: slot.1,
-                                   kind: peer.localSend ? "LocalSend · \(peer.kind.label)" : peer.kind.label,
+                                   kind: peer.localSend ? String(localized: "LocalSend · \(peer.kind.label)") : peer.kind.label,
                                    reach: .lan, paired: peer.paired, localSend: peer.localSend)
         }
         let away = model.pairedDevices.filter { next[$0.id] == nil }
         for (i, peer) in away.enumerated() {
             let angle = CrowdLayout.farSlots[(i + 3) % CrowdLayout.farSlots.count]
             next[peer.id] = Device(id: peer.id, name: peer.name, icon: peer.kind.icon, ring: .far, angle: angle,
-                                   kind: "Far away · \(peer.kind.label)", reach: .direct, paired: true)
+                                   kind: String(localized: "Far away · \(peer.kind.label)"), reach: .direct, paired: true)
         }
         // Keep devices that are mid-transfer on the ring after they vanish.
         for f in flights where !f.done && next[f.deviceID] == nil {
@@ -69,10 +69,11 @@ extension Store {
                     record(f)
                     say(f.outgoing ? "\(f.title) landed on \(name(of: f.deviceID))" : "\(f.title) arrived from \(name(of: f.deviceID))")
                 case .declined:
-                    f.failure = "Declined"
+                    f.failure = String(localized: "Declined", comment: "A transfer the other side said no to")
                     say("\(name(of: f.deviceID)) declined \(f.title)")
                 case .cancelled:
-                    f.failure = "Cancelled"
+                    f.failure = String(localized: "Cancelled", comment: "A transfer that was stopped")
+                    f.cancelled = true
                 case .failed(let message):
                     f.failure = message
                     say("\(f.title) failed: \(message)")
@@ -82,18 +83,19 @@ extension Store {
             updated.append(f)
         }
         // Cancelled locally: the core forgets nothing, so only keep what it knows.
-        flights = Array(updated.filter { !($0.failure == "Cancelled") }.suffix(8))
+        flights = Array(updated.filter { !$0.cancelled }.suffix(8))
         _ = seen
 
         // Requests.
         if let offer = model.offers.first {
             if knock?.id != offer.transferId {
                 let items = offer.files.prefix(5).map { Knock.Item(name: $0.path, detail: Format.bytes(Int64($0.size))) }
-                    + (offer.texts.isEmpty ? [] : [Knock.Item(name: offer.texts.count == 1 ? "A note" : "\(offer.texts.count) notes",
-                                                              detail: "text")])
+                    + (offer.texts.isEmpty ? [] : [Knock.Item(name: String(localized: "\(offer.texts.count) notes"),
+                                                              detail: String(localized: "text", comment: "Size column of a text item"),
+                                                              isText: true)])
                 let count = offer.files.count + offer.texts.count
                 knock = Knock(id: offer.transferId, deviceName: offer.from.name, owner: nil, icon: offer.from.kind.icon,
-                              items: items, summary: "\(count) \(count == 1 ? "item" : "items") · \(Format.bytes(Int64(offer.totalBytes)))",
+                              items: items, summary: String(localized: "\(count) items · \(Format.bytes(Int64(offer.totalBytes)))"),
                               // Only worth checking with someone not paired yet.
                               safetyNumber: offer.from.paired ? nil : offer.safetyNumber, texts: offer.texts)
                 keepVisitor = true
@@ -109,7 +111,8 @@ extension Store {
         for text in model.receivedTexts where !history.contains(where: { $0.id == text.id.uuidString }) {
             history.insert(HistoryEntry(id: text.id.uuidString, outgoing: false, isText: true,
                                         title: "“\(text.text.prefix(24))\(text.text.count > 24 ? "…" : "")”", text: text.text,
-                                        deviceName: text.from, detail: "text", how: "LAN", date: .now), at: 0)
+                                        deviceName: text.from, detail: String(localized: "text", comment: "Size column of a text item"),
+                                        how: Reach.lan.route, date: .now), at: 0)
             say("Text from \(text.from). Click it in History to copy.")
         }
     }
@@ -146,10 +149,10 @@ extension Store {
         }
         model.answer(offer, accept: accept, folder: url)
         if accept, let folder {
-            let fileItems = k.items.filter { $0.detail != "text" }
+            let fileItems = k.items.filter { !$0.isText }
             if !fileItems.isEmpty {
                 flights.append(Flight(id: k.id, deviceID: offer.from.id, outgoing: false,
-                                      title: fileItems.count == 1 ? fileItems[0].name : "\(offer.files.count) files",
+                                      title: fileItems.count == 1 ? fileItems[0].name : String(localized: "\(offer.files.count) files"),
                                       meta: Format.bytes(Int64(offer.totalBytes)), batch: nil, progress: 0,
                                       reach: .lan, folder: folder.label))
                 openDetail(k.id)
@@ -191,10 +194,10 @@ extension DeviceKind {
         case .iphone: "iPhone"
         case .ipad: "iPad"
         case .androidPhone: "Android"
-        case .androidTablet: "Android tablet"
+        case .androidTablet: String(localized: "Android tablet")
         case .windowsPc: "Windows"
         case .linux: "Linux"
-        case .unknown: "Device"
+        case .unknown: String(localized: "Device", comment: "Kind of a device whose type is unknown")
         }
     }
 }

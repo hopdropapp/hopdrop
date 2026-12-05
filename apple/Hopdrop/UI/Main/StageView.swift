@@ -25,7 +25,7 @@ struct StageView: View {
                 connector(g, size: geo.size, seated: seated)
                 FlightPaths(g: g, seated: seated)
                 YouBubble(name: store.deviceName, visible: store.settings.visibility != .hidden,
-                          detail: store.settings.visibility == .hidden ? "hidden" : store.settings.visibility == .everyone ? "visible" : "devices only",
+                          detail: youDetail,
                           sending: store.totalProgress.map { $0 / 100 }) {
                     withAnimation { store.toggle(.me) }
                 }
@@ -51,6 +51,15 @@ struct StageView: View {
             }
             .animation(.spring(duration: 0.35, bounce: 0.3), value: store.knock)
             .animation(.easeOut(duration: 0.25), value: store.toast)
+        }
+    }
+
+    /// Under your own bubble, after this Mac's name.
+    private var youDetail: String {
+        switch store.settings.visibility {
+        case .everyone: String(localized: "visible", comment: "Under your bubble: everyone nearby can find this Mac")
+        case .myDevices: String(localized: "devices only", comment: "Under your bubble: only your devices can find this Mac")
+        case .hidden: String(localized: "hidden", comment: "Under your bubble: no one can find this Mac")
         }
     }
 
@@ -127,20 +136,21 @@ struct StageView: View {
     private func clusters(_ layout: CrowdLayout, _ g: Geometry) -> some View {
         ForEach(layout.groups) { group in
             ClusterBubble(icon: store.devices[group.ids[0]]?.icon.symbol, count: nil, name: group.owner,
-                          detail: "\(group.ids.count) devices", stacked: true) {
+                          detail: String(localized: "\(group.ids.count) devices"), stacked: true) {
                 store.openCrowd(filter: "owner:" + group.owner)
             }
             .position(g.point(group.ring, group.angle))
         }
         if !layout.rest.isEmpty {
-            ClusterBubble(icon: nil, count: "+\(layout.rest.count)", name: "More nearby", detail: "Find, pin") {
+            ClusterBubble(icon: nil, count: "+\(layout.rest.count)", name: String(localized: "More nearby"),
+                          detail: String(localized: "Find, pin", comment: "Under the “More nearby” bubble: what clicking it lets you do")) {
                 store.openCrowd(filter: nil)
             }
             .position(g.point(.far, CrowdLayout.moreAngle))
         }
         if !layout.offline.isEmpty {
-            ClusterBubble(icon: nil, count: "\(layout.offline.count)", name: "\(layout.offline.count) offline",
-                          detail: "Not taking a seat", dashed: true) {
+            ClusterBubble(icon: nil, count: "\(layout.offline.count)", name: String(localized: "\(layout.offline.count) offline"),
+                          detail: String(localized: "Not taking a seat"), dashed: true) {
                 store.openCrowd(filter: "off")
             }
             .position(g.point(.far, CrowdLayout.offAngle))
@@ -336,19 +346,23 @@ struct DeviceBubble: View {
         let p = theme.palette
         let d = device
         if let f, !f.done {
-            if f.asking > 0 { return ("Asking…", p.ink) }
-            if f.paused { return ("Paused · \(Int(f.progress))%", p.ink) }
+            if f.asking > 0 { return (String(localized: "Asking…"), p.ink) }
+            if f.paused { return (String(localized: "Paused · \(Int(f.progress))%"), p.ink) }
             let speed = store.demo
                 ? (["lan": "112 MB/s", "direct": "38 MB/s", "relay": "3.1 MB/s"][f.reach.rawValue] ?? "")
-                : (f.rate.map { $0 > 0 ? Format.rate($0) : "starting" } ?? "")
+                : (f.rate.map { $0 > 0 ? Format.rate($0) : String(localized: "starting", comment: "Transfer status: connected, no speed measured yet") } ?? "")
             return ("\(Int(f.progress))% · \(speed)", p.ink)
         }
         if let f, f.done {
             if let failure = f.failure { return (failure, p.warnFg) }
-            return (f.outgoing ? "Landed ✓" : "Received ✓", p.okFg)
+            return (f.outgoing ? String(localized: "Landed ✓", comment: "Under a device: the files reached it")
+                               : String(localized: "Received ✓", comment: "Under a device: its files arrived here"), p.okFg)
         }
-        if d.localSend && !store.settings.localSend { return ("LocalSend is off", nil) }
-        if store.isBlocked(d) { return (store.settings.reach == .localOnly ? "Outside this network" : "Needs the relay", nil) }
+        if d.localSend && !store.settings.localSend { return (String(localized: "LocalSend is off"), nil) }
+        if store.isBlocked(d) {
+            return (store.settings.reach == .localOnly ? String(localized: "Outside this network")
+                                                       : String(localized: "Needs the relay"), nil)
+        }
         return ("\(d.kind) · \(d.reach.label)", nil)
     }
 }
@@ -426,7 +440,8 @@ struct YouBubble: View {
                 .accessibilityLabel("This Mac: receive files")
             }
             .frame(width: 120, height: 120)
-            BubbleLabel(title: "You", detail: "\(name) · \(detail)")
+            BubbleLabel(title: String(localized: "You", comment: "Label under this Mac’s bubble in the middle of the orbit"),
+                        detail: "\(name) · \(detail)")
                 .padding(.top, -2)
         }
         .offset(y: 26)
@@ -528,7 +543,8 @@ struct AddBubble: View {
             .buttonStyle(.plain)
             .onHover { hovering = $0 }
             .accessibilityLabel("Send to someone far away")
-            BubbleLabel(title: "Someone far away", detail: "Code · QR · Manual")
+            BubbleLabel(title: String(localized: "Someone far away"),
+                        detail: String(localized: "Code · QR · Manual", comment: "Under the + bubble: the three ways to pair"))
         }
         .frame(width: 170)
         .offset(y: 20)
@@ -560,7 +576,7 @@ struct KnockBubble: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(knock.deviceName) wants to send you files")
-            BubbleLabel(title: knock.deviceName, detail: "Knocking · \(knock.items.count) \(knock.items.count == 1 ? "item" : "items")",
+            BubbleLabel(title: knock.deviceName, detail: String(localized: "Knocking · \(knock.items.count) items"),
                         color: p.warnFg)
         }
         .frame(width: 170)

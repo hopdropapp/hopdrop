@@ -18,9 +18,9 @@ enum CongestionControl: String, CaseIterable, Identifiable {
 
     var summary: String {
         switch self {
-        case .bbr: "Fast and fair. Recommended."
-        case .cubic: "Gentle. For old routers."
-        case .brutal: "Fixed rate, ignores loss. Can slow others."
+        case .bbr: String(localized: "Fast and fair. Recommended.")
+        case .cubic: String(localized: "Gentle. For old routers.")
+        case .brutal: String(localized: "Fixed rate, ignores loss. Can slow others.")
         }
     }
 }
@@ -38,17 +38,17 @@ enum Visibility: Int, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .everyone: "Visible to everyone"
-        case .myDevices: "My devices only"
-        case .hidden: "Hidden"
+        case .everyone: String(localized: "Visible to everyone")
+        case .myDevices: String(localized: "My devices only")
+        case .hidden: String(localized: "Hidden", comment: "Visibility option: no one can find this Mac")
         }
     }
 
     var summary: String {
         switch self {
-        case .everyone: "Anyone nearby can send to you"
-        case .myDevices: "Only your paired devices see you"
-        case .hidden: "No one can find you"
+        case .everyone: String(localized: "Anyone nearby can send to you")
+        case .myDevices: String(localized: "Only your paired devices see you")
+        case .hidden: String(localized: "No one can find you")
         }
     }
 }
@@ -68,7 +68,7 @@ struct SavedFolder: Codable, Equatable, Identifiable {
         let p = url.resolvingSymlinksInPath().path(percentEncoded: false)
         if p.hasPrefix(home) {
             let rest = p.dropFirst(home.count).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-            return rest.isEmpty ? "Home" : rest
+            return rest.isEmpty ? String(localized: "Home", comment: "Label for the home folder") : rest
         }
         return url.lastPathComponent
     }
@@ -78,20 +78,20 @@ struct SavedFolder: Codable, Equatable, Identifiable {
 
 /// The languages Hopdrop lists, by their own names.
 let supportedLanguages: [(code: String, name: String)] = [
-    ("en", "English"), ("id", "Bahasa Indonesia"), ("ms", "Bahasa Melayu"), ("cs", "Čeština"), ("da", "Dansk"),
-    ("de", "Deutsch"), ("es-ES", "Español (España)"), ("es-419", "Español (Latinoamérica)"), ("fr", "Français"),
-    ("it", "Italiano"), ("hu", "Magyar"), ("nl", "Nederlands"), ("nb", "Norsk"), ("pl", "Polski"),
-    ("pt-BR", "Português (Brasil)"), ("pt-PT", "Português (Portugal)"), ("ro", "Română"), ("fi", "Suomi"),
-    ("sv", "Svenska"), ("vi", "Tiếng Việt"), ("tr", "Türkçe"), ("el", "Ελληνικά"), ("bg", "Български"),
-    ("ru", "Русский"), ("uk", "Українська"), ("ar", "العربية"), ("th", "ไทย"), ("ja", "日本語"), ("ko", "한국어"),
-    ("zh-Hans", "简体中文"), ("zh-Hant", "繁體中文"),
+    ("en", "English"), ("zh-Hans", "简体中文"), ("es", "Español"), ("fr", "Français"),
+    ("de", "Deutsch"), ("ja", "日本語"), ("pt-BR", "Português (Brasil)"),
 ]
 
 /// Everything on the back of the window, kept across launches.
 @Observable
 final class AppSettings {
     /// A language code, or nil to follow macOS.
-    var language: String? { didSet { save(language, "language") } }
+    var language: String? {
+        didSet {
+            save(language, "language")
+            Self.applyLanguage(language)
+        }
+    }
     /// The folder received files start in; nil means the last one used.
     var saveTo: String? { didSet { save(saveTo, "saveTo") } }
     /// Recently used folders, most recent first.
@@ -154,12 +154,22 @@ final class AppSettings {
         return folders.first ?? .downloads
     }
 
+    /// Makes the app's bundle look up `code` first from its next launch on,
+    /// or follow macOS again for nil. A running app keeps its language.
+    static func applyLanguage(_ code: String?) {
+        if let code {
+            UserDefaults.standard.set([code], forKey: "AppleLanguages")
+        } else {
+            UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+        }
+    }
+
     var languageName: String {
-        guard let language else { return "Follow System" }
+        guard let language else { return String(localized: "Follow System") }
         return supportedLanguages.first { $0.code == language }?.name ?? "English"
     }
 
-    var uploadText: String { uploadLimit >= 100 ? "No limit" : "\(Int(uploadLimit)) MB/s" }
+    var uploadText: String { uploadLimit >= 100 ? String(localized: "No limit") : "\(Int(uploadLimit)) MB/s" }
 
     /// Puts a folder first in the recent list.
     func remember(_ folder: SavedFolder) {

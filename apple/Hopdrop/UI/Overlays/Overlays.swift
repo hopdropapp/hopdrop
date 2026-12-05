@@ -58,7 +58,7 @@ struct CommandList: View {
                         }
                         .lineLimit(1)
                         Spacer(minLength: 8)
-                        Text(r.kind.rawValue)
+                        Text(r.kind.label)
                             .font(.system(size: 9.5, weight: .heavy))
                             .tracking(0.8)
                             .foregroundStyle(p.muted)
@@ -193,7 +193,7 @@ struct ConfirmDialog: View {
             Color.black.opacity(0.28)
                 .onTapGesture { store.confirm = nil }
             VStack(spacing: 8) {
-                Image(systemName: "trash")
+                Image(systemName: confirmation.symbol)
                     .font(.system(size: 19, weight: .semibold))
                     .foregroundStyle(p.warnFg)
                     .frame(width: 44, height: 44)
@@ -271,7 +271,9 @@ struct StyleWipe: View {
                 }
                 HStack(spacing: 14) {
                     PacketGlyph(glyph: theme.traits.glyph, size: 44)
-                    Text(theme.title(theme.traits.name + (theme.dark ? " · Dark" : " · Light")))
+                    Text(theme.title(theme.dark
+                         ? String(localized: "\(theme.traits.name) · Dark", comment: "A style name and its dark version, e.g. “Glide · Dark”")
+                         : String(localized: "\(theme.traits.name) · Light", comment: "A style name and its light version, e.g. “Glide · Light”")))
                         .font(theme.display(theme.traits.uppercase ? 28 : 36))
                         .foregroundStyle(solid.palette.text)
                 }

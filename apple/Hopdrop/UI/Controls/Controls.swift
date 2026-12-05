@@ -37,6 +37,14 @@ nonisolated struct ClampedRect: InsettableShape {
     }
 }
 
+
+// MARK: - Words
+
+extension LocalizedStringResource {
+    /// Text that is already in the reader's language, or in none: a device,
+    /// a file or a folder name. It passes through the catalog unchanged.
+    static func verbatim(_ text: String) -> LocalizedStringResource { "\(text)" }
+}
 // MARK: - Buttons
 
 /// The design's buttons: primary (accent), secondary (card), danger, and the
@@ -126,12 +134,12 @@ extension View {
 /// The small tilted label at the top of a card.
 struct Kicker: View {
     @Environment(\.theme) private var theme
-    var text: String
+    var text: LocalizedStringResource
     var warn = false
 
     var body: some View {
         let p = theme.palette
-        Text(text.uppercased())
+        Text(String(localized: text).uppercased())
             .font(.system(size: 10.5, weight: .heavy))
             .tracking(1.05)
             .foregroundStyle(warn ? p.warnFg : p.softText)
@@ -162,7 +170,7 @@ struct CloseButton: View {
 
 /// Kicker on the left, close button on the right.
 struct CardHeader: View {
-    var kicker: String
+    var kicker: LocalizedStringResource
     var warn = false
     var close: (() -> Void)?
 
@@ -179,11 +187,11 @@ struct CardHeader: View {
 /// A card title in the style's display face.
 struct CardTitle: View {
     @Environment(\.theme) private var theme
-    var text: String
+    var text: LocalizedStringResource
     var size: CGFloat = 20
 
     var body: some View {
-        Text(theme.title(text))
+        Text(theme.title(String(localized: text)))
             .font(theme.display(size))
             .foregroundStyle(theme.palette.text)
             .lineLimit(2)
@@ -194,9 +202,9 @@ struct CardTitle: View {
 /// Small muted text.
 struct Small: View {
     @Environment(\.theme) private var theme
-    var text: String
+    var text: LocalizedStringResource
 
-    init(_ text: String) { self.text = text }
+    init(_ text: LocalizedStringResource) { self.text = text }
 
     var body: some View {
         Text(text)
@@ -243,7 +251,7 @@ struct Steps: View {
 /// Two or three options in a pill track.
 struct SegmentedTabs: View {
     @Environment(\.theme) private var theme
-    var labels: [String]
+    var labels: [LocalizedStringResource]
     @Binding var selection: Int
     var disabled = false
 
@@ -285,7 +293,7 @@ struct SegmentedTabs: View {
 /// An on/off switch in the accent color.
 struct ThemedSwitch: View {
     @Environment(\.theme) private var theme
-    var label: String
+    var label: LocalizedStringResource
     @Binding var isOn: Bool
     var disabled = false
 
@@ -307,7 +315,7 @@ struct ThemedSwitch: View {
         .buttonStyle(.plain)
         .disabled(disabled)
         .opacity(disabled ? 0.45 : 1)
-        .accessibilityLabel(label)
+        .accessibilityLabel(Text(label))
         .accessibilityValue(isOn ? "On" : "Off")
         .accessibilityAddTraits(.isToggle)
     }
@@ -368,7 +376,7 @@ struct ThemedSlider: View {
 /// A checkbox in the style's corner, filled with the accent when on.
 struct ThemedCheckbox: View {
     @Environment(\.theme) private var theme
-    var label: String
+    var label: LocalizedStringResource
     @Binding var isOn: Bool
 
     var body: some View {
@@ -392,7 +400,7 @@ struct ThemedCheckbox: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .accessibilityLabel(Text(label))
         .accessibilityValue(isOn ? "On" : "Off")
         .accessibilityAddTraits(.isToggle)
     }
@@ -401,14 +409,14 @@ struct ThemedCheckbox: View {
 /// A one-line text field on the field color.
 struct ThemedField: View {
     @Environment(\.theme) private var theme
-    var placeholder: String
+    var placeholder: LocalizedStringResource
     @Binding var text: String
     var mono = false
     var onSubmit: () -> Void = {}
 
     var body: some View {
         let p = theme.palette
-        TextField(placeholder, text: $text)
+        TextField(String(localized: placeholder), text: $text)
             .textFieldStyle(.plain)
             .font(mono ? .system(size: 12, design: .monospaced) : .system(size: 13))
             .foregroundStyle(p.text)
@@ -429,7 +437,7 @@ struct CopyRow: View {
     var shown: String?
     var look: Look = .mono
     var key: String
-    var message: String
+    var message: LocalizedStringResource
 
     /// The box and the Copy button share one height.
     private var height: CGFloat { look == .words ? 38 : 30 }
@@ -463,7 +471,7 @@ struct CopyRow: View {
             .lineLimit(1)
             .truncationMode(.middle)
             .textSelection(.enabled)
-            Button(store.copyLabel(key)) { store.copy(text, key: key, message: message) }
+            Button(store.copyLabel(key)) { store.copy(text, key: key, message: String(localized: message)) }
                 .buttonStyle(ThemedButtonStyle(kind: .secondary, height: height))
                 .frame(minWidth: 64)
         }
@@ -527,7 +535,7 @@ struct ValueSlider: View {
     @Environment(\.theme) private var theme
     @Binding var value: Double
     var range: ClosedRange<Double>
-    var text: String
+    var text: LocalizedStringResource
     var disabled = false
 
     var body: some View {

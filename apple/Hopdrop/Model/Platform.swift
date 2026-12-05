@@ -38,7 +38,7 @@ struct FileStats {
         if urls.count == 1, let only = urls.first {
             name = only.lastPathComponent
         } else {
-            name = "\(count) \(count == 1 ? "file" : "files")"
+            name = String(localized: "\(count) files")
         }
     }
 }
@@ -58,8 +58,8 @@ enum Platform {
         panel.canChooseFiles = true
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
-        panel.prompt = "Add to Pocket"
-        panel.message = "Choose files or folders to send"
+        panel.prompt = String(localized: "Add to Pocket")
+        panel.message = String(localized: "Choose files or folders to send")
         panel.begin { response in
             guard response == .OK else { return }
             done(panel.urls)
@@ -72,8 +72,8 @@ enum Platform {
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
         panel.allowsMultipleSelection = false
-        panel.prompt = "Choose"
-        panel.message = "Choose where received files go"
+        panel.prompt = String(localized: "Choose", comment: "Open panel button that picks the receive folder")
+        panel.message = String(localized: "Choose where received files go")
         panel.begin { response in
             guard response == .OK, let url = panel.url else { return }
             let bookmark = try? url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
@@ -89,7 +89,7 @@ enum Platform {
         }
         if let image = NSImage(pasteboard: pb), let tiff = image.tiffRepresentation,
            let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
-            let url = URL.temporaryDirectory.appending(path: "Pasted image \(Date.now.formatted(.iso8601.time(includingFractionalSeconds: false))).png"
+            let url = URL.temporaryDirectory.appending(path: String(localized: "Pasted image \(Date.now.formatted(.iso8601.time(includingFractionalSeconds: false))).png", comment: "File name of an image pasted from the clipboard; the time follows")
                 .replacingOccurrences(of: ":", with: "."))
             if (try? png.write(to: url)) != nil { return .image(url) }
         }
@@ -120,6 +120,21 @@ enum Platform {
     }
 
     /// A QR code for `text`, with crisp modules at any size.
+    /// Quits and opens again once this copy has gone, so the new one gets
+    /// the network ports and the language picked in the meantime.
+    static func relaunch() {
+        let wait = Process()
+        wait.executableURL = URL(filePath: "/bin/sh")
+        wait.arguments = ["-c", "while /bin/kill -0 \"$1\" 2>/dev/null; do /bin/sleep 0.1; done; /usr/bin/open \"$0\"",
+                          Bundle.main.bundleURL.path(percentEncoded: false), String(ProcessInfo.processInfo.processIdentifier)]
+        do {
+            try wait.run()
+        } catch {
+            return
+        }
+        NSApp.terminate(nil)
+    }
+
     static func qrCode(_ text: String) -> NSImage? {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(text.utf8)

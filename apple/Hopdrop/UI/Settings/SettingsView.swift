@@ -7,8 +7,11 @@ struct SettingsView: View {
     @Environment(Store.self) private var store
 
     private let tabs: [(String, String)] = [
-        ("General", "slider.horizontal.3"), ("Appearance", "circle.lefthalf.filled"), ("Network", "globe"),
-        ("Transfer", "arrow.up.arrow.down"), ("About", "info.circle"),
+        (String(localized: "General", comment: "Settings tab"), "slider.horizontal.3"),
+        (String(localized: "Appearance", comment: "Settings tab"), "circle.lefthalf.filled"),
+        (String(localized: "Network", comment: "Settings tab"), "globe"),
+        (String(localized: "Transfer", comment: "Settings tab"), "arrow.up.arrow.down"),
+        (String(localized: "About", comment: "Settings tab"), "info.circle"),
     ]
 
     var body: some View {
@@ -81,8 +84,8 @@ struct SettingsGroup<Content: View>: View {
 /// Label and description on the left, a control on the right.
 struct SettingsRow<Control: View>: View {
     @Environment(\.theme) private var theme
-    var label: String
-    var detail: String?
+    var label: LocalizedStringResource
+    var detail: LocalizedStringResource?
     var dimmed = false
     @ViewBuilder var control: Control
 
@@ -105,10 +108,10 @@ struct SettingsRow<Control: View>: View {
 
 struct SettingsHeading: View {
     @Environment(\.theme) private var theme
-    var text: String
+    var text: LocalizedStringResource
 
     var body: some View {
-        Text(theme.title(text))
+        Text(theme.title(String(localized: text)))
             .font(theme.display(theme.traits.uppercase ? 13 : 16))
             .lineLimit(1)
             // A fixed height, so switching styles doesn't move what's below.
@@ -124,6 +127,11 @@ private struct GeneralSettings: View {
     @Environment(\.theme) private var theme
     @Environment(Store.self) private var store
 
+    private var saveDetail: LocalizedStringResource {
+        if store.settings.saveTo == nil { return "Starts where you saved last time" }
+        return "Always starts here"
+    }
+
     var body: some View {
         @Bindable var s = store.settings
         let p = theme.palette
@@ -136,15 +144,15 @@ private struct GeneralSettings: View {
                         Toggle(lang.name, isOn: Binding(get: { s.language == lang.code }, set: { if $0 { pickLanguage(lang.code) } }))
                     }
                 } label: {
-                    DropdownLabel(text: s.languageName)
+                    DropdownLabel(text: .verbatim(s.languageName))
                 }
                 .menuStyle(.button)
                 .buttonStyle(.plain)
                 .menuIndicator(.hidden)
                 .fixedSize()
             }
-            SettingsRow(label: "Save received to", detail: s.saveTo == nil ? "Starts where you saved last time" : "Always starts here") {
-                FolderMenu(current: s.defaultFolder, lastUsed: true, label: s.saveTo == nil ? "Last used" : nil) { f in
+            SettingsRow(label: "Save received to", detail: saveDetail) {
+                FolderMenu(current: s.defaultFolder, lastUsed: true, label: s.saveTo == nil ? String(localized: "Last used") : nil) { f in
                     s.saveTo = f?.path
                 } choose: {
                     store.chooseDefaultFolder()
@@ -169,10 +177,10 @@ private struct GeneralSettings: View {
     }
 
     private func pickLanguage(_ code: String?) {
+        guard code != store.settings.language else { return }
         store.settings.language = code
-        if let code, code != "en" {
-            store.say("\(store.settings.languageName) is saved. Hopdrop is English-only for now.")
-        }
+        // The bundle picks its language once, at launch.
+        store.confirm = .relaunch(language: store.settings.languageName)
     }
 }
 
@@ -184,23 +192,37 @@ private struct AppearanceSettings: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorScheme) private var colorScheme
 
+    // Whole if/else returns: the catalog only picks up the first literal of a
+    // ternary passed as a LocalizedStringResource.
+    private var appearanceDetail: LocalizedStringResource {
+        if store.look.appearance != .auto { return "Ignores the macOS setting" }
+        if colorScheme == .dark { return "Follows macOS (now dark)" }
+        return "Follows macOS (now light)"
+    }
+
+    private var materialDetail: LocalizedStringResource {
+        if reduceTransparency { return "Solid while Reduce transparency is on" }
+        if store.look.material == .glass { return "See-through, in every style" }
+        return "Opaque surfaces"
+    }
+
     var body: some View {
         @Bindable var look = store.look
         @Bindable var s = store.settings
         let glassOff = look.material != .glass || reduceTransparency
         SettingsGroup {
             SettingsRow(label: "Appearance",
-                        detail: look.appearance == .auto ? "Follows macOS (now \(colorScheme == .dark ? "dark" : "light"))" : "Ignores the macOS setting") {
-                SegmentedTabs(labels: ["Auto", "Light", "Dark"], selection: Binding(
+                        detail: appearanceDetail) {
+                SegmentedTabs(labels: AppearanceChoice.allCases.map { LocalizedStringResource.verbatim($0.label) }, selection: Binding(
                     get: { AppearanceChoice.allCases.firstIndex(of: look.appearance) ?? 0 },
                     set: { look.appearance = AppearanceChoice.allCases[$0] }))
                 .frame(width: 246)
             }
             SettingsRow(label: "Material",
-                        detail: reduceTransparency ? "Solid while Reduce transparency is on" : look.material == .glass ? "See-through, in every style" : "Opaque surfaces") {
-                SegmentedTabs(labels: ["Solid", "Glass"], selection: Binding(
+                        detail: materialDetail) {
+                SegmentedTabs(labels: SurfaceMaterial.allCases.map { LocalizedStringResource.verbatim($0.label) }, selection: Binding(
                     get: { reduceTransparency ? 0 : (look.material == .glass ? 1 : 0) },
-                    set: { look.material = $0 == 1 ? .glass : .solid }), disabled: reduceTransparency)
+                    set: { look.material = SurfaceMaterial.allCases[$0] }), disabled: reduceTransparency)
                 .frame(width: 246)
             }
             SettingsRow(label: "Transparency", detail: "How much shows through", dimmed: glassOff) {
@@ -293,8 +315,10 @@ private struct NetworkSettings: View {
         SettingsGroup {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Reach").font(.system(size: 13, weight: .semibold))
-                ForEach([(ReachMode.everywhere, "Everywhere", "Nearby and over the internet"),
-                         (ReachMode.localOnly, "This network only", "Same Wi-Fi or LAN, nothing online")], id: \.0) { mode, label, desc in
+                ForEach([(ReachMode.everywhere, String(localized: "Everywhere", comment: "Reach setting"),
+                          String(localized: "Nearby and over the internet")),
+                         (ReachMode.localOnly, String(localized: "This network only"),
+                          String(localized: "Same Wi-Fi or LAN, nothing online"))], id: \.0) { mode, label, desc in
                     Button { s.reach = mode } label: {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             theme.controlShape
@@ -348,7 +372,7 @@ private struct PairedDevices: View {
         } else {
             SettingsGroup {
                 ForEach(paired) { d in
-                    SettingsRow(label: d.name, detail: d.kind) {
+                    SettingsRow(label: .verbatim(d.name), detail: .verbatim(d.kind)) {
                         Button("Forget") { store.confirm = .forgetDevice(id: d.id, name: d.name) }
                             .buttonStyle(.small())
                     }
@@ -369,25 +393,28 @@ private struct TransferSettings: View {
         let p = theme.palette
         let brutal = s.congestion == .brutal
         SettingsGroup {
-            SettingsRow(label: "Congestion control", detail: s.congestion.summary) {
-                SegmentedTabs(labels: CongestionControl.allCases.map(\.label), selection: Binding(
+            SettingsRow(label: "Congestion control", detail: .verbatim(s.congestion.summary)) {
+                SegmentedTabs(labels: CongestionControl.allCases.map { LocalizedStringResource.verbatim($0.label) }, selection: Binding(
                     get: { CongestionControl.allCases.firstIndex(of: s.congestion) ?? 0 },
                     set: { s.congestion = CongestionControl.allCases[$0] }))
                 .frame(width: 246)
             }
             VStack(spacing: 6) {
                 HStack {
-                    (Text("BRUTAL  ").font(.system(size: 10.5, weight: .bold)).foregroundColor(p.muted)
-                        + Text("Target ").font(.system(size: 13))
-                        + Text("86 Mbps").font(.system(size: 13, weight: .bold))
-                        + Text("  measured 108 × 0.8").font(.system(size: 11.5)).foregroundColor(p.muted))
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(verbatim: "BRUTAL").font(.system(size: 10.5, weight: .bold)).foregroundStyle(p.muted)
+                        Text("Target \(Text("86 Mbps").bold())").font(.system(size: 13))
+                        Text("measured 108 × 0.8").font(.system(size: 11.5)).foregroundStyle(p.muted)
+                    }
                     Spacer()
                     Button("Re-test") { store.say("Measured 108 Mbps up. Target stays at 86 Mbps.") }
                         .buttonStyle(.small())
                 }
                 HStack {
-                    (Text("Circuit breaker  ").font(.system(size: 13))
-                        + Text("Back to BBR above 20% loss").font(.system(size: 11.5)).foregroundColor(p.muted))
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("Circuit breaker").font(.system(size: 13))
+                        Text("Back to BBR above 20% loss").font(.system(size: 11.5)).foregroundStyle(p.muted)
+                    }
                     Spacer()
                     ThemedSwitch(label: "Circuit breaker", isOn: $s.circuitBreaker, disabled: !brutal)
                 }
@@ -399,7 +426,7 @@ private struct TransferSettings: View {
             .opacity(brutal ? 1 : 0.45)
             .accessibilityLabel("Brutal settings")
             SettingsRow(label: "Upload limit", detail: "Leave room for everything else") {
-                ValueSlider(value: $s.uploadLimit, range: 10...100, text: s.uploadText)
+                ValueSlider(value: $s.uploadLimit, range: 10...100, text: .verbatim(s.uploadText))
             }
         }
     }
@@ -425,10 +452,10 @@ private struct AboutSettings: View {
         .padding(.top, 8)
         .padding(.bottom, 14)
         SettingsGroup {
-            SettingsRow(label: "Website", detail: "hopdropapp.github.io") {
+            SettingsRow(label: "Website", detail: .verbatim("hopdropapp.github.io")) {
                 Button("Open") { Platform.browse("https://hopdropapp.github.io") }.buttonStyle(.small())
             }
-            SettingsRow(label: "Source code", detail: "github.com/hopdropapp/hopdrop") {
+            SettingsRow(label: "Source code", detail: .verbatim("github.com/hopdropapp/hopdrop")) {
                 Button("Open") { Platform.browse("https://github.com/hopdropapp/hopdrop") }.buttonStyle(.small())
             }
             SettingsRow(label: "License", detail: "MIT or Apache-2.0, at your option") { EmptyView() }

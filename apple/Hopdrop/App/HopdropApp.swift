@@ -11,6 +11,7 @@ struct HopdropApp: App {
         let model = AppModel()
         let look = LookSettings()
         let settings = AppSettings()
+        AppSettings.applyLanguage(settings.language)
         model.prepare(settings.coreSettings)
         #if DEBUG
         let demo = UserDefaults.standard.object(forKey: "debug.demo") as? Bool ?? true
