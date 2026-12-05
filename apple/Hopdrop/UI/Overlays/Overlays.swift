@@ -51,7 +51,7 @@ struct CommandList: View {
                     HStack(spacing: 10) {
                         Circle()
                             .fill(r.kind == .send ? p.c1 : r.kind == .code ? p.c2 : p.muted)
-                            .frame(width: 8, height: 8)
+                            .frame(width: 10, height: 10)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(r.label).font(.system(size: 13, weight: .semibold)).foregroundStyle(p.text)
                             Text(r.detail).font(.system(size: 11)).foregroundStyle(p.muted)
@@ -64,11 +64,15 @@ struct CommandList: View {
                             .foregroundStyle(p.muted)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(p.field, in: .rect(cornerRadius: 4))
+                            .background(p.track, in: .rect(cornerRadius: 4))
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
-                    .background(on ? p.soft : .clear, in: .rect(cornerRadius: min(theme.traits.radius, 10)))
+                    // A wash of the accent rather than `soft`: that is a dark,
+                    // muddy tint in dark styles and another hue than the accent in
+                    // some light ones, so the row looked sunk instead of lit.
+                    .background(on ? p.accent.opacity(theme.dark ? 0.24 : 0.14) : .clear,
+                                in: .rect(cornerRadius: min(theme.traits.controlRadius, 10)))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
