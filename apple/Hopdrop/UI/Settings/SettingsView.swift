@@ -8,8 +8,8 @@ struct SettingsView: View {
 
     private let tabs: [(String, String)] = [
         (String(localized: "General", comment: "Settings tab"), "slider.horizontal.3"),
-        (String(localized: "Devices", comment: "Settings tab: paired devices"), "laptopcomputer.and.iphone"),
         (String(localized: "Appearance", comment: "Settings tab"), "circle.lefthalf.filled"),
+        (String(localized: "Devices", comment: "Settings tab: paired devices"), "laptopcomputer.and.iphone"),
         (String(localized: "Network", comment: "Settings tab"), "globe"),
         (String(localized: "Transfer", comment: "Settings tab"), "arrow.up.arrow.down"),
         (String(localized: "About", comment: "Settings tab"), "info.circle"),
@@ -45,8 +45,8 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     switch store.settingsTab {
                     case 0: GeneralSettings()
-                    case 1: DeviceSettings()
-                    case 2: AppearanceSettings()
+                    case 1: AppearanceSettings()
+                    case 2: DeviceSettings()
                     case 3: NetworkSettings()
                     case 4: TransferSettings()
                     default: AboutSettings()
