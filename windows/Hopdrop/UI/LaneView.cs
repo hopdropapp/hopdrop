@@ -331,7 +331,12 @@ public sealed class LaneView : Grid
         body.Children.Add(Ui.CardHead(th, "Receive · this PC", () => _s.Do(_s.CloseLane)));
         body.Children.Add(Ui.Display(th, _s.DeviceName, 20, 17));
         var vis = _s.Settings.Visibility;
-        body.Children.Add(Ui.Muted(th, $"Visible to {(vis == DeviceVisibility.Everyone ? "everyone nearby" : vis == DeviceVisibility.MyDevices ? "your devices only" : "no one")}. Your devices can always reach you."));
+        body.Children.Add(Ui.Muted(th, vis switch
+        {
+            DeviceVisibility.Everyone => "Visible to everyone nearby. Paired devices can always reach you.",
+            DeviceVisibility.MyDevices => "Visible to paired devices only. They can always reach you.",
+            _ => "Visible to no one. Paired devices can always reach you.",
+        }));
         var tabs = new Region();
         body.Children.Add(tabs);
         var codeTab = new StackPanel { Spacing = 11 };

@@ -905,7 +905,7 @@ public sealed class YouView : Canvas
             _prog.StrokeDashArray = [Math.Max(0.001, len * t / 100), len + 1];
         }
 
-        var sub = visible ? $"{_s.DeviceName} · {(_s.Settings.Visibility == DeviceVisibility.Everyone ? "visible" : "devices only")}" : "Hidden";
+        var sub = visible ? $"{_s.DeviceName} · {(_s.Settings.Visibility == DeviceVisibility.Everyone ? "visible" : "paired only")}" : "Hidden";
         _label.Render($"{th.GetHashCode()}|{sub}", _ =>
         {
             var you = Ui.Display(th, "You", 13, 11.5);

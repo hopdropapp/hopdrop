@@ -31,7 +31,8 @@ public static class Icons
     public const string SecNetwork = "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z";
     public const string SecTransfer = "M7 20V5M3.5 8.5 7 5l3.5 3.5M17 4v15M13.5 15.5 17 19l3.5-3.5";
     public const string SecAbout = "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 11v6M12 7.5v.5";
-    public const string SecDevices = "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2";
+    /// <summary>A laptop and a phone, like macOS's laptopcomputer.and.iphone.</summary>
+    public const string SecDevices = "M3.5 6.5A1.5 1.5 0 0 1 5 5h10a1.5 1.5 0 0 1 1.5 1.5V9M3.5 6.5V15h9M1.5 18h11M17 10h4a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM18.5 17.5h1";
 
     public static string Of(DeviceIcon i) => i switch
     {

@@ -100,7 +100,7 @@ public sealed partial class Store
         Flights = updated.Where(f => f.Failure != "Cancelled").TakeLast(8).ToList();
 
         // Your own devices don't need to ask, if you said so.
-        foreach (var mine in Model.Offers.Where(o => o.From.Paired && Settings.AutoAcceptMine).ToList())
+        foreach (var mine in Model.Offers.Where(o => o.From.Paired && Settings.AutoAcceptPaired).ToList())
             AutoAccept(mine);
 
         // Requests.

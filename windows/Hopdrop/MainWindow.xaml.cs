@@ -85,7 +85,7 @@ public sealed partial class MainWindow : Window
         _flip.Children.Add(_back);
 
         _dock = new DockView(_s);
-        _overlays = new Overlays(_s);
+        _overlays = new Overlays(_s) { ShelfTile = () => _dock.MoreTile };
         Root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         Root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         Root.Children.Add(_flip);

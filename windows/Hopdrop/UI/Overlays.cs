@@ -38,8 +38,7 @@ public sealed class Overlays : Grid
     public void Render()
     {
         var th = _s.Theme;
-        _shelf.Render(_s.ShelfOpen && _s.Shelf.Count > 0 ? $"{th.GetHashCode()}|{string.Join(";", _s.Shelf.Select(b => b.Id + b.SentTo.Count))}" : "closed",
-            _ => _s.ShelfOpen && _s.Shelf.Count > 0 ? Pop(Shelf(th)) : null);
+        RenderShelf(th);
         _composer.Render(_s.TextOpen ? $"{th.GetHashCode()}|open" : "closed", _ =>
         {
             if (!_s.TextOpen) { _draft = null; return null; }
@@ -48,6 +47,108 @@ public sealed class Overlays : Grid
         _confirm.Render(_s.Confirm is { } c ? $"{th.GetHashCode()}|{c}" : "none", _ => _s.Confirm is { } cc ? Confirm(th, cc) : null);
         // Only the open parts take clicks.
         IsHitTestVisible = _s.ShelfOpen || _s.TextOpen || _s.Confirm is not null;
+    }
+
+    /// <summary>Where the shelf's "all" tile is, so the shelf can grow out of it.</summary>
+    public Func<FrameworkElement?>? ShelfTile { get; set; }
+
+    private FrameworkElement? _shelfCard;
+    private Vector3? _growFrom;
+    private bool _shelfShown;
+    private string? _shelfSig;
+
+    /// <summary>
+    /// The shelf grows out of the middle of the "all" tile and shrinks back
+    /// into it, as on macOS: from 8 % with a little spring, fading as it goes.
+    /// </summary>
+    private void RenderShelf(Theme th)
+    {
+        var open = _s.ShelfOpen && _s.Shelf.Count > 0;
+        var sig = $"{th.GetHashCode()}|{string.Join(";", _s.Shelf.Select(b => b.Id + b.SentTo.Count))}";
+        if (open)
+        {
+            if (!_shelfShown)
+            {
+                _shelfShown = true;
+                _shelfSig = sig;
+                _shelfCard = Shelf(th);
+                _shelf.Child = _shelfCard;
+                var card = _shelfCard;
+                card.Opacity = 0;
+                card.Loaded += (_, _) => Grow(card, true, null);
+            }
+            else if (sig != _shelfSig)
+            {
+                // Its contents changed while open: redraw in place.
+                _shelfSig = sig;
+                _shelfCard = Shelf(th);
+                _shelf.Child = _shelfCard;
+            }
+        }
+        else if (_shelfShown)
+        {
+            _shelfShown = false;
+            var card = _shelfCard;
+            if (card is null) { _shelf.Child = null; return; }
+            Grow(card, false, () =>
+            {
+                // Unless it was opened again meanwhile.
+                if (!_shelfShown && _shelf.Child == card) _shelf.Child = null;
+            });
+        }
+    }
+
+    private void Grow(FrameworkElement card, bool opening, Action? done)
+    {
+        var v = ElementCompositionPreview.GetElementVisual(card);
+        if (Motion.Reduced || card.ActualWidth <= 0)
+        {
+            card.Opacity = 1;
+            v.Opacity = opening ? 1 : 0;
+            done?.Invoke();
+            return;
+        }
+        card.Opacity = 1;
+        // The middle of the tile, in the card's own coordinates.
+        var center = _growFrom ?? new Vector3(0, (float)card.ActualHeight, 0);
+        // Shrinking goes back to where it grew from: the tile is being redrawn by then.
+        if (opening && ShelfTile?.Invoke() is { XamlRoot: not null, ActualWidth: > 0 } tile)
+        {
+            try
+            {
+                var p = tile.TransformToVisual(card).TransformPoint(new Windows.Foundation.Point(tile.ActualWidth / 2, tile.ActualHeight / 2));
+                center = new Vector3((float)p.X, (float)p.Y, 0);
+                _growFrom = center;
+            }
+            catch { }
+        }
+        var c = v.Compositor;
+        v.CenterPoint = center;
+        var scale = c.CreateVector3KeyFrameAnimation();
+        var fade = c.CreateScalarKeyFrameAnimation();
+        if (opening)
+        {
+            // spring(duration 0.25, bounce 0.2): a touch past full size, then settle.
+            scale.InsertKeyFrame(0, new Vector3(0.08f, 0.08f, 1));
+            scale.InsertKeyFrame(1, Vector3.One, c.CreateCubicBezierEasingFunction(new(0.25f, 1f), new(0.5f, 1.08f)));
+            scale.Duration = TimeSpan.FromSeconds(0.3);
+            fade.InsertKeyFrame(0, 0);
+            fade.InsertKeyFrame(1, 1, c.CreateCubicBezierEasingFunction(new(0, 0), new(0.58f, 1)));
+            fade.Duration = TimeSpan.FromSeconds(0.18);
+        }
+        else
+        {
+            scale.InsertKeyFrame(1, new Vector3(0.08f, 0.08f, 1), c.CreateCubicBezierEasingFunction(new(0.4f, 0), new(1, 1)));
+            scale.Duration = TimeSpan.FromSeconds(0.2);
+            fade.InsertKeyFrame(0.4f, 1);
+            fade.InsertKeyFrame(1, 0);
+            fade.Duration = scale.Duration;
+        }
+        var batch = c.CreateScopedBatch(Microsoft.UI.Composition.CompositionBatchTypes.Animation);
+        v.StartAnimation("Scale", scale);
+        v.StartAnimation("Opacity", fade);
+        batch.End();
+        if (done is not null) batch.Completed += (_, _) => done();
     }
 
     private static UIElement Pop(FrameworkElement e)

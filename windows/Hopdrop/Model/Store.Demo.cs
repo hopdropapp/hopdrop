@@ -280,7 +280,7 @@ public sealed partial class Store
         var sections = new List<(string, List<string>)>
         {
             ("Pinned", all.Where(Pins.Contains).ToList()),
-            ("My devices", all.Where(id => !Pins.Contains(id) && Devices[id].Paired && On(id)).ToList()),
+            ("Paired", all.Where(id => !Pins.Contains(id) && Devices[id].Paired && On(id)).ToList()),
             ("Recent", all.Where(id => !Pins.Contains(id) && !Devices[id].Paired && !Devices[id].Stranger && On(id)).ToList()),
             ("Nearby", all.Where(id => !Pins.Contains(id) && Devices[id].Stranger && On(id)).ToList()),
             ("Offline", all.Where(id => !Pins.Contains(id) && !On(id)).ToList()),

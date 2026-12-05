@@ -31,7 +31,7 @@ public static class SettingLabels
     public static string Label(this DeviceVisibility v) => v switch
     {
         DeviceVisibility.Everyone => "Visible to everyone",
-        DeviceVisibility.MyDevices => "My devices only",
+        DeviceVisibility.MyDevices => "Paired devices only",
         _ => "Hidden",
     };
 
@@ -105,7 +105,7 @@ public sealed class AppSettings
     public List<SavedFolder> Folders { get; set; } = [SavedFolder.Downloads];
     public bool StartWithWindows { get; set; }
     public bool ExplorerMenu { get; set; } = true;
-    public bool AutoAcceptMine { get; set; } = true;
+    public bool AutoAcceptPaired { get; set; } = true;
     public bool TrayIcon { get; set; } = true;
 
     // Network

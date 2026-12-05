@@ -63,7 +63,14 @@ public sealed class HeaderView : Grid
             _kbdTag.Visibility = _search.Text.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
             _s.Do(() => { _s.Query = _search.Text; _s.CmdOpen = true; });
         };
-        _search.GotFocus += (_, _) => { _blur?.Stop(); _s.Do(() => { _s.CmdOpen = true; _s.CmdIndex = 0; }); };
+        // Windows focuses the field whenever the window comes to the front, so
+        // focus alone mustn't open the list: a click in it, Ctrl+K or typing does.
+        _search.GotFocus += (_, _) => _blur?.Stop();
+        _search.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) =>
+        {
+            _blur?.Stop();
+            if (!_s.CmdOpen) _s.Do(() => { _s.CmdOpen = true; _s.CmdIndex = 0; });
+        }), true);
         _search.LostFocus += (_, _) =>
         {
             _blur ??= new DispatcherTimerLike(TimeSpan.FromMilliseconds(150), () => { _blur!.Stop(); _s.Do(() => _s.CmdOpen = false); });
@@ -97,6 +104,7 @@ public sealed class HeaderView : Grid
     {
         _search.Focus(FocusState.Keyboard);
         _search.SelectAll();
+        _s.Do(() => { _s.CmdOpen = true; _s.CmdIndex = 0; });
     }
 
     private void OnSearchKey(object sender, KeyRoutedEventArgs e)

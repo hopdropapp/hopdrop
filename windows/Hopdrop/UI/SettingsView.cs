@@ -19,8 +19,9 @@ public sealed class SettingsView : Grid
 
     private static readonly (string Label, string Icon)[] Tabs =
     [
-        ("General", Icons.SecGeneral), ("Appearance", Icons.SecAppearance), ("Network", Icons.SecNetwork),
-        ("Transfer", Icons.SecTransfer), ("About", Icons.SecAbout),
+        // As on macOS: paired devices get their own tab, third, after Appearance.
+        ("General", Icons.SecGeneral), ("Appearance", Icons.SecAppearance), ("Devices", Icons.SecDevices),
+        ("Network", Icons.SecNetwork), ("Transfer", Icons.SecTransfer), ("About", Icons.SecAbout),
     ];
 
     public SettingsView(Store s)
@@ -65,10 +66,11 @@ public sealed class SettingsView : Grid
         });
         var sig = $"{th.GetHashCode()}|{_s.SettingsTab}|" + _s.SettingsTab switch
         {
-            0 => $"{_s.Settings.Language}|{_s.Settings.SaveTo}|{string.Join(",", _s.Settings.Folders.Select(f => f.Path))}|{_s.Settings.StartWithWindows}{_s.Settings.ExplorerMenu}{_s.Settings.AutoAcceptMine}{_s.Settings.TrayIcon}|{string.Join(",", _s.PairedList.Select(d => d.Id))}",
+            0 => $"{_s.Settings.Language}|{_s.Settings.SaveTo}|{string.Join(",", _s.Settings.Folders.Select(f => f.Path))}|{_s.Settings.StartWithWindows}{_s.Settings.ExplorerMenu}",
             1 => $"{_s.Settings.Appearance}|{_s.Settings.Material}|{_s.SystemDark}|{_s.SystemTransparency}",
-            2 => $"{_s.Settings.Reach}{_s.Settings.RelayFallback}{_s.Settings.BypassVpn}{_s.Settings.PortMapping}{_s.Settings.LocalSend}",
-            3 => $"{_s.Settings.Congestion}{_s.Settings.CircuitBreaker}",
+            2 => $"{_s.Settings.AutoAcceptPaired}|{string.Join(",", _s.PairedList.Select(d => d.Id + d.Name))}",
+            3 => $"{_s.Settings.Reach}{_s.Settings.RelayFallback}{_s.Settings.BypassVpn}{_s.Settings.PortMapping}{_s.Settings.LocalSend}",
+            4 => $"{_s.Settings.Congestion}{_s.Settings.CircuitBreaker}",
             _ => $"{_s.Demo}|{_s.Model.Status}",
         };
         _page.Render(sig, _ =>
@@ -78,8 +80,9 @@ public sealed class SettingsView : Grid
             {
                 case 0: General(col, th); break;
                 case 1: Appearance(col, th); break;
-                case 2: Network(col, th); break;
-                case 3: Transfer(col, th); break;
+                case 2: Devices(col, th); break;
+                case 3: Network(col, th); break;
+                case 4: Transfer(col, th); break;
                 default: About(col, th); break;
             }
             return col;
@@ -177,9 +180,43 @@ public sealed class SettingsView : Grid
             Row(th, "Start with Windows", "Ready to receive after you sign in",
                 Toggle(th, st.StartWithWindows, "Start with Windows", v => { st.StartWithWindows = v; st.Save(); Platform.SetStartWithWindows(v); })),
             Row(th, "Send with Hopdrop in File Explorer", "Right-click any file or folder",
-                Toggle(th, st.ExplorerMenu, "Send with Hopdrop in File Explorer", v => { st.ExplorerMenu = v; st.Save(); ShellIntegration.Apply(v); })),
-            Row(th, "Auto-accept my devices", "Others always ask first",
-                Toggle(th, st.AutoAcceptMine, "Auto-accept my devices", v => { st.AutoAcceptMine = v; st.Save(); }))));
+                Toggle(th, st.ExplorerMenu, "Send with Hopdrop in File Explorer", v => { st.ExplorerMenu = v; st.Save(); ShellIntegration.Apply(v); }))));
+    }
+
+    // ---- devices ----
+
+    /// <summary>Everything this PC is paired with: auto-accept, forgetting one, pairing another.</summary>
+    private void Devices(StackPanel col, Theme th)
+    {
+        var st = _s.Settings;
+        col.Children.Add(Group(th,
+            Row(th, "Auto-accept paired devices", "Others always ask first",
+                Toggle(th, st.AutoAcceptPaired, "Auto-accept paired devices", v => { st.AutoAcceptPaired = v; st.Save(); }))));
+
+        var pair = Ui.Btn(th, "Pair a device…", () => _s.Do(() => { _s.Flipped = false; _s.Open(Lane.Invite); _s.InvTab = 0; }), Ui.Kind.Small);
+        pair.VerticalAlignment = VerticalAlignment.Bottom;
+        col.Children.Add(Ui.Spread(H(th, "Paired devices"), pair));
+
+        var paired = _s.PairedList;
+        if (paired.Count == 0)
+        {
+            col.Children.Add(Note(th, "None yet. Pair with a code from Someone far away, or by accepting a device nearby."));
+        }
+        else
+        {
+            var rows = new List<UIElement>();
+            foreach (var d in paired)
+            {
+                var id = d.Id;
+                var name = d.Name;
+                rows.Add(Row(th, d.Name, d.Kind,
+                    Ui.Btn(th, "Forget", () => _s.Do(() => _s.Confirm = new Confirmation.ForgetDevice(id, name)), Ui.Kind.Small)));
+            }
+            col.Children.Add(Group(th, [.. rows]));
+        }
+        var note = Note(th, "Paired devices can always send to you, even while you’re hidden.");
+        note.Margin = new Thickness(4, 4, 4, 0);
+        col.Children.Add(note);
     }
 
     // ---- appearance ----

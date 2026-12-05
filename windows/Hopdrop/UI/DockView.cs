@@ -54,6 +54,9 @@ public sealed class DockView : Grid
         };
     }
 
+    /// <summary>The shelf's "all" tile, which the shelf grows out of.</summary>
+    public FrameworkElement? MoreTile { get; private set; }
+
     public void Render()
     {
         var th = _s.Theme;
@@ -93,6 +96,7 @@ public sealed class DockView : Grid
             var more = Ui.Bare(s, () => { Sound.Play(Cue.Tap); _s.Do(() => { _s.ShelfOpen = !_s.ShelfOpen; _s.TextOpen = false; }); }, aria, aria);
             Ui.Hover(more, s, Ui.Tint(th, th.Card));
             row.Children.Add(more);
+            MoreTile = more;
         }
         return row;
     }
