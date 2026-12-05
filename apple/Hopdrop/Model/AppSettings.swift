@@ -78,7 +78,7 @@ struct SavedFolder: Codable, Equatable, Identifiable {
 
 /// The languages Hopdrop lists, by their own names.
 let supportedLanguages: [(code: String, name: String)] = [
-    ("en", "English"), ("zh-Hans", "简体中文"), ("es", "Español"), ("fr", "Français"),
+    ("en", "English"), ("zh-Hans", "简体中文"), ("zh-Hant", "繁體中文"), ("es", "Español"), ("fr", "Français"),
     ("de", "Deutsch"), ("ja", "日本語"), ("pt-BR", "Português (Brasil)"),
 ]
 

@@ -159,6 +159,7 @@
 				en,
 				Base,
 				"zh-Hans",
+				"zh-Hant",
 				es,
 				fr,
 				de,

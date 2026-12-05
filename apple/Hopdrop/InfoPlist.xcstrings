@@ -46,6 +46,12 @@
             "state": "translated",
             "value": "Hopdrop 会查找你所在网络中的设备，方便你给它们发送文件。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hopdrop 會尋找你所在網路中的裝置，方便你傳送檔案給它們。"
+          }
         }
       }
     }
