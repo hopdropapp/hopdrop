@@ -76,7 +76,9 @@ extension Store {
         }
 
         if q.isEmpty {
-            pool = Array(pool.prefix(4)) + Array(pool.filter { $0.2 == .act }.prefix(3))
+            // A few devices first, then actions to fill the list.
+            let targets = Array(pool.filter { $0.2 != .act }.prefix(4))
+            pool = targets + Array(pool.filter { $0.2 == .act }.prefix(7 - targets.count))
         }
         return pool.prefix(7).enumerated().map { i, r in
             CommandResult(id: i, label: r.0, detail: r.1, kind: r.2, run: r.3)

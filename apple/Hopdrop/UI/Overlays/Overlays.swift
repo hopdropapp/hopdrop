@@ -79,7 +79,7 @@ struct CommandList: View {
             }
         }
         .padding(6)
-        .frame(width: 460)
+        .frame(width: 440)
         .popoverSurface()
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { store.cmdListFrame = $0 }
         .transition(.scale(scale: 0.96, anchor: .top).combined(with: .opacity))
@@ -116,6 +116,7 @@ struct VisibilityPills: View {
                     .padding(.horizontal, 14)
                     .frame(height: 34)
                     .surface(Capsule(), fill: on ? p.accent : p.card, border: p.softBtnBorder, shadows: p.btnShadow)
+                    .compositingGroup()
                     .shadow(color: .black.opacity(0.18), radius: 10, y: 6)
                 }
                 .buttonStyle(.plain)
@@ -167,6 +168,7 @@ struct ToastView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .background(theme.palette.text, in: .rect(cornerRadius: min(theme.traits.controlRadius, 18)))
+            .compositingGroup()
             .shadow(color: .black.opacity(0.2), radius: 12, y: 10)
             .transition(.move(edge: .top).combined(with: .opacity))
             .accessibilityAddTraits(.updatesFrequently)

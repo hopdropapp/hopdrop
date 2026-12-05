@@ -374,6 +374,8 @@ private struct PopoverSurface: ViewModifier {
         content
             .surface(RoundedRectangle(cornerRadius: theme.popRadius, style: .continuous),
                      fill: p.card, border: p.softCardBorder, shadows: [])
+            // One shadow for the whole card, not one under every row in it.
+            .compositingGroup()
             .shadow(color: .black.opacity(0.28), radius: 22, y: 18)
     }
 }

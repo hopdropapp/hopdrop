@@ -120,7 +120,9 @@ private struct SearchField: View {
         .overlay {
             RoundedRectangle(cornerRadius: theme.controlRadius(34), style: .continuous)
                 .strokeBorder(p.accent, lineWidth: 2)
-                .opacity(focused ? 1 : 0)
+                // The field's own focus doesn't update inside the toolbar; the
+                // list is open exactly while the cursor is in it.
+                .opacity(focused || store.cmdOpen ? 1 : 0)
         }
         .onChange(of: focused) {
             closeTask?.cancel()
