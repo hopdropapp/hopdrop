@@ -39,7 +39,7 @@ struct HeaderToolbar: ToolbarContent {
             HStack(spacing: 8) {
                 if store.flipped {
                     IconButton(symbol: "house", label: "Back to Hopdrop", tip: "Back · Esc") {
-                        withAnimation(.spring(duration: 0.6, bounce: 0.15)) { store.flipped = false }
+                        withAnimation(.easeInOut(duration: 0.28)) { store.flipped = false }
                     }
                 } else {
                     VisibilityButton()
@@ -49,8 +49,8 @@ struct HeaderToolbar: ToolbarContent {
                     IconButton(symbol: "clock.arrow.circlepath", label: "History", pressed: store.lane == .history) {
                         withAnimation(.spring(duration: 0.3)) { store.toggle(.history) }
                     }
-                    IconButton(symbol: "gearshape", label: "Settings (flips the window)", tip: "Settings") {
-                        withAnimation(.spring(duration: 0.6, bounce: 0.15)) { store.flipped = true }
+                    IconButton(symbol: "gearshape", label: "Settings", tip: "Settings · ⌘,") {
+                        withAnimation(.easeInOut(duration: 0.28)) { store.flipped = true }
                     }
                 }
             }
@@ -156,6 +156,7 @@ private struct VisibilityButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { store.visButtonWidth = $0 }
         .help("Who can see this Mac")
         .accessibilityLabel("Who can see this Mac: \(v.label)")
     }

@@ -16,19 +16,21 @@ struct MainView: View {
 
     var body: some View {
         let theme = look.theme(systemDark: colorScheme == .dark, reduceTransparency: reduceTransparency)
-        let angle = store.flipped ? 180.0 : 0
         VStack(spacing: 0) {
             ZStack {
+                // Settings fade in over the stage, which steps back a little.
                 front
-                    .modifier(FlipFace(angle: angle, back: false, flat: reduceMotion))
+                    .scaleEffect(store.flipped && !reduceMotion ? 0.97 : 1)
+                    .opacity(store.flipped ? 0 : 1)
                     .allowsHitTesting(!store.flipped)
                     .accessibilityHidden(store.flipped)
                 back(theme)
-                    .modifier(FlipFace(angle: angle, back: true, flat: reduceMotion))
+                    .scaleEffect(!store.flipped && !reduceMotion ? 1.03 : 1)
+                    .opacity(store.flipped ? 1 : 0)
                     .allowsHitTesting(store.flipped)
                     .accessibilityHidden(!store.flipped)
             }
-            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.6, bounce: 0.15), value: store.flipped)
+            .animation(.easeInOut(duration: 0.28), value: store.flipped)
             DockBar()
         }
         .overlay { dim }
@@ -39,7 +41,12 @@ struct MainView: View {
         }
         .overlay(alignment: .topTrailing) {
             if store.visOpen && !store.flipped {
-                VisibilityPills().padding(.top, 8).padding(.trailing, 128)
+                // Starts at the button's left edge; wider pills run on to the right.
+                VisibilityPills()
+                    .fixedSize()
+                    .frame(width: store.visButtonWidth, alignment: .leading)
+                    .padding(.top, 8)
+                    .padding(.trailing, 128)
             }
         }
         .overlay(alignment: .bottomLeading) {
@@ -148,30 +155,6 @@ struct MainView: View {
             try? await Task.sleep(for: .milliseconds(650))
             guard !Task.isCancelled else { return }
             withAnimation(.easeIn(duration: 0.3)) { wipe = nil }
-        }
-    }
-}
-
-/// One face of the window: turns about the vertical axis and shows only
-/// while it faces you. With reduced motion the faces cross-fade instead.
-private struct FlipFace: ViewModifier, Animatable {
-    var angle: Double
-    var back: Bool
-    var flat: Bool
-
-    var animatableData: Double {
-        get { angle }
-        set { angle = newValue }
-    }
-
-    func body(content: Content) -> some View {
-        let shown = back ? angle >= 90 : angle < 90
-        if flat {
-            content.opacity(back ? angle / 180 : 1 - angle / 180)
-        } else {
-            content
-                .rotation3DEffect(.degrees(back ? angle - 180 : angle), axis: (x: 0, y: 1, z: 0), perspective: 0.35)
-                .opacity(shown ? 1 : 0)
         }
     }
 }

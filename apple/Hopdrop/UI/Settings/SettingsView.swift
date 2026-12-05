@@ -110,6 +110,9 @@ struct SettingsHeading: View {
     var body: some View {
         Text(theme.title(text))
             .font(theme.display(theme.traits.uppercase ? 13 : 16))
+            .lineLimit(1)
+            // A fixed height, so switching styles doesn't move what's below.
+            .frame(height: 20, alignment: .bottomLeading)
             .padding(.horizontal, 2)
             .padding(.top, 12)
     }
@@ -218,7 +221,7 @@ private struct AppearanceSettings: View {
             }
         }
         SettingsHeading(text: "Style")
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3), spacing: 10) {
             ForEach(ThemeStyle.allCases) { style in
                 StyleCard(style: style, selected: look.style == style) { look.style = style }
             }
@@ -255,11 +258,18 @@ private struct StyleCard: View {
                 }
                 .frame(height: 50)
                 .clipShape(.rect(cornerRadius: 8))
-                Text(t.title(t.traits.name)).font(t.display(15)).foregroundStyle(p.text).padding(.top, 4)
+                // Each style's own type has its own line height: give the
+                // name a fixed box so every card is the same size.
+                Text(t.title(t.traits.name)).font(t.display(15)).foregroundStyle(p.text)
+                    .lineLimit(1)
+                    .frame(height: 20, alignment: .leading)
+                    .padding(.top, 4)
                 Text(t.traits.tagline).font(.system(size: 11)).foregroundStyle(p.muted)
-                    .lineLimit(2, reservesSpace: true)
+                    .lineLimit(2)
                     .multilineTextAlignment(.leading)
+                    .frame(height: 28, alignment: .topLeading)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(6)
             .padding(.bottom, 2)
             .background(p.card, in: .rect(cornerRadius: 12))

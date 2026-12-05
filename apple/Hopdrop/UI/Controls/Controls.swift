@@ -63,17 +63,30 @@ extension ButtonStyle where Self == ThemedButtonStyle {
     static func small(_ kind: ThemedButtonStyle.Kind = .secondary) -> ThemedButtonStyle { ThemedButtonStyle(kind: kind, height: 26) }
 }
 
-/// A plain row button that highlights on hover.
+/// A plain row button that highlights on hover. The highlight reaches
+/// `inset` past the content on both sides, so the content stays lined up
+/// with the card while the highlight has room around it.
 struct RowButtonStyle: ButtonStyle {
+    static let inset: CGFloat = 10
     var radius: CGFloat = 8
     @Environment(\.theme) private var theme
     @State private var hovering = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .padding(.horizontal, Self.inset)
             .contentShape(Rectangle())
             .background(theme.palette.field.opacity(hovering || configuration.isPressed ? 1 : 0), in: .rect(cornerRadius: radius))
+            .padding(.horizontal, -Self.inset)
             .onHover { hovering = $0 }
+    }
+}
+
+extension View {
+    /// Lets row highlights inside a scroll view reach past its edges.
+    func rowHighlightRoom() -> some View {
+        contentMargins(.horizontal, RowButtonStyle.inset, for: .scrollContent)
+            .padding(.horizontal, -RowButtonStyle.inset)
     }
 }
 

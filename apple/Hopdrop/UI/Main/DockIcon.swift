@@ -3,16 +3,26 @@ import SwiftUI
 
 /// Redraws the Dock icon in the current style's logo colors.
 enum DockIcon {
-    /// The last style drawn, so switching back and forth doesn't re-render.
-    private static var drawn: String?
+    private static var cache: [String: NSImage] = [:]
+    private static var pending: Task<Void, Never>?
 
+    /// Sets the icon for `theme`. A new icon is drawn only once the style has
+    /// stopped changing, so it never holds up the switch itself.
     static func update(for theme: Theme) {
         let key = "\(theme.style.rawValue)-\(theme.dark)"
-        guard key != drawn else { return }
-        drawn = key
-        let renderer = ImageRenderer(content: IconArtwork().environment(\.theme, theme))
-        renderer.scale = 1
-        if let image = renderer.nsImage {
+        pending?.cancel()
+        if let image = cache[key] {
+            NSApplication.shared.applicationIconImage = image
+            return
+        }
+        pending = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(900))
+            guard !Task.isCancelled else { return }
+            let renderer = ImageRenderer(content: IconArtwork().environment(\.theme, theme))
+            // 512 points at 1x covers the largest Dock icon on Retina.
+            renderer.scale = 0.5
+            guard let image = renderer.nsImage else { return }
+            cache[key] = image
             NSApplication.shared.applicationIconImage = image
         }
     }

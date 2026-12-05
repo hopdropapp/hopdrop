@@ -43,18 +43,15 @@ struct StageBackground: View {
         }
     }
 
+    /// One dot per `step`, drawn as a single tile repeated over the stage:
+    /// Riso's 5-point halftone would otherwise be tens of thousands of paths.
     private func dots(_ ctx: GraphicsContext, _ size: CGSize, step: CGFloat, radius: CGFloat, color: Color) {
-        var path = Path()
-        var y = step / 2
-        while y < size.height {
-            var x = step / 2
-            while x < size.width {
-                path.addEllipse(in: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))
-                x += step
-            }
-            y += step
+        let tile = Image(size: CGSize(width: step, height: step)) { t in
+            t.fill(Path(ellipseIn: CGRect(x: step / 2 - radius, y: step / 2 - radius, width: radius * 2, height: radius * 2)),
+                   with: .color(color))
         }
-        ctx.fill(path, with: .color(color))
+        ctx.fill(Path(CGRect(origin: .zero, size: size)),
+                 with: .tiledImage(tile, origin: .zero, sourceRect: CGRect(x: 0, y: 0, width: 1, height: 1), scale: 1))
     }
 
     private func grid(_ ctx: GraphicsContext, _ size: CGSize, step: CGFloat, color: Color) {

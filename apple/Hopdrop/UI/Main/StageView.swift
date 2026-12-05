@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -239,19 +240,21 @@ private struct FlightPaths: View {
 
 // MARK: - Bubbles
 
-/// Makes a view bob gently, offset in time by `index`.
+/// Makes a view bob gently, offset in time by `index`. It moves 3 points,
+/// so 24 updates a second look smooth and cost far less than every frame.
 private struct Bob: ViewModifier {
     var index: Int
-    @State private var up = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        content
-            .offset(y: up ? -3 : 3)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 2.1).repeatForever(autoreverses: true).delay(Double(index) * 0.41)) { up = true }
+        if reduceMotion {
+            content
+        } else {
+            TimelineView(.animation(minimumInterval: 1.0 / 24)) { context in
+                let t = context.date.timeIntervalSinceReferenceDate - Double(index) * 0.41
+                content.offset(y: -3 * sin(t * .pi / 2.1))
             }
+        }
     }
 }
 
@@ -387,14 +390,9 @@ struct YouBubble: View {
         VStack(spacing: 0) {
             ZStack {
                 if visible && !reduceMotion {
-                    TimelineView(.animation) { context in
-                        let t = context.date.timeIntervalSinceReferenceDate
-                        ZStack {
-                            pulse(phase: (t / 2.8).truncatingRemainder(dividingBy: 1))
-                            pulse(phase: ((t + 1.4) / 2.8).truncatingRemainder(dividingBy: 1))
-                        }
-                    }
-                    .allowsHitTesting(false)
+                    PulseRings(color: theme.palette.accent)
+                        .frame(width: 180, height: 180)
+                        .allowsHitTesting(false)
                 }
                 if let sending {
                     RoundedRectangle(cornerRadius: 30, style: .continuous)
@@ -429,12 +427,75 @@ struct YouBubble: View {
         .offset(y: 26)
     }
 
-    private func pulse(phase: Double) -> some View {
-        RoundedRectangle(cornerRadius: 30, style: .continuous)
-            .stroke(theme.palette.accent, lineWidth: 2)
-            .frame(width: 92, height: 92)
-            .scaleEffect(1 + 0.85 * phase)
-            .opacity(0.6 * (1 - phase))
+}
+
+/// Two rings expanding out of the logo and fading. Core Animation runs
+/// them in the render server, so they cost the app nothing per frame.
+private struct PulseRings: NSViewRepresentable {
+    var color: Color
+
+    func makeNSView(context: Context) -> PulseView { PulseView() }
+
+    func updateNSView(_ view: PulseView, context: Context) {
+        view.color = NSColor(color).cgColor
+    }
+}
+
+final class PulseView: NSView {
+    private let rings = [CAShapeLayer(), CAShapeLayer()]
+    var color: CGColor = .clear {
+        didSet { rings.forEach { $0.strokeColor = color } }
+    }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        for ring in rings {
+            ring.fillColor = nil
+            ring.lineWidth = 2
+            ring.opacity = 0
+            layer?.addSublayer(ring)
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func layout() {
+        super.layout()
+        let b = bounds
+        let tile = CGRect(x: b.midX - 46, y: b.midY - 46, width: 92, height: 92)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for ring in rings {
+            ring.frame = b
+            ring.path = CGPath(roundedRect: tile, cornerWidth: 30, cornerHeight: 30, transform: nil)
+        }
+        CATransaction.commit()
+        if rings[0].animation(forKey: "pulse") == nil { start() }
+    }
+
+    private func start() {
+        let now = CACurrentMediaTime()
+        for (i, ring) in rings.enumerated() {
+            let scale = CABasicAnimation(keyPath: "transform.scale")
+            scale.fromValue = 1
+            scale.toValue = 1.85
+            let fade = CABasicAnimation(keyPath: "opacity")
+            fade.fromValue = 0.6
+            fade.toValue = 0
+            let group = CAAnimationGroup()
+            group.animations = [scale, fade]
+            group.duration = 2.8
+            group.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            group.repeatCount = .infinity
+            group.isRemovedOnCompletion = false
+            // The second ring runs half a cycle behind the first.
+            group.beginTime = now - Double(i) * 1.4
+            ring.add(group, forKey: "pulse")
+        }
     }
 }
 

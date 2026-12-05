@@ -277,6 +277,8 @@ final class Store {
     var toast: String?
     var confirm: Confirmation?
     var visOpen = false
+    /// Width of the visibility button, so the pills can line up under it.
+    var visButtonWidth: CGFloat = 160
     var flipped = false
     var settingsTab = 0
     var query = "" { didSet { if query != oldValue { cmdIndex = 0 } } }

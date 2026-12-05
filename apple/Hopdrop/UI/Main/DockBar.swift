@@ -379,6 +379,7 @@ struct ShelfPopover: View {
                     }
                 }
             }
+            .rowHighlightRoom()
             .frame(maxHeight: 260)
             .fixedSize(horizontal: false, vertical: true)
             HStack {

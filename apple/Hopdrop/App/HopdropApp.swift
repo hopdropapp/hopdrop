@@ -68,7 +68,7 @@ struct AppCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appSettings) {
             Button("Settings…") {
-                withAnimation(.spring(duration: 0.6, bounce: 0.15)) { store.flipped = true }
+                withAnimation(.easeInOut(duration: 0.28)) { store.flipped = true }
             }
             .keyboardShortcut(",")
         }

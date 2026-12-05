@@ -100,6 +100,7 @@ struct HistoryCard: View {
                 }
             }
             .scrollIndicators(.automatic)
+            .rowHighlightRoom()
             HStack {
                 Small("Removing an entry keeps the file")
                 Spacer()
@@ -214,6 +215,7 @@ struct CrowdCard: View {
                     }
                 }
             }
+            .rowHighlightRoom()
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .laneCard()
