@@ -65,7 +65,7 @@ public sealed class SettingsView : Grid
         });
         var sig = $"{th.GetHashCode()}|{_s.SettingsTab}|" + _s.SettingsTab switch
         {
-            0 => $"{_s.Settings.Sounds}|{_s.Settings.Language}|{_s.Settings.SaveTo}|{string.Join(",", _s.Settings.Folders.Select(f => f.Path))}|{_s.Settings.StartWithWindows}{_s.Settings.ExplorerMenu}{_s.Settings.AutoAcceptMine}{_s.Settings.TrayIcon}|{string.Join(",", _s.PairedList.Select(d => d.Id))}",
+            0 => $"{_s.Settings.Language}|{_s.Settings.SaveTo}|{string.Join(",", _s.Settings.Folders.Select(f => f.Path))}|{_s.Settings.StartWithWindows}{_s.Settings.ExplorerMenu}{_s.Settings.AutoAcceptMine}{_s.Settings.TrayIcon}|{string.Join(",", _s.PairedList.Select(d => d.Id))}",
             1 => $"{_s.Settings.Appearance}|{_s.Settings.Material}|{_s.SystemDark}|{_s.SystemTransparency}",
             2 => $"{_s.Settings.Reach}{_s.Settings.RelayFallback}{_s.Settings.BypassVpn}{_s.Settings.PortMapping}{_s.Settings.LocalSend}",
             3 => $"{_s.Settings.Congestion}{_s.Settings.CircuitBreaker}",
@@ -141,7 +141,7 @@ public sealed class SettingsView : Grid
         var chev = Ui.Icon(Icons.Chevron, 14, th.Text, 2.2);
         chev.Opacity = 0.6;
         var lg = Ui.Spread(langLabel, chev, 7);
-        var ls = new Surface { Width = 170, Height = 32, Padding = new Thickness(th.Pill ? 14 : 10, 0, 10, 0), Content = lg };
+        var ls = new Surface { Width = 200, Height = 32, Padding = new Thickness(th.Pill ? 14 : 10, 0, 10, 0), Content = lg };
         ls.Look(Math.Min(th.Ctrl, 16), th.Card, th.SoftBtnBorder, th.BtnShadow);
         var langBtn = Ui.Bare(ls, () => { }, $"Language: {st.LanguageName}", st.LanguageName);
         Ui.Hover(langBtn, ls, th.Card, th.Soft, lift: true);
@@ -166,7 +166,7 @@ public sealed class SettingsView : Grid
                 recent.Count == 1 && f.Path == SavedFolder.Downloads.Path ? null : f));
         var folder = Menus.FolderPicker(_s, th, st.SaveTo is null ? "Last used" : def.Label,
             st.SaveTo is null ? $"Last used · now {def.Path}" : def.Path,
-            $"Save received files to {(st.SaveTo is null ? "the last used folder" : def.Label)}", 140, items, _s.ChooseDefaultFolder);
+            $"Save received files to {(st.SaveTo is null ? "the last used folder" : def.Label)}", 200, items, _s.ChooseDefaultFolder);
 
         col.Children.Add(Group(th,
             Row(th, "Language", st.Language is null ? "Uses the Windows language, or English if it isn’t listed" : "Ignores the Windows setting", langBtn),
@@ -176,79 +176,11 @@ public sealed class SettingsView : Grid
         col.Children.Add(Group(th,
             Row(th, "Start with Windows", "Ready to receive after you sign in",
                 Toggle(th, st.StartWithWindows, "Start with Windows", v => { st.StartWithWindows = v; st.Save(); Platform.SetStartWithWindows(v); })),
-            Row(th, "Show in the system tray", "Quick drop and progress from the taskbar corner",
-                Toggle(th, st.TrayIcon, "Show in the system tray", v => { st.TrayIcon = v; st.Save(); TrayChanged?.Invoke(); })),
             Row(th, "Send with Hopdrop in File Explorer", "Right-click any file or folder",
                 Toggle(th, st.ExplorerMenu, "Send with Hopdrop in File Explorer", v => { st.ExplorerMenu = v; st.Save(); ShellIntegration.Apply(v); })),
             Row(th, "Auto-accept my devices", "Others always ask first",
                 Toggle(th, st.AutoAcceptMine, "Auto-accept my devices", v => { st.AutoAcceptMine = v; st.Save(); }))));
-
-        // Sound.
-        var vol = Ui.Text($"{(int)st.SoundVolume}%", 11.5, th.Muted);
-        vol.Width = 52;
-        vol.TextAlignment = TextAlignment.Right;
-        var volume = Ui.Range(th, 0, 100, st.SoundVolume, v => { st.SoundVolume = v; vol.Text = $"{(int)v}%"; Sound.Volume = v / 100; st.Save(); }, 200, "Sound volume",
-            st.Sounds != SoundLevel.Off);
-        volume.PointerCaptureLost += (_, _) => Sound.Play(Cue.Land, preview: true);
-        var cues = new (Cue Cue, string Label)[]
-        {
-            (Cue.Send, "Send"), (Cue.Accept, "Accept"), (Cue.Land, "Landed"), (Cue.Received, "Received"),
-            (Cue.Knock, "Knock"), (Cue.Paired, "Paired"), (Cue.Fail, "Declined"), (Cue.Tap, "Click"),
-            (Cue.Pocket, "Pocket"), (Cue.Flip, "Flip"), (Cue.Copy, "Copy"), (Cue.Wipe, "New look"),
-        };
-        var chips = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 100, ItemHeight = 34 };
-        foreach (var (cue, label) in cues)
-        {
-            var b = Ui.Btn(th, "▶ " + label, () => Sound.Play(cue, preview: true), Ui.Kind.Small, tip: Sound.IsKey(cue) ? "Key moment" : "Everything only");
-            b.Margin = new Thickness(0, 0, 6, 6);
-            chips.Children.Add(b);
-        }
-        chips.Margin = new Thickness(12, 4, 12, 6);
-        col.Children.Add(H(th, "Sound"));
-        col.Children.Add(Group(th,
-            Row(th, "Sounds", st.Sounds switch
-            {
-                SoundLevel.Off => "Silent",
-                SoundLevel.KeyMoments => "Transfers starting and landing, knocks, pairing",
-                _ => "Key moments, plus clicks, the pocket and the flip",
-            }, Ui.Seg(th, ["Off", "Key moments", "Everything"], (int)st.Sounds, i => _s.Do(() =>
-            {
-                st.Sounds = (SoundLevel)i;
-                Sound.Level = st.Sounds;
-                st.Save();
-                if (i > 0) Sound.Play(Cue.Land, preview: true);
-            }), 300, "Sounds")),
-            Row(th, "Volume", "Under the system volume", Ui.HStack(10, volume, vol)),
-            Ui.Stack(4, Note(th, $"Each style has its own voice. Now: {th.Name}. Try one:"), chips)));
-
-        // Paired devices.
-        var paired = _s.PairedList;
-        col.Children.Add(H(th, "My devices"));
-        if (paired.Count == 0)
-        {
-            col.Children.Add(Note(th, "No paired devices yet. Pair with a code from “Someone far away” on the orbit."));
-            return;
-        }
-        var rows = new List<UIElement>();
-        foreach (var d in paired)
-        {
-            var icon = new Surface { Width = 32, Height = 32, Content = Ui.Center(Ui.Icon(Icons.Of(d.Icon), 18, th.BubIcon, 1.8)) };
-            icon.Look(th.BubbleCorner * 32 / 60, th.Bub, th.BubBorder, null, th.BubbleShape);
-            var number = _s.SafetyNumberFor(d.Id);
-            var text = Ui.Stack(2, Ui.Text(d.Name, 13, th.Text), Ui.Small(th, d.Kind + (number is null ? "" : $" · safety number {number}")));
-            text.VerticalAlignment = VerticalAlignment.Center;
-            var left = Ui.HStack(10, icon, text);
-            var forget = Ui.Btn(th, "Forget", () => _s.Do(() => _s.Confirm = new Confirmation.ForgetDevice(d.Id, d.Name)), Ui.Kind.Small);
-            var g = Ui.Spread(left, forget, 10);
-            g.Padding = new Thickness(12, 8, 12, 8);
-            rows.Add(g);
-        }
-        col.Children.Add(Group(th, [.. rows]));
-        col.Children.Add(Note(th, "Paired devices can reach this PC from anywhere and skip the safety-number check. Compare the number with theirs if you’re unsure."));
     }
-
-    /// <summary>Raised when the tray icon is turned on or off.</summary>
-    public event Action? TrayChanged;
 
     // ---- appearance ----
 
@@ -457,6 +389,7 @@ public sealed class SettingsView : Grid
             Row(th, "License", "MIT or Apache-2.0, at your option", null),
             Row(th, "Support development", "Sponsor on GitHub", Ui.Btn(th, "Sponsor", () => Platform.OpenUrl("https://github.com/sponsors/0xnoahzhu"), Ui.Kind.Small))));
 
+#if DEBUG
         col.Children.Add(H(th, "Developer"));
         var status = _s.Demo ? "Plays the design’s scenario: made-up devices and transfers"
             : _s.Model.Status switch
@@ -467,6 +400,7 @@ public sealed class SettingsView : Grid
             };
         col.Children.Add(Group(th,
             Row(th, "Design demo", status, Ui.Switch(th, _s.Demo, () => _s.SetDemo(!_s.Demo), "Design demo"))));
+#endif
     }
 
     private static string Short(string? id) => id is null ? "…" : id.Length > 12 ? id[..6] + "…" + id[^4..] : id;

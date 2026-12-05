@@ -668,9 +668,22 @@ public sealed class BubbleView : StackPanel
 
         var far = d.Ring == Ring.Far && th.BubFarBorder is not null;
         var dragTarget = _s.Dragging is not null && !off && !got;
-        var lookSig = $"{th.GetHashCode()}|{d.Icon}|{far}|{off}";
+        var lookSig = $"{th.GetHashCode()}|{d.Icon}|{far}|{off}|{d.Paired}";
         if (lookSig != _lookSig)
         {
+            // As on macOS: right-click a paired device to forget it.
+            if (d.Paired && !d.LocalSend)
+            {
+                var name = d.Name;
+                Flyout? menu = null;
+                menu = Menus.Flyout(Menus.Card(th, Menus.Action(th, "Forget…", () =>
+                {
+                    menu?.Hide();
+                    _s.Do(() => _s.Confirm = new Confirmation.ForgetDevice(_id, name));
+                }, danger: true), 160), Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.Bottom);
+                _button.ContextFlyout = menu;
+            }
+            else _button.ContextFlyout = null;
             _lookSig = lookSig;
             _bubble.Content = Ui.Center(Ui.Icon(Icons.Of(d.Icon), 26, th.BubIcon, 1.7));
             _bubble.Look(th.BubbleCorner, th.Bub, far ? th.BubFarBorder!.Value : th.BubBorder, th.BubShadow, th.BubbleShape);

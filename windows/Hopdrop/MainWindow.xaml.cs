@@ -78,7 +78,6 @@ public sealed partial class MainWindow : Window
         _settings = new SettingsView(_s);
         Stack(_back, _backHeader, _strip2, _settings);
         _settings.MaterialChanged += () => ApplyChrome(force: true);
-        _settings.TrayChanged += () => { if (_tray is not null) _tray.Visible = _s.Settings.TrayIcon; };
         _front.Projection = _frontTurn;
         _back.Projection = _backTurn;
         _back.Visibility = Visibility.Collapsed;
