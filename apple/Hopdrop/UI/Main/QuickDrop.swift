@@ -136,7 +136,7 @@ struct QuickDrop: View {
 
     private var openButton: some View {
         Button { showMain() } label: {
-            Text("Open hopdrop").fixedSize().frame(maxWidth: .infinity)
+            Text("Open Hopdrop").fixedSize().frame(maxWidth: .infinity)
         }
     }
 

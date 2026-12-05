@@ -501,23 +501,23 @@ struct InviteCard: View {
                                : "Expired. Open this card again for a new code.")
             }
             Steps(items: [Text("Say it or send it to them."),
-                          Text("In hopdrop they click their own bubble and paste or type it."),
+                          Text("In Hopdrop they click their own bubble and paste or type it."),
                           Text("You both check the same safety number.")])
-            Small("No hopdrop yet? Send the link instead.")
+            Small("No Hopdrop yet? Send the link instead.")
         case 1:
             HStack(spacing: 14) {
                 QRImage(text: store.inviteLink)
                 Small("Scan with a phone camera, or send the link below. The QR is this same link.")
             }
             CopyRow(text: store.inviteLink, shown: Store.shortLink(store.inviteLink), key: "link", message: "Copied the invite link")
-            Steps(items: [Text("**Phone nearby:** they point the camera at the QR. hopdrop opens and connects."),
-                          Text("**In a chat:** they click the link. hopdrop opens, or a download page if they don’t have it.")])
+            Steps(items: [Text("**Phone nearby:** they point the camera at the QR. Hopdrop opens and connects."),
+                          Text("**In a chat:** they click the link. Hopdrop opens, or a download page if they don’t have it.")])
             Small("The link page is static. The part after # never leaves their device.")
         default:
             Text("1 · Send them your code").font(.system(size: 13, weight: .semibold))
             CopyRow(text: store.manualCode, key: "manual", message: "Copied your hd1 code")
             VStack(alignment: .leading, spacing: 2) {
-                Text("2 · They paste it in hopdrop").font(.system(size: 13, weight: .semibold))
+                Text("2 · They paste it in Hopdrop").font(.system(size: 13, weight: .semibold))
                 Small("Their own bubble → Enter code. It gives them a reply code.")
             }
             Text("3 · Paste their reply").font(.system(size: 13, weight: .semibold))

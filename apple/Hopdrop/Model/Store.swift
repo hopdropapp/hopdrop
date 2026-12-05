@@ -783,7 +783,7 @@ final class Store {
 
     var codeHint: String {
         switch codeKind {
-        case .empty: String(localized: "Words, a hopdrop link or an hd1 code all work here.")
+        case .empty: String(localized: "Words, a Hopdrop link or an hd1 code all work here.")
         case .words: String(localized: "Pickup code · looks the sender up on the DHT")
         case .link: String(localized: "Invite link · connects straight to the sender")
         case .manual: String(localized: "Manual code · makes a reply code for them")

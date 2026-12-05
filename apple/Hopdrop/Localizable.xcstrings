@@ -4878,94 +4878,94 @@
         }
       }
     },
-    "**In a chat:** they click the link. hopdrop opens, or a download page if they don’t have it.": {
+    "**In a chat:** they click the link. Hopdrop opens, or a download page if they don’t have it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "**In einem Chat:** Sie klicken auf den Link. hopdrop öffnet sich, oder eine Downloadseite, falls sie es nicht haben."
+            "value": "**In einem Chat:** Sie klicken auf den Link. Hopdrop öffnet sich, oder eine Downloadseite, falls sie es nicht haben."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "**En un chat:** hacen clic en el enlace. Se abre hopdrop, o una página de descarga si no lo tienen."
+            "value": "**En un chat:** hacen clic en el enlace. Se abre Hopdrop, o una página de descarga si no lo tienen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "**Dans une discussion :** ils cliquent sur le lien. hopdrop s’ouvre, ou une page de téléchargement s’ils ne l’ont pas."
+            "value": "**Dans une discussion :** ils cliquent sur le lien. Hopdrop s’ouvre, ou une page de téléchargement s’ils ne l’ont pas."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "**チャットで：**相手がリンクをクリック。hopdropが開きます（未インストールならダウンロードページ）。"
+            "value": "**チャットで：**相手がリンクをクリック。Hopdropが開きます（未インストールならダウンロードページ）。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "**Num chat:** eles clicam no link. O hopdrop abre, ou uma página de download se não o tiverem."
+            "value": "**Num chat:** eles clicam no link. O Hopdrop abre, ou uma página de download se não o tiverem."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "**在聊天中：**对方点按链接，hopdrop 随即打开；若未安装，则打开下载页面。"
+            "value": "**在聊天中：**对方点按链接，Hopdrop 随即打开；若未安装，则打开下载页面。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "**在聊天中：**對方按一下連結，hopdrop 隨即打開；若未安裝，則打開下載頁面。"
+            "value": "**在聊天中：**對方按一下連結，Hopdrop 隨即打開；若未安裝，則打開下載頁面。"
           }
         }
       }
     },
-    "**Phone nearby:** they point the camera at the QR. hopdrop opens and connects.": {
+    "**Phone nearby:** they point the camera at the QR. Hopdrop opens and connects.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "**Handy in der Nähe:** Sie richten die Kamera auf den QR-Code. hopdrop öffnet sich und verbindet."
+            "value": "**Handy in der Nähe:** Sie richten die Kamera auf den QR-Code. Hopdrop öffnet sich und verbindet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "**Teléfono cerca:** apuntan la cámara al QR. Se abre hopdrop y se conecta."
+            "value": "**Teléfono cerca:** apuntan la cámara al QR. Se abre Hopdrop y se conecta."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "**Téléphone à proximité :** ils pointent l’appareil photo vers le QR. hopdrop s’ouvre et se connecte."
+            "value": "**Téléphone à proximité :** ils pointent l’appareil photo vers le QR. Hopdrop s’ouvre et se connecte."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "**近くのスマホ：**相手がカメラをQRに向けると、hopdropが開いて接続します。"
+            "value": "**近くのスマホ：**相手がカメラをQRに向けると、Hopdropが開いて接続します。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "**Celular por perto:** eles apontam a câmera para o QR. O hopdrop abre e conecta."
+            "value": "**Celular por perto:** eles apontam a câmera para o QR. O Hopdrop abre e conecta."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "**手机在旁边：**对方用相机对准 二维码，hopdrop 随即打开并连接。"
+            "value": "**手机在旁边：**对方用相机对准 二维码，Hopdrop 随即打开并连接。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "**手機在旁邊：**對方用相機對準 QR Code，hopdrop 隨即打開並連線。"
+            "value": "**手機在旁邊：**對方用相機對準 QR Code，Hopdrop 隨即打開並連線。"
           }
         }
       }
@@ -5068,48 +5068,48 @@
         }
       }
     },
-    "2 · They paste it in hopdrop": {
+    "2 · They paste it in Hopdrop": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "2 · Sie fügen ihn in hopdrop ein"
+            "value": "2 · Sie fügen ihn in Hopdrop ein"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "2 · Lo pegan en hopdrop"
+            "value": "2 · Lo pegan en Hopdrop"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "2 · Ils le collent dans hopdrop"
+            "value": "2 · Ils le collent dans Hopdrop"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "2 · 相手がhopdropにペースト"
+            "value": "2 · 相手がHopdropにペースト"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "2 · Eles colam no hopdrop"
+            "value": "2 · Eles colam no Hopdrop"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "2 · 对方粘贴到 hopdrop 中"
+            "value": "2 · 对方粘贴到 Hopdrop 中"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "2 · 對方貼到 hopdrop 中"
+            "value": "2 · 對方貼到 Hopdrop 中"
           }
         }
       }
@@ -11420,48 +11420,48 @@
         }
       }
     },
-    "In hopdrop they click their own bubble and paste or type it.": {
+    "In Hopdrop they click their own bubble and paste or type it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In hopdrop klicken sie auf ihre eigene Blase und fügen ihn ein oder tippen ihn."
+            "value": "In Hopdrop klicken sie auf ihre eigene Blase und fügen ihn ein oder tippen ihn."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En hopdrop, hacen clic en su propia burbuja y lo pegan o escriben."
+            "value": "En Hopdrop, hacen clic en su propia burbuja y lo pegan o escriben."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans hopdrop, ils cliquent sur leur propre bulle et le collent ou le saisissent."
+            "value": "Dans Hopdrop, ils cliquent sur leur propre bulle et le collent ou le saisissent."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "相手はhopdropで自分のバブルをクリックし、ペーストまたは入力します。"
+            "value": "相手はHopdropで自分のバブルをクリックし、ペーストまたは入力します。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hopdrop, eles clicam na própria bolha e colam ou digitam."
+            "value": "No Hopdrop, eles clicam na própria bolha e colam ou digitam."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "对方在 hopdrop 中点按自己的气泡，然后粘贴或输入。"
+            "value": "对方在 Hopdrop 中点按自己的气泡，然后粘贴或输入。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "對方在 hopdrop 中按一下自己的泡泡，然後貼上或輸入。"
+            "value": "對方在 Hopdrop 中按一下自己的泡泡，然後貼上或輸入。"
           }
         }
       }
@@ -13806,6 +13806,52 @@
         }
       }
     },
+    "No Hopdrop yet? Send the link instead.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Hopdrop? Schick stattdessen den Link."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Aún no tienen Hopdrop? Envía el enlace."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore Hopdrop ? Envoyez plutôt le lien."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相手がHopdropを持っていなければ、代わりにリンクを送ってください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda sem Hopdrop? Envie o link."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方还没有 Hopdrop？那就发链接吧。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對方還沒有 Hopdrop？那就傳連結吧。"
+          }
+        }
+      }
+    },
     "No device by that name.": {
       "localizations": {
         "de": {
@@ -13895,52 +13941,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法與對方直連。打開「中繼備援」即可透過中繼傳送。"
-          }
-        }
-      }
-    },
-    "No hopdrop yet? Send the link instead.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch kein hopdrop? Schick stattdessen den Link."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Aún no tienen hopdrop? Envía el enlace."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas encore hopdrop ? Envoyez plutôt le lien."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "相手がhopdropを持っていなければ、代わりにリンクを送ってください。"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ainda sem hopdrop? Envie o link."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "对方还没有 hopdrop？那就发链接吧。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "對方還沒有 hopdrop？那就傳連結吧。"
           }
         }
       }
@@ -15189,6 +15189,52 @@
         }
       }
     },
+    "Open Hopdrop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hopdrop öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Hopdrop"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Hopdrop"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hopdropを開く"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Hopdrop"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 Hopdrop"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開 Hopdrop"
+          }
+        }
+      }
+    },
     "Open a port on your router": {
       "localizations": {
         "de": {
@@ -15323,52 +15369,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "打開歷史記錄"
-          }
-        }
-      }
-    },
-    "Open hopdrop": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hopdrop öffnen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir hopdrop"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir hopdrop"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hopdropを開く"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir hopdrop"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开 hopdrop"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打開 hopdrop"
           }
         }
       }
@@ -24551,48 +24551,48 @@
         }
       }
     },
-    "Words, a hopdrop link or an hd1 code all work here.": {
+    "Words, a Hopdrop link or an hd1 code all work here.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wörter, ein hopdrop-Link oder ein hd1-Code – alles geht hier."
+            "value": "Wörter, ein Hopdrop-Link oder ein hd1-Code – alles geht hier."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aquí sirven palabras, un enlace de hopdrop o un código hd1."
+            "value": "Aquí sirven palabras, un enlace de Hopdrop o un código hd1."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des mots, un lien hopdrop ou un code hd1 : tout fonctionne ici."
+            "value": "Des mots, un lien Hopdrop ou un code hd1 : tout fonctionne ici."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "単語、hopdropのリンク、hd1コードのどれでも使えます。"
+            "value": "単語、Hopdropのリンク、hd1コードのどれでも使えます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Palavras, um link do hopdrop ou um código hd1: tudo funciona aqui."
+            "value": "Palavras, um link do Hopdrop ou um código hd1: tudo funciona aqui."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "单词、hopdrop 链接或 hd1 代码都可以。"
+            "value": "单词、Hopdrop 链接或 hd1 代码都可以。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "單字、hopdrop 連結或 hd1 代碼都可以。"
+            "value": "單字、Hopdrop 連結或 hd1 代碼都可以。"
           }
         }
       }
