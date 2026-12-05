@@ -234,7 +234,13 @@ public sealed partial class Store
     public void ApplyNetwork()
     {
         Settings.Save();
-        if (!Demo) _ = Model.UpdateAsync(Settings.Core);
+        if (Demo) return;
+        var next = Settings.Core;
+        Log.Write($"settings → core: visibility {next.Visibility}, local only {next.LocalOnly}, LocalSend {next.LocalSend}");
+        _ = Model.UpdateAsync(next).ContinueWith(t =>
+        {
+            if (t.Exception is { } e) Log.Write($"applying settings failed: {e.InnerException ?? e}");
+        }, TaskScheduler.Default);
     }
 
     // ---- invites, codes and pairing ----

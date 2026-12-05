@@ -71,15 +71,27 @@ public sealed class AppModel
         if (_node is not null) return;
         var dir = Path.Combine(Platform.DataFolder, "core");
         Directory.CreateDirectory(dir);
+        var startedWith = Settings;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         try
         {
-            var node = await CoreNode.StartAsync(DeviceName, DeviceKind.WindowsPc, dir, Settings,
+            var node = await CoreNode.StartAsync(DeviceName, DeviceKind.WindowsPc, dir, startedWith,
                 e => _ui.TryEnqueue(() => Handle(e)));
             _node = node;
             NodeId = node.Id();
             Peers = node.Peers();
             PairedDevices = node.PairedDevices();
             Status = State.Running;
+            Log.Write($"core started in {clock.ElapsedMilliseconds} ms");
+            // Settings changed while it was starting (say, Hidden right after launch):
+            // the node runs with what it was given, so hand it the rest now.
+            if (Settings != startedWith)
+            {
+                var latest = Settings;
+                Settings = startedWith;
+                Log.Write("applying settings changed during start-up");
+                await UpdateAsync(latest);
+            }
         }
         catch (Exception e)
         {
