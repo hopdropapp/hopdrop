@@ -1,0 +1,103 @@
+import Foundation
+import HopdropCore
+
+/// Invites, codes and pairing with the real core.
+extension Store {
+    /// Makes an invite unless the open one still has a while to go.
+    func refreshInvite() {
+        guard !demo, !inviteBusy else { return }
+        if liveInvite != nil, inviteExpiry.timeIntervalSinceNow > 30 { return }
+        inviteBusy = true
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                let invite = try await model.createInvite()
+                liveInvite = invite
+                inviteExpiry = Date(timeIntervalSince1970: Double(invite.expiresAtMs) / 1000)
+            } catch {
+                say(Self.describe(error))
+            }
+            inviteBusy = false
+        }
+    }
+
+    /// Uses someone's words or link: finds them, then waits for their yes.
+    func redeemLive(_ code: String) {
+        guard !redeeming else { return }
+        redeeming = true
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                let peer = try await model.redeem(code)
+                rxInput = ""
+                liveReply = nil
+                say("Paired with \(peer.name). Files can now go both ways.")
+            } catch {
+                say(Self.describe(error))
+            }
+            redeeming = false
+        }
+    }
+
+    /// Makes our reply to an hd1 code, then keeps trying to get through
+    /// while they paste it.
+    func replyLive() {
+        let code = rxInput
+        do {
+            liveReply = try model.replyCode(for: code)
+            rxReply = true
+            redeemLive(code)
+        } catch {
+            say(Self.describe(error))
+        }
+    }
+
+    func acceptReplyLive() {
+        do {
+            try model.acceptReply(replyInput)
+            replyInput = ""
+            say("Reaching out to them…")
+        } catch {
+            say(Self.describe(error))
+        }
+    }
+
+    func answerPairingLive(_ accept: Bool) {
+        guard let request = model.pairRequests.first else { return }
+        model.answer(request, accept: accept)
+        // The invite is used up either way.
+        liveInvite = nil
+        if accept {
+            lane = .log
+            if pocket != nil { sendAfterPairing = request.peer.id }
+            say("\(request.peer.name) joined your orbit")
+        } else {
+            say("Not paired. The code is now void.")
+        }
+    }
+
+    /// Puts new pairing requests in front of the person, and sends the pocket
+    /// to a device that just paired if they asked for that.
+    func syncPairing() {
+        if let request = model.pairRequests.first, !seenPairRequests.contains(request.requestId) {
+            seenPairRequests.insert(request.requestId)
+            open(.invite)
+        }
+        if let id = sendAfterPairing, devices[id] != nil {
+            sendAfterPairing = nil
+            send(to: id)
+        }
+    }
+
+    /// The message of a core error, as a sentence.
+    static func describe(_ error: Error) -> String {
+        let text: String
+        switch error as? CoreError {
+        case .Io(let m), .Network(let m), .InvalidInput(let m), .Refused(let m), .Unavailable(let m): text = m
+        case .UnknownPeer: text = "that device isn’t around"
+        case .UnknownTransfer: text = "that request is gone"
+        case nil: text = error.localizedDescription
+        }
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+}

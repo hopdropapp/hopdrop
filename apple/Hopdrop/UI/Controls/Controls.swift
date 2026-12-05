@@ -335,6 +335,8 @@ struct CopyRow: View {
                 case .mono:
                     Text(shown ?? text)
                         .font(.system(size: 11.5, design: .monospaced))
+                        // Shrink a little before cutting the middle out of a short link.
+                        .minimumScaleFactor(shown == nil ? 1 : 0.8)
                         .foregroundStyle(p.text)
                         .padding(.horizontal, 9)
                         .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)

@@ -1,4 +1,5 @@
 import AppKit
+import HopdropCore
 import Observation
 import SwiftUI
 
@@ -270,6 +271,19 @@ final class Store {
     var inFolder: SavedFolder?
     var samState: SamState = .none
     var linaPaired = false
+
+    // Live codes
+    /// This Mac's open invite: words, link and manual code from the core.
+    var liveInvite: Invite?
+    var inviteBusy = false
+    /// Waiting on a code we entered: the lookup, then their yes or no.
+    var redeeming = false
+    /// Our reply to someone's hd1 code.
+    var liveReply: String?
+    /// Pairing requests already put in front of the person.
+    @ObservationIgnored var seenPairRequests: Set<String> = []
+    /// A device to hand the pocket to once its pairing lands.
+    @ObservationIgnored var sendAfterPairing: String?
 
     enum SamState { case none, asking, paired }
 
@@ -729,11 +743,15 @@ final class Store {
     func connectCode() {
         switch codeKind {
         case .empty, .bad: return
-        case .manual: rxReply = true
+        case .manual:
+            if demo { rxReply = true } else { replyLive() }
         case .words, .link:
-            guard demo else { return say("Pickup codes and invite links come in a later version") }
-            rxInput = ""
-            startIncoming()
+            if demo {
+                rxInput = ""
+                startIncoming()
+            } else {
+                redeemLive(rxInput)
+            }
         }
     }
 
@@ -751,19 +769,57 @@ final class Store {
         } else {
             say("The clipboard has no text")
         }
-        if demo && replyInput.lowercased().hasPrefix("hd1:") {
+        submitReply()
+    }
+
+    /// Takes the reply to our manual code.
+    func submitReply() {
+        guard replyInput.lowercased().hasPrefix("hd1:") else { return }
+        if demo {
             Task { [weak self] in
                 try? await Task.sleep(for: .milliseconds(500))
                 self?.samState = .asking
             }
+        } else {
+            acceptReplyLive()
         }
     }
 
-    var inviteCode: String { "maple river orbit" }
-    var inviteLink: String { "https://hopdropapp.github.io/t#k7p2q9xa" }
-    var myLink: String { "https://hopdropapp.github.io/t#m4cbr0x8" }
-    var manualCode: String { "hd1:eyJrIjoiazdwMnE5eGEiLCJ2NiI6IjI0MGU6M2ExOjo5YyJ9" }
-    var replyCode: String { "hd1:eyJrIjoibTRjYjByMHgiLCJ2NCI6IjgzLjIxMC40LjE3In0" }
+    var inviteCode: String { demo ? "maple river orbit" : liveInvite?.words ?? "…" }
+    var inviteLink: String { demo ? "https://hopdropapp.github.io/t#k7p2q9xa" : liveInvite?.link ?? "" }
+    var myLink: String { demo ? "https://hopdropapp.github.io/t#m4cbr0x8" : liveInvite?.link ?? "" }
+    var manualCode: String {
+        demo ? "hd1:eyJrIjoiazdwMnE5eGEiLCJ2NiI6IjI0MGU6M2ExOjo5YyJ9" : liveInvite?.manualCode ?? ""
+    }
+    var replyCode: String { demo ? "hd1:eyJrIjoibTRjYjByMHgiLCJ2NCI6IjgzLjIxMC40LjE3In0" : liveReply ?? "" }
+
+    /// A long link cut down to its start and end, for showing.
+    static func shortLink(_ link: String) -> String {
+        let bare = link.replacingOccurrences(of: "https://", with: "")
+        guard let hash = bare.firstIndex(of: "#") else { return bare }
+        let fragment = bare[bare.index(after: hash)...]
+        guard fragment.count > 10 else { return bare }
+        return "\(bare[...hash])\(fragment.prefix(4))…\(fragment.suffix(4))"
+    }
+
+    /// Who is on the line after using one of our codes.
+    struct PairAsk {
+        var name: String
+        var safetyNumber: String
+    }
+
+    var pairAsk: PairAsk? {
+        if demo { return samState == .asking ? PairAsk(name: "Sam’s ThinkPad", safetyNumber: "482 913") : nil }
+        return model.pairRequests.first.map { PairAsk(name: $0.peer.name, safetyNumber: $0.safetyNumber) }
+    }
+
+    func approvePairing() {
+        if demo { approveSam() } else { answerPairingLive(true) }
+    }
+
+    func denyPairing() {
+        if demo { denySam() } else { answerPairingLive(false) }
+    }
 
     func approveSam() {
         samState = .paired

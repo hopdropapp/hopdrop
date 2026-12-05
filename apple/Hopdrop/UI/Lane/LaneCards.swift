@@ -339,6 +339,7 @@ struct ReceiveCard: View {
                 Text("Paste or type what they sent you").font(.system(size: 13, weight: .semibold)).foregroundStyle(p.text)
                 HStack(spacing: 6) {
                     ThemedField(placeholder: "maple river orbit, a link, or hd1:…", text: $store.rxInput) { store.connectCode() }
+                        .disabled(store.redeeming)
                     Button("Paste") { store.pasteCode() }.buttonStyle(ThemedButtonStyle(kind: .secondary, height: 30))
                 }
                 Small(store.codeHint)
@@ -346,7 +347,8 @@ struct ReceiveCard: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Send this reply back").font(.system(size: 13, weight: .semibold))
                         CopyRow(text: store.replyCode, key: "reply", message: "Copied your reply code")
-                        Small("Connects the moment they paste it. Both sides within 2 minutes.")
+                        Small(store.redeeming ? "Trying to reach them. Connects the moment they paste it."
+                                              : "Connects the moment they paste it. Both sides within 2 minutes.")
                         if store.demo {
                             Button("Prototype: they pasted it") { store.startIncoming() }.buttonStyle(.proto)
                         }
@@ -354,17 +356,21 @@ struct ReceiveCard: View {
                     .padding(12)
                     .background(p.soft, in: .rect(cornerRadius: min(theme.traits.radius, 12)))
                 } else {
-                    Button(store.codeKind == .manual ? "Make reply code" : "Connect") { store.connectCode() }
-                        .buttonStyle(.primary)
-                        .disabled(store.codeKind == .empty || store.codeKind == .bad)
-                    Small("One box for all three: pickup codes, invite links and manual codes. No account, no server of ours.")
+                    Button(store.redeeming ? "Waiting for them…" : store.codeKind == .manual ? "Make reply code" : "Connect") {
+                        store.connectCode()
+                    }
+                    .buttonStyle(.primary)
+                    .disabled(store.redeeming || store.codeKind == .empty || store.codeKind == .bad)
+                    Small(store.redeeming ? "Looking them up. Then they check the safety number and say yes on their side."
+                                          : "One box for all three: pickup codes, invite links and manual codes. No account, no server of ours.")
                 }
             } else {
                 HStack(spacing: 14) {
                     QRImage(text: store.myLink)
                     Small("Someone scans this with their phone camera to send to this Mac.")
                 }
-                CopyRow(text: store.myLink, shown: "hopdropapp.github.io/t#m4cb…r0x8", key: "mylink", message: "Copied this Mac’s link")
+                CopyRow(text: store.myLink, shown: Store.shortLink(store.myLink), key: "mylink", message: "Copied this Mac’s link")
+                    .onAppear { store.refreshInvite() }
             }
         }
         .laneCard()
@@ -422,7 +428,7 @@ struct InviteCard: View {
                         QRImage(text: store.inviteLink)
                         Small("Scan with a phone camera, or send the link below. The QR is this same link.")
                     }
-                    CopyRow(text: store.inviteLink, shown: "hopdropapp.github.io/t#k7p2…q9xa", key: "link", message: "Copied the invite link")
+                    CopyRow(text: store.inviteLink, shown: Store.shortLink(store.inviteLink), key: "link", message: "Copied the invite link")
                     Steps(items: [Text("Phone nearby:").bold() + Text(" they point the camera at the QR. hopdrop opens and connects."),
                                   Text("In a chat:").bold() + Text(" they click the link. hopdrop opens, or a download page if they don’t have it.")])
                     Small("The link page is static. The part after # never leaves their device.")
@@ -435,7 +441,7 @@ struct InviteCard: View {
                     }
                     Text("3 · Paste their reply").font(.system(size: 13, weight: .semibold))
                     HStack(spacing: 6) {
-                        ThemedField(placeholder: "hd1:…", text: $store.replyInput, mono: true)
+                        ThemedField(placeholder: "hd1:…", text: $store.replyInput, mono: true) { store.submitReply() }
                         Button("Paste") { store.pasteReply() }.buttonStyle(ThemedButtonStyle(kind: .secondary, height: 30))
                     }
                     Small("No relay, no DHT. Both sides within 2 minutes.")
@@ -446,15 +452,18 @@ struct InviteCard: View {
                     }
                     .buttonStyle(.proto)
                 }
-                if store.samState == .asking {
+                if let ask = store.pairAsk {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Sam’s ThinkPad is on the line").font(.system(size: 13, weight: .semibold))
+                        Text("\(ask.name) is on the line").font(.system(size: 13, weight: .semibold))
                         Small("Check their screen shows the same safety number.")
-                        Text("482 913").font(.system(size: 26, weight: .bold, design: .monospaced)).foregroundStyle(p.softText)
+                        Text(ask.safetyNumber)
+                            .font(.system(size: ask.safetyNumber.count > 8 ? 20 : 26, weight: .bold, design: .monospaced))
+                            .foregroundStyle(p.softText)
+                            .textSelection(.enabled)
                         HStack(spacing: 8) {
                             Spacer()
-                            Button("Not them") { store.denySam() }.buttonStyle(.secondary)
-                            Button(store.pocket != nil ? "Pair and \(store.verbLower)" : "Pair") { store.approveSam() }.buttonStyle(.primary)
+                            Button("Not them") { store.denyPairing() }.buttonStyle(.secondary)
+                            Button(store.pocket != nil ? "Pair and \(store.verbLower)" : "Pair") { store.approvePairing() }.buttonStyle(.primary)
                         }
                     }
                     .padding(12)
@@ -466,7 +475,9 @@ struct InviteCard: View {
         .scrollBounceBehavior(.basedOnSize)
         .fixedSize(horizontal: false, vertical: true)
         .laneCard()
-        .onAppear { store.inviteExpiry = .now.addingTimeInterval(582) }
+        .onAppear {
+            if store.demo { store.inviteExpiry = .now.addingTimeInterval(582) } else { store.refreshInvite() }
+        }
     }
 }
 

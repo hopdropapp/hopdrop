@@ -87,6 +87,7 @@ final class AppModel {
             status = .running(id: node.id())
             peers = node.peers()
             pairedDevices = node.pairedDevices()
+            revision += 1
         } catch {
             status = .failed(error.localizedDescription)
         }

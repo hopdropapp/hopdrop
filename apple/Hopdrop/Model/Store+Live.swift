@@ -11,12 +11,21 @@ extension Store {
     func sync() {
         guard !demo else { return }
 
-        // Devices: everyone mDNS found, in a stable order.
+        // Devices: everyone found on the network in a stable order, then paired
+        // devices that aren't here, on the far ring: the core finds those
+        // through the DHT when something goes to them.
         var next: [String: Device] = [:]
         for (i, peer) in model.peers.enumerated() {
             let slot = Self.liveSlots[i % Self.liveSlots.count]
             next[peer.id] = Device(id: peer.id, name: peer.name, icon: peer.kind.icon, ring: slot.0, angle: slot.1,
-                                   kind: peer.kind.label, reach: .lan, paired: false)
+                                   kind: peer.localSend ? "LocalSend · \(peer.kind.label)" : peer.kind.label,
+                                   reach: .lan, paired: peer.paired, localSend: peer.localSend)
+        }
+        let away = model.pairedDevices.filter { next[$0.id] == nil }
+        for (i, peer) in away.enumerated() {
+            let angle = CrowdLayout.farSlots[(i + 3) % CrowdLayout.farSlots.count]
+            next[peer.id] = Device(id: peer.id, name: peer.name, icon: peer.kind.icon, ring: .far, angle: angle,
+                                   kind: "Far away · \(peer.kind.label)", reach: .direct, paired: true)
         }
         // Keep devices that are mid-transfer on the ring after they vanish.
         for f in flights where !f.done && next[f.deviceID] == nil {
@@ -26,7 +35,8 @@ extension Store {
             }
         }
         devices = next
-        ringIDs = model.peers.map(\.id) + next.keys.filter { id in !model.peers.contains { $0.id == id } }.sorted()
+        ringIDs = model.peers.map(\.id) + away.map(\.id)
+            + next.keys.filter { id in !model.peers.contains { $0.id == id } && !away.contains { $0.id == id } }.sorted()
         crowded = ringIDs.count > 10
 
         // Flights.
@@ -92,6 +102,8 @@ extension Store {
             knock = nil
         }
 
+        syncPairing()
+
         // Texts that arrived.
         for text in model.receivedTexts where !history.contains(where: { $0.id == text.id.uuidString }) {
             history.insert(HistoryEntry(id: text.id.uuidString, outgoing: false, isText: true,
@@ -103,7 +115,7 @@ extension Store {
 
     /// Starts a real transfer. Returns its id.
     func liveSend(_ b: Batch, to d: Device) -> String? {
-        guard let peer = model.peers.first(where: { $0.id == d.id }) else {
+        guard let peer = model.peers.first(where: { $0.id == d.id }) ?? model.pairedDevices.first(where: { $0.id == d.id }) else {
             say("\(d.name) isn’t reachable right now")
             return nil
         }
