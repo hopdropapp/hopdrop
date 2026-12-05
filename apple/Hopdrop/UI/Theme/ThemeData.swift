@@ -8,7 +8,7 @@ extension ThemeStyle {
         switch self {
         case .hop:
             StyleTraits(
-                name: "Hop", tagline: String(localized: "Stickers on dotted paper · a bouncing ball", comment: "Hop style: what it looks like"), verb: String(localized: "Hop", comment: "Hop style: the verb for sending, as in “Hop your pocket to Sam”"), verbing: String(localized: "Hopping", comment: "Hop style: a card’s label while sending"), nearLabel: String(localized: "Same Wi-Fi", comment: "Hop style: the inner ring, devices on this network"), farLabel: String(localized: "Anywhere", comment: "Hop style: the outer ring, devices elsewhere"),
+                name: "Hop", tagline: String(localized: "Stickers on dotted paper · a bouncing ball", comment: "Hop style: what it looks like"), verb: String(localized: "Hop", comment: "Hop style: the verb for sending, as in “Hop your pocket to Sam”"), verbing: String(localized: "Hopping", comment: "Hop style: a card’s label while sending"), nearLabel: String(localized: "Same network", comment: "Hop style: the inner ring, devices on this network"), farLabel: String(localized: "Anywhere", comment: "Hop style: the outer ring, devices elsewhere"),
                 glyph: .ball, uppercase: false, ringWidth: 1.5, ringDash: [6, 8], bubbleShape: .circle,
                 radius: 16, controlRadius: 999, tilt: -0.6, arcWidth: 3.5, arcDash: [0.5, 9],
                 logoTop: Color(hex: 0xFF9A50), logoBottom: Color(hex: 0xEC4A15)

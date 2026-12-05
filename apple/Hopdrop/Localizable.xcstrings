@@ -18831,95 +18831,95 @@
         }
       }
     },
-    "Same Wi-Fi": {
+    "Same local network, nothing over the internet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gleiches lokales Netz, nichts übers Internet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La misma red local, nada por internet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Même réseau local, rien par internet"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じローカルネットワークのみ、インターネットは使いません"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesma rede local, nada pela internet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同一局域网，不经过互联网"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同一區域網路，不經過網際網路"
+          }
+        }
+      }
+    },
+    "Same network": {
       "comment": "Hop style: the inner ring, devices on this network",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selbes WLAN"
+            "value": "Gleiches Netz"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mismo Wi-Fi"
+            "value": "Misma red"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Même Wi-Fi"
+            "value": "Même réseau"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "同じWi-Fi"
+            "value": "同じネットワーク"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mesmo Wi-Fi"
+            "value": "Mesma rede"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "同一 Wi-Fi"
+            "value": "同一网络"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "同一 Wi-Fi"
-          }
-        }
-      }
-    },
-    "Same Wi-Fi or LAN, nothing online": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Selbes WLAN oder LAN, nichts online"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mismo Wi-Fi o LAN, nada en línea"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Même Wi-Fi ou LAN, rien en ligne"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同じWi-FiまたはLANのみ、オンラインなし"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mesmo Wi-Fi ou LAN, nada online"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同一 Wi-Fi 或 LAN，不经互联网"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同一 Wi-Fi 或 LAN，不經網際網路"
+            "value": "同一網路"
           }
         }
       }

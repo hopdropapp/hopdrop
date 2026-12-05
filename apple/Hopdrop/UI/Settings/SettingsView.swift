@@ -317,7 +317,7 @@ private struct NetworkSettings: View {
                 ForEach([(ReachMode.everywhere, String(localized: "Everywhere", comment: "Reach setting"),
                           String(localized: "Nearby and over the internet")),
                          (ReachMode.localOnly, String(localized: "This network only"),
-                          String(localized: "Same Wi-Fi or LAN, nothing online"))], id: \.0) { mode, label, desc in
+                          String(localized: "Same local network, nothing over the internet"))], id: \.0) { mode, label, desc in
                     Button { s.reach = mode } label: {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             theme.controlShape

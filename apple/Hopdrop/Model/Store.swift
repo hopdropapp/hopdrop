@@ -11,7 +11,7 @@ enum Reach: String, Codable {
 
     var label: String {
         switch self {
-        case .lan: "Wi-Fi"
+        case .lan: String(localized: "LAN", comment: "How a transfer went: over the local network")
         case .direct: String(localized: "Direct", comment: "How a device is reached: a direct connection, no relay")
         case .relay: String(localized: "Relay", comment: "How a device is reached: through a public relay")
         case .offline: String(localized: "Offline", comment: "A device that can’t be reached right now")
