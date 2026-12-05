@@ -246,7 +246,8 @@ public sealed class HeaderView : Grid
         Ui.Hover(visBtn, chip, Ui.Tint(th, th.Card));
         Ui.Press(visBtn, chip);
         visBtn.Margin = new Thickness(0, 0, 4, 0);
-        var pills = new StackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
+        // macOS: the pills' left edges line up with the button's; wider ones run on to the right.
+        var pills = new StackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Left };
         Flyout? visFly = null;
         foreach (var v in Enum.GetValues<DeviceVisibility>())
         {
@@ -277,7 +278,7 @@ public sealed class HeaderView : Grid
             AutomationProperties.SetItemStatus(pb, sel ? "Selected" : "");
             pills.Children.Add(pb);
         }
-        visFly = Menus.Flyout(new Border { Padding = new Thickness(12, 10, 12, 24), Child = pills }, FlyoutPlacementMode.BottomEdgeAlignedRight);
+        visFly = Menus.Flyout(new Border { Padding = new Thickness(0, 6, 16, 24), Child = pills }, FlyoutPlacementMode.BottomEdgeAlignedLeft);
         visFly.Opening += (_, _) => _s.Do(() => { _s.VisOpen = true; _s.MoreOpen = false; _s.CmdOpen = false; });
         visFly.Closed += (_, _) => _s.Do(() => _s.VisOpen = false);
         visBtn.Flyout = visFly;
@@ -314,7 +315,8 @@ public sealed class HeaderView : Grid
             r.HorizontalAlignment = HorizontalAlignment.Right;
             b.PointerEntered += (_, _) => tag.Opacity = 1;
             b.PointerExited += (_, _) => tag.Opacity = 0;
-            b.GotFocus += (_, _) => tag.Opacity = 1;
+            // The tag is a hover hint: opening the menu focuses the first button, which mustn't show it.
+            b.GotFocus += (_, _) => { if (b.FocusState == FocusState.Keyboard) tag.Opacity = 1; };
             b.LostFocus += (_, _) => tag.Opacity = 0;
             drops.Children.Add(r);
         }
@@ -322,7 +324,8 @@ public sealed class HeaderView : Grid
             () => _s.SetLook(appearance: dark ? AppearanceChoice.Light : AppearanceChoice.Dark));
         Drop("History", "Ctrl+H", Icons.History, 1.9, () => _s.Open(Lane.History), moreOn);
         Drop("Settings", "Ctrl+,", Icons.Gear, 1.8, () => { _s.MoreOpen = false; _s.Flipped = true; });
-        moreFly = Menus.Flyout(new Border { Padding = new Thickness(12, 8, 12, 24), Child = drops }, FlyoutPlacementMode.BottomEdgeAlignedRight);
+        // No right padding, so the buttons stand right under the ⋯ button, edge to edge.
+        moreFly = Menus.Flyout(new Border { Padding = new Thickness(16, 6, 0, 24), Child = drops }, FlyoutPlacementMode.BottomEdgeAlignedRight);
         moreFly.Opening += (_, _) => { spin.Angle = 90; _s.Do(() => { _s.MoreOpen = true; _s.VisOpen = false; _s.CmdOpen = false; }); };
         moreFly.Closed += (_, _) => { spin.Angle = 0; _s.Do(() => _s.MoreOpen = false); };
         more.Flyout = moreFly;

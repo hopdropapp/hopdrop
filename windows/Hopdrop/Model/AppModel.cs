@@ -177,6 +177,12 @@ public sealed class AppModel
         Changed?.Invoke();
     }
 
+    public string? CodeSafetyNumber(string code)
+    {
+        try { return _node?.CodeSafetyNumber(code); }
+        catch { return null; }
+    }
+
     public string? SafetyNumber(string peerId)
     {
         try { return _node?.SafetyNumber(peerId); }

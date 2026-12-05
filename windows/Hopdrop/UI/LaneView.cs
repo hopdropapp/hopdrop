@@ -355,9 +355,19 @@ public sealed class LaneView : Grid
             if (_rx is not null && _rx.Text != _s.RxInput) _rx.Text = _s.RxInput;
             var kind = _s.RxKind;
             var needsReply = kind == Store.CodeKind.Manual && _s.RxReply;
-            rest.Render($"{kind}|{needsReply}|{_s.Redeeming}|{_s.ReplyCode}|{_s.CopyLabel("reply")}", _ =>
+            rest.Render($"{kind}|{needsReply}|{_s.Redeeming}|{_s.RedeemSafetyNumber}|{_s.ReplyCode}|{_s.CopyLabel("reply")}", _ =>
             {
                 var st = new StackPanel { Spacing = 11 };
+                if (_s.Redeeming)
+                {
+                    // The person who made the code sees these digits with your request.
+                    var num = Ui.Text(_s.RedeemSafetyNumber ?? "Finding them…", _s.RedeemSafetyNumber is null ? 13 : 26,
+                        _s.RedeemSafetyNumber is null ? th.Muted : th.SoftText, FontWeights.Bold, _s.RedeemSafetyNumber is null ? null : Theme.Mono);
+                    num.CharacterSpacing = 40;
+                    st.Children.Add(Ui.SoftBox(th, Ui.Stack(6,
+                        Ui.Bold(th, "Waiting for them to say yes"),
+                        Ui.Muted(th, "Check their screen shows the same safety number."), num)));
+                }
                 var color = kind == Store.CodeKind.Bad ? th.WarnFg : kind == Store.CodeKind.Empty ? th.Muted : th.OkFg;
                 st.Children.Add(Ui.Text(_s.CodeHint, 11.5, color, kind is Store.CodeKind.Empty or Store.CodeKind.Bad ? FontWeights.Normal : FontWeights.Bold, wrap: true));
                 if (needsReply)

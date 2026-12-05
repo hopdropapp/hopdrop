@@ -70,6 +70,8 @@ public sealed partial class Store
     public Core.Invite? LiveInvite { get; set; }
     public bool InviteBusy { get; set; }
     public bool Redeeming { get; set; }
+    /// <summary>While redeeming: the digits the other screen shows, once they are known.</summary>
+    public string? RedeemSafetyNumber { get; set; }
     public string? LiveReply { get; set; }
     private readonly HashSet<string> _seenPairRequests = [];
     private string? _sendAfterPairing;

@@ -84,6 +84,10 @@ public sealed class CoreNode : IDisposable
     public string SafetyNumber(string peerId) =>
         Call("safetyNumber", new JsonObject { ["peerId"] = peerId })!.GetValue<string>();
 
+    /// <summary>The safety number for a code being redeemed, once the other device is known; else null.</summary>
+    public string? CodeSafetyNumber(string code) =>
+        Call("codeSafetyNumber", new JsonObject { ["code"] = code }) is JsonValue v ? v.GetValue<string>() : null;
+
     public Task ShutdownAsync() => Task.Run(() => Call("shutdown"));
 
     public void Dispose() => Native.hd_release(_handle);

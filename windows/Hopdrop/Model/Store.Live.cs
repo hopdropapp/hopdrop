@@ -129,6 +129,10 @@ public sealed partial class Store
 
         SyncPairing();
 
+        // The invite card opened before the core was up: ask for the code now.
+        if (Model.Running && LiveInvite is null && !InviteBusy && ShownLane is Lane.Invite or Lane.Me
+            && (DateTime.Now - _inviteFailedAt).TotalSeconds > 30) RefreshInvite();
+
         // Texts that arrived.
         foreach (var text in Model.ReceivedTexts.Where(t => History.All(h => h.Id != t.Id.ToString())).ToList())
         {
@@ -238,6 +242,8 @@ public sealed partial class Store
         else Model.Forget(id);
     }
 
+    private DateTime _inviteFailedAt = DateTime.MinValue;
+
     /// <summary>Makes an invite unless the open one still has a while to go.</summary>
     public async void RefreshInvite()
     {
@@ -251,7 +257,7 @@ public sealed partial class Store
             LiveInvite = invite;
             InviteExpiry = DateTimeOffset.FromUnixTimeMilliseconds((long)invite.ExpiresAtMs).LocalDateTime;
         }
-        catch (CoreException e) { Say(e.Sentence); }
+        catch (CoreException e) { _inviteFailedAt = DateTime.Now; Log.Write($"invite: {e.Message}"); Say(e.Sentence); }
         InviteBusy = false;
         Touch();
     }
@@ -261,7 +267,18 @@ public sealed partial class Store
     {
         if (Redeeming) return;
         Redeeming = true;
+        RedeemSafetyNumber = Model.CodeSafetyNumber(code.Trim());
         Touch();
+        // Words need a DHT lookup before the other device is known: ask until it is.
+        var poll = _ui.CreateTimer();
+        poll.Interval = TimeSpan.FromMilliseconds(400);
+        poll.Tick += (_, _) =>
+        {
+            if (!Redeeming) { poll.Stop(); return; }
+            var n = Model.CodeSafetyNumber(code.Trim());
+            if (n != RedeemSafetyNumber) { RedeemSafetyNumber = n; Touch(); }
+        };
+        poll.Start();
         try
         {
             var peer = await Model.RedeemAsync(code.Trim());
@@ -271,7 +288,9 @@ public sealed partial class Store
             Say($"Paired with {peer.Name}. Files can now go both ways.");
         }
         catch (CoreException e) { Sound.Play(Cue.Fail); Say(e.Sentence); }
+        poll.Stop();
         Redeeming = false;
+        RedeemSafetyNumber = null;
         Touch();
     }
 

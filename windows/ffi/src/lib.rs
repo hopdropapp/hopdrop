@@ -168,6 +168,7 @@ fn call(node: &Node, method: &str, args: Value) -> Result<Value, Fail> {
         }
         "forgetDevice" => json!(node.forget_device(s("peerId")?)),
         "safetyNumber" => json!(node.safety_number(s("peerId")?)?),
+        "codeSafetyNumber" => json!(node.code_safety_number(s("code")?)),
         "shutdown" => {
             RUNTIME.block_on(node.shutdown());
             Value::Null
