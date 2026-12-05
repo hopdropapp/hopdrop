@@ -7,6 +7,8 @@ nonisolated enum CoreEvent: Sendable {
     case offer(IncomingOffer)
     case progress(Progress)
     case finished(transferID: String, direction: Direction, outcome: TransferOutcome)
+    case pairRequested(PairRequest)
+    case paired(Peer)
 }
 
 /// Receives callbacks from the core on its own threads and forwards them.
@@ -24,4 +26,6 @@ nonisolated final class CoreEvents: NodeListener {
     func finished(transferId: String, direction: Direction, outcome: TransferOutcome) {
         sink(.finished(transferID: transferId, direction: direction, outcome: outcome))
     }
+    func pairRequested(request: PairRequest) { sink(.pairRequested(request)) }
+    func paired(peer: Peer) { sink(.paired(peer)) }
 }

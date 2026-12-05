@@ -105,6 +105,10 @@ struct MainView: View {
         .onChange(of: LookKey(target), initial: true) { DockIcon.update(for: target) }
         .onChange(of: LookKey(target)) { old, _ in showWipe(from: old, to: target) }
         .onChange(of: model.revision, initial: true) { if !store.demo { store.sync() } }
+        .onChange(of: store.settings.coreSettings) { _, new in
+            guard !store.demo else { return }
+            Task { await model.update(new) }
+        }
         .background(WindowReader { wipe.window = $0 })
         .onAppear { keys.install(store) }
         .onDisappear { keys.remove() }
@@ -115,11 +119,11 @@ struct MainView: View {
             StyleStrip()
             ZStack(alignment: .topTrailing) {
                 StageBackground()
+                    .background(ViewReader { wipe.stage = $0 })
                 StageView(reservedRight: 362)
                 LaneView()
                     .padding(.top, 12)
                     .padding(.trailing, 14)
-                    .background(ViewReader { wipe.stage = $0 })
             }
             .clipped()
         }
@@ -216,13 +220,9 @@ private struct FlipFace: ViewModifier, Animatable {
 @MainActor
 final class WipeOverlay {
     weak var window: NSWindow?
-    private var panel: NSPanel?
-    private var host: NSHostingView<AnyView>?
-
-    func show(_ content: some View) {
     /// The stage, so the wipe can draw its pattern exactly where the stage's is.
     weak var stage: NSView?
-        guard let window else { return }
+    private var panel: NSPanel?
 
     /// The stage's frame from the window's top leading corner.
     var stageRect: CGRect? {
@@ -230,6 +230,10 @@ final class WipeOverlay {
         let r = stage.convert(stage.bounds, to: nil)
         return CGRect(x: r.minX, y: window.frame.height - r.maxY, width: r.width, height: r.height)
     }
+    private var host: NSHostingView<AnyView>?
+
+    func show(_ content: some View) {
+        guard let window else { return }
         let panel = panel ?? make()
         // A new view each time, so a wipe started during another grows afresh.
         host?.rootView = AnyView(content.id(UUID()))
@@ -283,10 +287,6 @@ private struct WindowReader: NSViewRepresentable {
     }
 }
 
-/// Window-wide keys that no control owns: ⌘V outside a text field puts the
-/// clipboard in the pocket, and Escape closes the topmost thing. It also
-/// opens the ⌘K list when a click puts the cursor in the search field: focus
-/// inside a toolbar item doesn't reach the field's own `@FocusState`.
 /// Hands over the AppKit view behind a SwiftUI view, once it is in a window.
 private struct ViewReader: NSViewRepresentable {
     var found: (NSView) -> Void
@@ -308,6 +308,10 @@ private struct ViewReader: NSViewRepresentable {
     }
 }
 
+/// Window-wide keys that no control owns: ⌘V outside a text field puts the
+/// clipboard in the pocket, and Escape closes the topmost thing. It also
+/// opens the ⌘K list when a click puts the cursor in the search field: focus
+/// inside a toolbar item doesn't reach the field's own `@FocusState`.
 @MainActor
 final class KeyMonitor {
     private var token: Any?

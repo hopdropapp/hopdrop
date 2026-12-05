@@ -631,6 +631,9 @@ final class Store {
     func togglePause() {
         guard let i = flights.firstIndex(where: { $0.id == detailID }) else { return }
         flights[i].paused.toggle()
+        if !demo {
+            if flights[i].paused { model.pause(id: flights[i].id) } else { model.resume(id: flights[i].id) }
+        }
     }
 
     func cancelShown() {

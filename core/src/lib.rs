@@ -6,12 +6,19 @@
 
 uniffi::setup_scaffolding!();
 
+mod codes;
+mod dht;
 mod error;
 mod files;
+mod localsend;
 mod logging;
 mod model;
+mod net;
 mod node;
+mod pairing;
 mod protocol;
+mod transfer;
+mod trust;
 
 pub use error::CoreError;
 pub use model::*;

@@ -52,17 +52,85 @@ pub struct NodeConfig {
     pub device_kind: DeviceKind,
     /// A private folder the core may write to. The device identity lives here.
     pub data_dir: String,
-    /// Fall back to n0's free public relays when a direct path can't be made.
-    pub relay_fallback: bool,
+    pub settings: NetworkSettings,
 }
 
-/// Another Hopdrop device.
+/// Who can see this device.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, uniffi::Enum)]
+pub enum Visibility {
+    /// Anyone on the local network sees it and can offer files.
+    #[default]
+    Everyone,
+    /// Only paired devices see it; offers from anyone else are refused.
+    MyDevices,
+    /// It doesn't announce itself; only paired devices can still send.
+    Hidden,
+}
+
+/// How a sender paces its packets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, uniffi::Enum)]
+pub enum Congestion {
+    /// BBRv3: fast and fair to other traffic.
+    #[default]
+    Bbr,
+    /// Cubic: gentle, for old routers.
+    Cubic,
+    /// A fixed rate that ignores loss. Takes the upload limit, or measures
+    /// the line for a few seconds when there is none.
+    Brutal,
+}
+
+/// Network and transfer settings. Visibility, the upload limit, the circuit
+/// breaker and LocalSend apply at once; the rest take a restart of the node.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct NetworkSettings {
+    pub visibility: Visibility,
+    /// Only reach devices on the local network: no relays, no DHT, no codes.
+    pub local_only: bool,
+    /// Fall back to n0's free public relays when a direct path can't be made.
+    pub relay_fallback: bool,
+    /// Bind to the physical network interface so traffic skips a VPN.
+    pub bypass_vpn: bool,
+    /// Ask the router for a port mapping (UPnP, PCP, NAT-PMP).
+    pub port_mapping: bool,
+    /// Find and talk to LocalSend apps on the local network.
+    pub local_send: bool,
+    pub congestion: Congestion,
+    /// With Brutal: fall back to backing off while more than a fifth of the
+    /// packets get lost.
+    pub circuit_breaker: bool,
+    /// Upload limit in bytes per second; 0 is no limit.
+    pub upload_limit: u64,
+}
+
+impl Default for NetworkSettings {
+    fn default() -> Self {
+        NetworkSettings {
+            visibility: Visibility::Everyone,
+            local_only: false,
+            relay_fallback: true,
+            bypass_vpn: false,
+            port_mapping: true,
+            local_send: true,
+            congestion: Congestion::Bbr,
+            circuit_breaker: true,
+            upload_limit: 0,
+        }
+    }
+}
+
+/// Another device: a Hopdrop device, or a LocalSend app.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Peer {
-    /// Stable id of the device: its public key.
+    /// Stable id of the device: its public key, or "ls:" and a LocalSend
+    /// fingerprint.
     pub id: String,
     pub name: String,
     pub kind: DeviceKind,
+    /// Paired with this device, so it is one of "my devices".
+    pub paired: bool,
+    /// A LocalSend app rather than Hopdrop.
+    pub local_send: bool,
 }
 
 /// Something to send.
@@ -90,6 +158,9 @@ pub struct IncomingOffer {
     pub files: Vec<OfferFile>,
     pub texts: Vec<String>,
     pub total_bytes: u64,
+    /// Digits both screens show for this pair of devices, to check that no
+    /// one sits in between. None for LocalSend.
+    pub safety_number: Option<String>,
 }
 
 /// Which way a transfer goes.
@@ -102,7 +173,9 @@ pub enum Direction {
 /// The path the bytes take right now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum Route {
-    /// Straight between the two devices.
+    /// Straight between the two devices, inside the local network.
+    Lan,
+    /// Straight between the two devices, across the internet.
     Direct,
     /// Through a public relay, because a direct path isn't there (yet).
     Relay,
@@ -137,6 +210,39 @@ pub enum TransferOutcome {
     },
 }
 
+/// A way for someone far away to reach this device once.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct Invite {
+    /// Three words to read out; found through the DHT.
+    pub words: String,
+    /// A link that opens Hopdrop and connects straight here.
+    pub link: String,
+    /// An "hd1:" code with this device's addresses, for when there is no
+    /// DHT and no relay. The other side answers with a reply code.
+    pub manual_code: String,
+    /// Milliseconds since 1970 when the invite stops working.
+    pub expires_at_ms: u64,
+}
+
+/// How someone reached us.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum InviteKind {
+    Words,
+    Link,
+    Manual,
+}
+
+/// Someone used one of our invites and wants to pair. Answer with
+/// `Node::answer_pairing`.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PairRequest {
+    pub request_id: String,
+    pub peer: Peer,
+    pub via: InviteKind,
+    /// The same digits show on their screen.
+    pub safety_number: String,
+}
+
 /// Events from a running node. Called from background threads.
 #[uniffi::export(with_foreign)]
 pub trait NodeListener: Send + Sync {
@@ -145,4 +251,7 @@ pub trait NodeListener: Send + Sync {
     fn offer_received(&self, offer: IncomingOffer);
     fn progress(&self, progress: Progress);
     fn finished(&self, transfer_id: String, direction: Direction, outcome: TransferOutcome);
+    fn pair_requested(&self, request: PairRequest);
+    /// A device was paired, from either side.
+    fn paired(&self, peer: Peer);
 }

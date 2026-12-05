@@ -46,8 +46,15 @@ final class AppModel {
     private(set) var offers: [IncomingOffer] = []
     private(set) var transfers: [Transfer] = []
     private(set) var receivedTexts: [ReceivedText] = []
+    /// Someone used one of our codes and waits for a yes or no.
+    private(set) var pairRequests: [PairRequest] = []
+    private(set) var pairedDevices: [Peer] = []
     var receiveFolder: URL = URL.downloadsDirectory.resolvingSymlinksInPath()
-    var relayFallback = true
+    /// What the node runs with. Change it through `update(_:)`.
+    private(set) var settings = NetworkSettings(
+        visibility: .everyone, localOnly: false, relayFallback: true, bypassVpn: false, portMapping: true,
+        localSend: true, congestion: .bbr, circuitBreaker: true, uploadLimit: 0
+    )
 
     let deviceName: String
     private let profile: String?
@@ -69,7 +76,7 @@ final class AppModel {
             deviceName: deviceName,
             deviceKind: .mac,
             dataDir: dataDir.path(percentEncoded: false),
-            relayFallback: relayFallback
+            settings: settings
         )
         let events = CoreEvents { [weak self] event in
             Task { @MainActor in self?.handle(event) }
@@ -79,6 +86,7 @@ final class AppModel {
             self.node = node
             status = .running(id: node.id())
             peers = node.peers()
+            pairedDevices = node.pairedDevices()
         } catch {
             status = .failed(error.localizedDescription)
         }
@@ -128,16 +136,82 @@ final class AppModel {
         try? node?.cancel(transferId: id)
     }
 
-    /// Restarts the node, for settings that only apply at start.
-    func restart(relayFallback: Bool) async {
+    func pause(id: String) {
+        try? node?.pause(transferId: id)
+    }
+
+    func resume(id: String) {
+        try? node?.resume(transferId: id)
+    }
+
+    /// Sets the start-up settings before the node runs.
+    func prepare(_ settings: NetworkSettings) {
+        guard node == nil else { return }
+        self.settings = settings
+    }
+
+    /// Applies new settings: at once where the core can, else by restarting
+    /// the node.
+    func update(_ new: NetworkSettings) async {
+        let old = settings
+        settings = new
         guard let node else { return }
-        self.node = nil
-        await node.shutdown()
-        peers = []
-        self.relayFallback = relayFallback
-        status = .starting
+        let needsRestart = old.localOnly != new.localOnly || old.relayFallback != new.relayFallback
+            || old.bypassVpn != new.bypassVpn || old.portMapping != new.portMapping
+            || old.congestion != new.congestion || old.circuitBreaker != new.circuitBreaker
+            || (new.congestion == .brutal && old.uploadLimit != new.uploadLimit)
+        if needsRestart {
+            self.node = nil
+            await node.shutdown()
+            peers = []
+            status = .starting
+            revision += 1
+            await start()
+        } else {
+            await node.applySettings(settings: new)
+        }
+    }
+
+    // MARK: Pairing
+
+    func createInvite() async throws -> Invite {
+        guard let node else { throw CoreError.Unavailable(message: "Hopdrop isn’t running") }
+        return try await node.createInvite()
+    }
+
+    func cancelInvites() {
+        node?.cancelInvites()
+    }
+
+    /// Uses someone's words, link or hd1 code; returns once they answer.
+    func redeem(_ code: String) async throws -> Peer {
+        guard let node else { throw CoreError.Unavailable(message: "Hopdrop isn’t running") }
+        return try await node.redeemCode(code: code)
+    }
+
+    func replyCode(for code: String) throws -> String {
+        guard let node else { throw CoreError.Unavailable(message: "Hopdrop isn’t running") }
+        return try node.replyCode(code: code)
+    }
+
+    func acceptReply(_ reply: String) throws {
+        try node?.acceptReplyCode(reply: reply)
+    }
+
+    func answer(_ request: PairRequest, accept: Bool) {
+        pairRequests.removeAll { $0.requestId == request.requestId }
         revision += 1
-        await start()
+        try? node?.answerPairing(requestId: request.requestId, accept: accept)
+    }
+
+    func forget(_ peerID: String) {
+        _ = node?.forgetDevice(peerId: peerID)
+        pairedDevices.removeAll { $0.id == peerID }
+        revision += 1
+    }
+
+    func safetyNumber(for peerID: String) -> String? {
+        try? node?.safetyNumber(peerId: peerID)
     }
 
     // MARK: Receiving
@@ -200,6 +274,12 @@ final class AppModel {
                 if case .completed = outcome { transfers[i].done = transfers[i].total }
             }
             scopedURLs.removeValue(forKey: id)?.forEach { $0.stopAccessingSecurityScopedResource() }
+        case .pairRequested(let request):
+            pairRequests.append(request)
+        case .paired(let peer):
+            pairedDevices.removeAll { $0.id == peer.id }
+            pairedDevices.append(peer)
+            if let i = peers.firstIndex(where: { $0.id == peer.id }) { peers[i].paired = true }
         }
     }
 }

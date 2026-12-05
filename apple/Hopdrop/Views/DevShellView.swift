@@ -184,6 +184,7 @@ extension DeviceKind {
 extension Route {
     var label: String {
         switch self {
+        case .lan: "Local network"
         case .direct: "Direct"
         case .relay: "Relay"
         case .unknown: "Connecting"

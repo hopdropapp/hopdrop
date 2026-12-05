@@ -39,7 +39,11 @@ extension Store {
             )
             f.progress = t.fraction * 100
             f.rate = t.rate
-            f.reach = t.route == .relay ? .relay : .lan
+            switch t.route {
+            case .relay: f.reach = .relay
+            case .direct: f.reach = .direct
+            case .lan, .unknown: f.reach = .lan
+            }
             f.asking = (t.direction == .outgoing && !t.started && t.outcome == nil) ? 1 : 0
             if t.total > 0 { f.meta = (f.batch?.meta ?? Format.bytes(Int64(t.total))) }
             if let outcome = t.outcome, !f.done {

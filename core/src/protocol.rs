@@ -16,6 +16,10 @@ use crate::model::DeviceKind;
 
 /// ALPN of version 1 of the protocol.
 pub const ALPN: &[u8] = b"hopdrop/1";
+/// ALPN of the introduction: someone with one of our codes asks to pair.
+/// One stream: [`Hello`] from them, [`Welcome`] back once the person here
+/// has answered.
+pub const HELLO_ALPN: &[u8] = b"hopdrop/hello/1";
 
 /// Largest frame we accept, to bound memory use.
 pub const MAX_FRAME: usize = 8 * 1024 * 1024;
@@ -58,6 +62,32 @@ pub enum Answer {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Received;
+
+/// How the person who connects got our code.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Via {
+    Words,
+    Link,
+    Manual,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Hello {
+    /// From the code; proves they got it from us.
+    pub token: [u8; 16],
+    pub via: Via,
+    pub sender: Sender,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Welcome {
+    Accepted {
+        sender: Sender,
+    },
+    Declined,
+    /// No such code, or it expired or was used.
+    Unknown,
+}
 
 #[derive(Debug, thiserror::Error)]
 pub enum FrameError {

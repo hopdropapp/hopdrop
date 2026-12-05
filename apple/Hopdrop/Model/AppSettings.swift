@@ -1,4 +1,5 @@
 import Foundation
+import HopdropCore
 import Observation
 import ServiceManagement
 
@@ -187,6 +188,45 @@ final class AppSettings {
             if !openAtLogin, service.status == .enabled { try service.unregister() }
         } catch {
             // Registration can fail outside /Applications; the switch shows the real state next launch.
+        }
+    }
+}
+
+// MARK: - Core settings
+
+extension AppSettings {
+    /// The settings the core runs with.
+    var coreSettings: NetworkSettings {
+        NetworkSettings(
+            visibility: visibility.core,
+            localOnly: reach == .localOnly,
+            relayFallback: relayFallback,
+            bypassVpn: bypassVPN,
+            portMapping: portMapping,
+            localSend: localSend,
+            congestion: congestion.core,
+            circuitBreaker: circuitBreaker,
+            uploadLimit: uploadLimit >= 100 ? 0 : UInt64(uploadLimit * 1_000_000)
+        )
+    }
+}
+
+extension Visibility {
+    var core: HopdropCore.Visibility {
+        switch self {
+        case .everyone: .everyone
+        case .myDevices: .myDevices
+        case .hidden: .hidden
+        }
+    }
+}
+
+extension CongestionControl {
+    var core: Congestion {
+        switch self {
+        case .bbr: .bbr
+        case .cubic: .cubic
+        case .brutal: .brutal
         }
     }
 }

@@ -330,10 +330,7 @@ private struct NetworkSettings: View {
         Small("No servers to run, ours or yours. Discovery uses mDNS and the public Mainline DHT, NAT checks use public STUN, and the only relays are n0’s free public ones.")
             .padding(.horizontal, 2)
             .padding(.top, 4)
-        .onChange(of: s.relayFallback) { _, on in
-            guard !store.demo else { return }
-            Task { await store.model.restart(relayFallback: on) }
-        }
+
     }
 }
 

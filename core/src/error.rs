@@ -11,6 +11,12 @@ pub enum CoreError {
     UnknownTransfer { transfer_id: String },
     #[error("invalid input: {message}")]
     InvalidInput { message: String },
+    /// The other side said no, or the code is used up or expired.
+    #[error("refused: {message}")]
+    Refused { message: String },
+    /// Turned off in the settings, for example codes while local only.
+    #[error("not available: {message}")]
+    Unavailable { message: String },
 }
 
 impl CoreError {
