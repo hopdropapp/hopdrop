@@ -4,36 +4,64 @@ import SwiftUI
 struct LaneView: View {
     @Environment(Store.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The lane on screen. It follows `store.shownLane` with its own
-    /// animation: a change made from the toolbar (History) reaches this view
-    /// without the toolbar's animation, so the card sometimes slid in and
-    /// sometimes just appeared.
+    /// The lane on screen, and the one fading out under it.
     @State private var shown: Lane?
+    @State private var leaving: Lane?
+    /// 0 while the new card waits off to the right, 1 once it is in place.
+    @State private var entered: CGFloat = 1
+    @State private var run = 0
 
     var body: some View {
         let lane = shown ?? store.shownLane
-        Group {
-            switch lane {
-            case .log: FlightLogCard()
-            case .history: HistoryCard()
-            case .crowd: CrowdCard()
-            case .me: ReceiveCard()
-            case .invite: InviteCard()
-            case .incoming: IncomingCard()
-            case .detail: TransferCard()
+        ZStack(alignment: .topTrailing) {
+            if let leaving {
+                card(leaving)
+                    .opacity(1 - entered)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
+            card(lane)
+                .offset(x: reduceMotion ? 0 : (1 - entered) * 380)
+                .opacity(entered)
         }
-        .id(lane)
-        .transition(reduceMotion
-            ? .opacity
-            : .asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+        // Driven by hand rather than by view transitions: those were skipped
+        // when the lane changed again before the last change had finished,
+        // and a change from the toolbar arrived without its animation.
         .onChange(of: store.shownLane, initial: true) { _, new in
             guard new != shown else { return }
-            if shown == nil {
+            guard let current = shown else {
                 shown = new
-            } else {
-                withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.32, bounce: 0.25)) { shown = new }
+                return
             }
+            run += 1
+            let mine = run
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) {
+                leaving = current
+                shown = new
+                entered = 0
+            }
+            Task { @MainActor in
+                withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.32, bounce: 0.25)) {
+                    entered = 1
+                } completion: {
+                    if run == mine { leaving = nil }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func card(_ lane: Lane) -> some View {
+        switch lane {
+        case .log: FlightLogCard()
+        case .history: HistoryCard()
+        case .crowd: CrowdCard()
+        case .me: ReceiveCard()
+        case .invite: InviteCard()
+        case .incoming: IncomingCard()
+        case .detail: TransferCard()
         }
     }
 }
