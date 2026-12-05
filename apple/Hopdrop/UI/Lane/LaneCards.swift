@@ -120,6 +120,9 @@ struct FlightLogCard: View {
 struct HistoryCard: View {
     @Environment(\.theme) private var theme
     @Environment(Store.self) private var store
+    /// The rows' own height, so the card hugs a short list and only a long
+    /// one fills the lane and scrolls.
+    @State private var listHeight: CGFloat = 80
 
     var body: some View {
         @Bindable var store = store
@@ -142,7 +145,9 @@ struct HistoryCard: View {
                         Small("Nothing here yet.").frame(maxWidth: .infinity).padding(.vertical, 24)
                     }
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
             }
+            .frame(maxHeight: listHeight)
             .scrollIndicators(.automatic)
             .rowHighlightRoom()
             HStack {
@@ -153,7 +158,6 @@ struct HistoryCard: View {
                     .disabled(store.history.isEmpty)
             }
         }
-        .frame(maxHeight: .infinity, alignment: .top)
         .laneCard()
     }
 }

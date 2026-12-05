@@ -124,6 +124,9 @@ struct MainView: View {
                 LaneView()
                     .padding(.top, 12)
                     .padding(.trailing, 14)
+                    // Room under a full-height card for its shadow; the
+                    // stage clips everything past its edges.
+                    .padding(.bottom, 20)
             }
             .clipped()
         }
