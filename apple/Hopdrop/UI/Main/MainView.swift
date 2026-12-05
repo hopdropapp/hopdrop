@@ -13,24 +13,34 @@ struct MainView: View {
     @State private var wipe: Theme?
     @State private var wipeTask: Task<Void, Never>?
     @State private var keys = KeyMonitor()
+    /// The window's turn, 0 for the stage and 180 for settings. It follows
+    /// `store.flipped` with its own animation, so a flip asked for from the
+    /// toolbar turns the same way as one from the menu or the keyboard.
+    @State private var angle: Double = 0
 
     var body: some View {
         let theme = look.theme(systemDark: colorScheme == .dark, reduceTransparency: reduceTransparency)
         VStack(spacing: 0) {
             ZStack {
-                // Settings fade in over the stage, which steps back a little.
                 front
-                    .scaleEffect(store.flipped && !reduceMotion ? 0.97 : 1)
-                    .opacity(store.flipped ? 0 : 1)
+                    .modifier(FlipFace(angle: angle, back: false, flat: reduceMotion))
                     .allowsHitTesting(!store.flipped)
                     .accessibilityHidden(store.flipped)
                 back(theme)
-                    .scaleEffect(!store.flipped && !reduceMotion ? 1.03 : 1)
-                    .opacity(store.flipped ? 1 : 0)
+                    .modifier(FlipFace(angle: angle, back: true, flat: reduceMotion))
                     .allowsHitTesting(store.flipped)
                     .accessibilityHidden(!store.flipped)
             }
-            .animation(.easeInOut(duration: 0.28), value: store.flipped)
+            .onChange(of: store.flipped, initial: true) { old, new in
+                let target: Double = new ? 180 : 0
+                guard target != angle else { return }
+                if old == new {
+                    angle = target
+                } else {
+                    // No bounce: a spring overshot past the far side and turned back.
+                    withAnimation(.easeInOut(duration: reduceMotion ? 0.2 : 0.55)) { angle = target }
+                }
+            }
             DockBar()
         }
         .overlay { dim }
@@ -157,14 +167,56 @@ struct MainView: View {
     }
 }
 
+/// One face of the window as it turns about its vertical axis. Each face
+/// shows only while it is the nearer one, and the window steps back a little
+/// at the half-way point. Reduce Motion: the faces cross-fade.
+private struct FlipFace: ViewModifier, Animatable {
+    var angle: Double
+    var back: Bool
+    var flat: Bool
+
+    var animatableData: Double {
+        get { angle }
+        set { angle = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let shown = back ? angle >= 90 : angle < 90
+        let depth = 1 - 0.06 * sin(angle * .pi / 180)
+        content
+            .rotation3DEffect(.degrees(flat ? 0 : (back ? angle - 180 : angle)), axis: (x: 0, y: 1, z: 0), perspective: 0.3)
+            .scaleEffect(flat ? 1 : depth)
+            .opacity(flat ? (back ? angle / 180 : 1 - angle / 180) : (shown ? 1 : 0))
+    }
+}
+
 /// Window-wide keys that no control owns: ⌘V outside a text field puts the
-/// clipboard in the pocket, and Escape closes the topmost thing.
+/// clipboard in the pocket, and Escape closes the topmost thing. It also
+/// opens the ⌘K list when a click puts the cursor in the search field: focus
+/// inside a toolbar item doesn't reach the field's own `@FocusState`.
 @MainActor
 final class KeyMonitor {
     private var token: Any?
+    private var clickToken: Any?
 
     func install(_ store: Store) {
         guard token == nil else { return }
+        clickToken = NSEvent.addLocalMonitorForEvents(matching: .leftMouseUp) { [weak store] event in
+            // Look once the click has been handled and focus has moved.
+            Task { @MainActor [weak store] in
+                guard let store, let window = event.window, !store.flipped else { return }
+                let inSearch = Self.searchHasFocus(in: window)
+                if inSearch && !store.cmdOpen {
+                    withAnimation(.spring(duration: 0.2)) {
+                        store.cmdIndex = 0
+                        store.cmdOpen = true
+                    }
+                } else if !inSearch && store.cmdOpen {
+                    withAnimation(.easeOut(duration: 0.15)) { store.cmdOpen = false }
+                }
+            }
+            return event
+        }
         token = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak store] event in
             guard let store else { return event }
             let editing = NSApp.keyWindow?.firstResponder is NSText
@@ -188,6 +240,16 @@ final class KeyMonitor {
 
     func remove() {
         if let token { NSEvent.removeMonitor(token) }
+        if let clickToken { NSEvent.removeMonitor(clickToken) }
         token = nil
+        clickToken = nil
+    }
+
+    /// The search field is the only text field in the toolbar, which sits
+    /// outside the window's content view.
+    private static func searchHasFocus(in window: NSWindow) -> Bool {
+        guard let editor = window.firstResponder as? NSTextView, editor.isFieldEditor,
+              let field = editor.delegate as? NSView, let content = window.contentView else { return false }
+        return !field.isDescendant(of: content)
     }
 }
