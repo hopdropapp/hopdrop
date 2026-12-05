@@ -75,14 +75,18 @@ struct QuickDrop: View {
                     .help("\(store.verb) your pocket to \(d.name)")
                 }
             }
-            HStack(spacing: 8) {
-                Button("Receive with code…") {
-                    store.flipped = false
-                    store.open(.me)
-                    store.meTab = 0
-                    showMain()
+            // Side by side, the first at its own width and the second taking
+            // the rest, so both outer edges line up with the panel. Where the
+            // words are too long for one row, each gets a row of its own.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    receiveButton(fill: false)
+                    openButton
                 }
-                Button("Open hopdrop") { showMain() }
+                VStack(spacing: 8) {
+                    receiveButton(fill: true)
+                    openButton
+                }
             }
             .buttonStyle(.secondary)
         }
@@ -115,6 +119,25 @@ struct QuickDrop: View {
             ? (["lan": "112 MB/s", "direct": "38 MB/s", "relay": "3.1 MB/s"][f.reach.rawValue] ?? "")
             : (f.rate.map { $0 > 0 ? Format.rate($0) : starting } ?? starting)
         return speed + " · " + f.reach.route
+    }
+
+    private func receiveButton(fill: Bool) -> some View {
+        Button {
+            store.flipped = false
+            store.open(.me)
+            store.meTab = 0
+            showMain()
+        } label: {
+            Text("Receive with code…")
+                .fixedSize()
+                .frame(maxWidth: fill ? .infinity : nil)
+        }
+    }
+
+    private var openButton: some View {
+        Button { showMain() } label: {
+            Text("Open hopdrop").fixedSize().frame(maxWidth: .infinity)
+        }
     }
 
     private func showMain() {
