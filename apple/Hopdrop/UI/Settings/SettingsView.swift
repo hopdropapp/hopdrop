@@ -136,17 +136,7 @@ private struct GeneralSettings: View {
                         Toggle(lang.name, isOn: Binding(get: { s.language == lang.code }, set: { if $0 { pickLanguage(lang.code) } }))
                     }
                 } label: {
-                    HStack(spacing: 6) {
-                        Text(s.languageName).lineLimit(1)
-                        Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).opacity(0.6)
-                    }
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(p.text)
-                    .padding(.horizontal, 12)
-                    .frame(height: 30)
-                    .frame(minWidth: 150, alignment: .leading)
-                    .surface(RoundedRectangle(cornerRadius: theme.controlRadius(30), style: .continuous),
-                             fill: p.card, border: p.softBtnBorder, shadows: p.btnShadow)
+                    DropdownLabel(text: s.languageName)
                 }
                 .menuStyle(.button)
                 .buttonStyle(.plain)

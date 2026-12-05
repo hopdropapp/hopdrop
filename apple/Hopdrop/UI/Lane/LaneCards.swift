@@ -561,24 +561,40 @@ struct FolderMenu: View {
                 }
             }
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "folder.fill").foregroundStyle(p.c2)
-                Text(label ?? current.label).lineLimit(1).truncationMode(.middle)
-                Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).opacity(0.6)
-            }
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(p.text)
-            .padding(.horizontal, 12)
-            .frame(height: 30)
-            .frame(maxWidth: 200)
-            .surface(RoundedRectangle(cornerRadius: theme.controlRadius(30), style: .continuous),
-                     fill: p.card, border: p.softBtnBorder, shadows: p.btnShadow)
+            DropdownLabel(text: label ?? current.label, icon: "folder.fill", iconColor: p.c2)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
         .help(current.url.path(percentEncoded: false))
+    }
+}
+
+/// The face of a dropdown: an optional icon, the choice, and the chevron
+/// pinned to the trailing edge, so dropdowns stacked in a column share
+/// their edges whatever their text.
+struct DropdownLabel: View {
+    @Environment(\.theme) private var theme
+    var text: String
+    var icon: String?
+    var iconColor: Color?
+
+    var body: some View {
+        let p = theme.palette
+        HStack(spacing: 6) {
+            if let icon { Image(systemName: icon).foregroundStyle(iconColor ?? p.muted) }
+            Text(text).lineLimit(1).truncationMode(.middle)
+            Spacer(minLength: 6)
+            Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).opacity(0.6)
+        }
+        .font(.system(size: 13, weight: .semibold))
+        .foregroundStyle(p.text)
+        .padding(.horizontal, 12)
+        .frame(height: 30)
+        .frame(minWidth: 150, maxWidth: 220)
+        .surface(RoundedRectangle(cornerRadius: theme.controlRadius(30), style: .continuous),
+                 fill: p.card, border: p.softBtnBorder, shadows: p.btnShadow)
     }
 }
 
