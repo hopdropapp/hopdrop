@@ -13547,6 +13547,46 @@
         }
       }
     },
+    "Pair a device…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerät koppeln …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emparejar dispositivo…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Associer un appareil…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイスをペアリング…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parear dispositivo…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对设备…"
+          }
+        }
+      }
+    },
     "Pair and %@": {
       "localizations": {
         "de": {
@@ -13664,6 +13704,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "已配对的设备"
+          }
+        }
+      }
+    },
+    "Paired devices can always send to you, even while you’re hidden.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gekoppelte Geräte können dir immer senden, auch wenn du verborgen bist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los dispositivos emparejados siempre pueden enviarte, incluso si estás oculto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les appareils associés peuvent toujours vous envoyer, même si vous êtes masqué."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリング済みのデバイスは、非表示中でもいつでも送信できます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dispositivos pareados sempre podem enviar para você, mesmo com você oculto."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已配对的设备始终可以给你发送，即使你处于隐藏状态。"
           }
         }
       }

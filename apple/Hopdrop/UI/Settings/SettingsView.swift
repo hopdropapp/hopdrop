@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The back of the window: settings in five tabs. Transfers keep going in
+/// The back of the window: settings in six tabs. Transfers keep going in
 /// the dock below.
 struct SettingsView: View {
     @Environment(\.theme) private var theme
@@ -8,6 +8,7 @@ struct SettingsView: View {
 
     private let tabs: [(String, String)] = [
         (String(localized: "General", comment: "Settings tab"), "slider.horizontal.3"),
+        (String(localized: "Devices", comment: "Settings tab: paired devices"), "laptopcomputer.and.iphone"),
         (String(localized: "Appearance", comment: "Settings tab"), "circle.lefthalf.filled"),
         (String(localized: "Network", comment: "Settings tab"), "globe"),
         (String(localized: "Transfer", comment: "Settings tab"), "arrow.up.arrow.down"),
@@ -44,9 +45,10 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     switch store.settingsTab {
                     case 0: GeneralSettings()
-                    case 1: AppearanceSettings()
-                    case 2: NetworkSettings()
-                    case 3: TransferSettings()
+                    case 1: DeviceSettings()
+                    case 2: AppearanceSettings()
+                    case 3: NetworkSettings()
+                    case 4: TransferSettings()
                     default: AboutSettings()
                     }
                 }
@@ -169,9 +171,6 @@ private struct GeneralSettings: View {
             }
             SettingsRow(label: "Hopdrop in the Share menu", detail: "Send from Finder and other apps") {
                 ThemedSwitch(label: "Hopdrop in the Share menu", isOn: $s.shareMenu)
-            }
-            SettingsRow(label: "Auto-accept paired devices", detail: "Others always ask first") {
-                ThemedSwitch(label: "Auto-accept paired devices", isOn: $s.autoAcceptPaired)
             }
         }
     }
@@ -354,18 +353,34 @@ private struct NetworkSettings: View {
         Small("No servers to run, ours or yours. Discovery uses mDNS and the public Mainline DHT, NAT checks use public STUN, and the only relays are n0’s free public ones.")
             .padding(.horizontal, 2)
             .padding(.top, 4)
-        PairedDevices()
     }
 }
 
-/// Everything this Mac is paired with, and a way to forget each one.
-private struct PairedDevices: View {
+// MARK: - Devices
+
+/// Everything this Mac is paired with: how much they're trusted, a way to
+/// forget each one, and a way to pair another.
+private struct DeviceSettings: View {
     @Environment(\.theme) private var theme
     @Environment(Store.self) private var store
 
     var body: some View {
+        @Bindable var s = store.settings
         let paired = store.pairedList
-        SettingsHeading(text: "Paired devices")
+        SettingsGroup {
+            SettingsRow(label: "Auto-accept paired devices", detail: "Others always ask first") {
+                ThemedSwitch(label: "Auto-accept paired devices", isOn: $s.autoAcceptPaired)
+            }
+        }
+        HStack(alignment: .lastTextBaseline) {
+            SettingsHeading(text: "Paired devices")
+            Spacer()
+            Button("Pair a device…") {
+                withAnimation { store.flipped = false }
+                store.open(.invite)
+            }
+            .buttonStyle(.small())
+        }
         if paired.isEmpty {
             Small("None yet. Pair with a code from Someone far away, or by accepting a device nearby.")
                 .padding(.horizontal, 2)
@@ -379,6 +394,9 @@ private struct PairedDevices: View {
                 }
             }
         }
+        Small("Paired devices can always send to you, even while you’re hidden.")
+            .padding(.horizontal, 2)
+            .padding(.top, 4)
     }
 }
 
