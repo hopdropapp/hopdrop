@@ -667,12 +667,24 @@ struct TransferCard: View {
                 .accessibilityElement()
                 .accessibilityLabel("Transfer progress")
                 .accessibilityValue("\(pct) percent")
+                if f.outgoing, f.asking > 0, !(store.devices[f.deviceID]?.paired ?? false),
+                   let n = store.safetyNumber(for: f.deviceID) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("They should see this number").font(.system(size: 12.5)).foregroundStyle(p.softText)
+                        Text(n).font(.system(size: 26, weight: .bold, design: .monospaced)).foregroundStyle(p.softText)
+                            .textSelection(.enabled)
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(p.soft, in: .rect(cornerRadius: min(theme.traits.radius, 12)))
+                }
                 Text(path(f, name))
                     .font(.system(size: 11.5, design: .monospaced))
                     .foregroundStyle(p.muted)
                 if !f.done {
                     HStack(spacing: 8) {
-                        if store.demo {
+                        // Nothing to hold yet while they haven't said yes.
+                        if f.asking == 0 {
                             Button(f.paused ? "Resume" : "Pause") { store.togglePause() }.buttonStyle(.secondary)
                         }
                         Button("Cancel") { store.cancelShown() }.buttonStyle(.danger)

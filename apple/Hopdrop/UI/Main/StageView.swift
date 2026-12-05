@@ -313,6 +313,11 @@ struct DeviceBubble: View {
                     .opacity(off ? 0.45 : 1)
             }
             .buttonStyle(.plain)
+            .contextMenu {
+                if d.paired {
+                    Button("Forget \(d.name)…") { store.confirm = .forgetDevice(id: d.id, name: d.name) }
+                }
+            }
             .onHover { hovering = $0 }
             .help(off ? "\(d.name) is unavailable" : got ? "\(d.name) already has this batch" : "\(store.verb) your pocket to \(d.name)")
             .accessibilityLabel(off ? "\(d.name), unavailable" : got ? "\(d.name), already has this batch" : "\(store.verb) your pocket to \(d.name)")

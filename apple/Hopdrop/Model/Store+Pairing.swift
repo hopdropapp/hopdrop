@@ -3,6 +3,30 @@ import HopdropCore
 
 /// Invites, codes and pairing with the real core.
 extension Store {
+    /// Devices this Mac is paired with, nearby or not, for Settings.
+    var pairedList: [Device] {
+        if demo { return ringIDs.compactMap { devices[$0] }.filter(\.paired) }
+        return model.pairedDevices.map { peer in
+            devices[peer.id] ?? Device(id: peer.id, name: peer.name, icon: peer.kind.icon, ring: .far, angle: 0,
+                                       kind: peer.kind.label, reach: .direct, paired: true)
+        }
+    }
+
+    /// The number both screens show while an unpaired device is asked.
+    func safetyNumber(for deviceID: String) -> String? {
+        if demo { return "482 913" }
+        return model.safetyNumber(for: deviceID)
+    }
+
+    /// Unpairs a device: it has to ask again, and a far one leaves the ring.
+    func forgetDevice(_ id: String) {
+        if demo {
+            devices[id]?.paired = false
+        } else {
+            model.forget(id)
+        }
+    }
+
     /// Makes an invite unless the open one still has a while to go.
     func refreshInvite() {
         guard !demo, !inviteBusy else { return }

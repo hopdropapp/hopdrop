@@ -94,7 +94,8 @@ extension Store {
                 let count = offer.files.count + offer.texts.count
                 knock = Knock(id: offer.transferId, deviceName: offer.from.name, owner: nil, icon: offer.from.kind.icon,
                               items: items, summary: "\(count) \(count == 1 ? "item" : "items") · \(Format.bytes(Int64(offer.totalBytes)))",
-                              safetyNumber: nil, texts: offer.texts)
+                              // Only worth checking with someone not paired yet.
+                              safetyNumber: offer.from.paired ? nil : offer.safetyNumber, texts: offer.texts)
                 keepVisitor = true
                 lane = .incoming
             }

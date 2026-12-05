@@ -330,7 +330,31 @@ private struct NetworkSettings: View {
         Small("No servers to run, ours or yours. Discovery uses mDNS and the public Mainline DHT, NAT checks use public STUN, and the only relays are n0’s free public ones.")
             .padding(.horizontal, 2)
             .padding(.top, 4)
+        PairedDevices()
+    }
+}
 
+/// Everything this Mac is paired with, and a way to forget each one.
+private struct PairedDevices: View {
+    @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let paired = store.pairedList
+        SettingsHeading(text: "Paired devices")
+        if paired.isEmpty {
+            Small("None yet. Pair with a code from Someone far away, or by accepting a device nearby.")
+                .padding(.horizontal, 2)
+        } else {
+            SettingsGroup {
+                ForEach(paired) { d in
+                    SettingsRow(label: d.name, detail: d.kind) {
+                        Button("Forget") { store.confirm = .forgetDevice(id: d.id, name: d.name) }
+                            .buttonStyle(.small())
+                    }
+                }
+            }
+        }
     }
 }
 

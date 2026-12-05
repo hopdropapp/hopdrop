@@ -162,6 +162,7 @@ enum Confirmation: Equatable {
     case shelfAll(count: Int)
     case historyItem(id: String, name: String, isText: Bool)
     case historyAll(count: Int)
+    case forgetDevice(id: String, name: String)
 
     var title: String {
         switch self {
@@ -169,6 +170,7 @@ enum Confirmation: Equatable {
         case .shelfAll: "Clear the shelf?"
         case .historyItem(_, let name, _): "Remove “\(name.trimmingCharacters(in: CharacterSet(charactersIn: "“”")))” from history?"
         case .historyAll: "Clear all history?"
+        case .forgetDevice(_, let name): "Forget \(name)?"
         }
     }
 
@@ -181,6 +183,8 @@ enum Confirmation: Equatable {
                 : "Only the record goes. The file stays where it was saved. This can’t be undone."
         case .historyAll(let n):
             "\(n == 1 ? "1 record" : "\(n) records") will be removed. Received files stay where they are. This can’t be undone."
+        case .forgetDevice:
+            "It will have to ask before sending, and you’ll need a new code to reach it from afar. Pair again any time."
         }
     }
 
@@ -189,6 +193,7 @@ enum Confirmation: Equatable {
         case .shelfItem, .historyItem: "Remove"
         case .shelfAll: "Clear shelf"
         case .historyAll: "Clear history"
+        case .forgetDevice: "Forget"
         }
     }
 }
@@ -910,6 +915,9 @@ final class Store {
         case .historyAll:
             history = []
             say("History cleared. Received files stay where they are.")
+        case .forgetDevice(let id, let name):
+            forgetDevice(id)
+            say("\(name) is no longer paired")
         }
     }
 
