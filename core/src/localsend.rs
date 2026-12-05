@@ -745,6 +745,11 @@ async fn listen(ls: Arc<LocalSend>, udp: Arc<UdpSocket>) {
             let (ls, udp) = (ls.clone(), udp.clone());
             RUNTIME.spawn(async move {
                 let Some(shared) = ls.shared.upgrade() else { return };
+                // Hidden and my-devices-only don't answer either: answering
+                // would show this device to every LocalSend app that looks.
+                if !shared.accepts_strangers() {
+                    return;
+                }
                 let remote = ls.devices.lock().unwrap().get(&info.fingerprint).cloned();
                 let Some(remote) = remote else { return };
                 let mine = ls.my_info(&shared, None);
