@@ -1,12 +1,14 @@
 import SwiftUI
 
 /// The Hopdrop mark: a lowercase "h" whose right leg drops into an arrow.
+///
+/// Drawn in the design's 100 × 100 icon space, where the tile spans 4…96,
+/// so the mark lines up with the tile when both fill the same frame.
 nonisolated struct LogoMark: Shape {
     func path(in rect: CGRect) -> Path {
-        // Drawn in the design's 62 × 72 box (origin 20, 14).
-        let sx = rect.width / 62, sy = rect.height / 72
+        let k = rect.width / 92
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-            CGPoint(x: rect.minX + (x - 20) * sx, y: rect.minY + (y - 14) * sy)
+            CGPoint(x: rect.minX + (x - 4) * k, y: rect.minY + (y - 4) * k)
         }
         var path = Path()
         path.move(to: p(33, 22))
@@ -22,18 +24,17 @@ nonisolated struct LogoMark: Shape {
     }
 }
 
-/// The app mark on its gradient squircle, in the style's logo colors.
+/// The app mark on its gradient tile, in the style's logo colors.
 struct LogoTile: View {
     @Environment(\.theme) private var theme
     var size: CGFloat
 
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
+        let k = size / 92
+        RoundedRectangle(cornerRadius: 24 * k, style: .continuous)
             .fill(LinearGradient(colors: [theme.traits.logoTop, theme.traits.logoBottom], startPoint: .top, endPoint: .bottom))
             .overlay {
-                LogoMark()
-                    .stroke(.white, style: StrokeStyle(lineWidth: size * 0.115, lineCap: .round, lineJoin: .round))
-                    .padding(size * 0.2)
+                LogoMark().stroke(.white, style: StrokeStyle(lineWidth: 11 * k, lineCap: .round, lineJoin: .round))
             }
             .frame(width: size, height: size)
     }
