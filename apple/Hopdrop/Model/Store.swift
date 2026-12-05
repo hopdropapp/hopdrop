@@ -283,6 +283,8 @@ final class Store {
     var settingsTab = 0
     var query = "" { didSet { if query != oldValue { cmdIndex = 0 } } }
     var cmdOpen = false
+    /// Where the ⌘K list is in the window, so a click outside it can close it.
+    @ObservationIgnored var cmdListFrame: CGRect = .zero
     var cmdIndex = 0
     /// Bumped to move keyboard focus into the search field.
     var focusSearch = 0

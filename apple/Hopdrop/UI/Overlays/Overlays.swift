@@ -81,6 +81,7 @@ struct CommandList: View {
         .padding(6)
         .frame(width: 460)
         .popoverSurface()
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { store.cmdListFrame = $0 }
         .transition(.scale(scale: 0.96, anchor: .top).combined(with: .opacity))
     }
 }
@@ -234,8 +235,13 @@ struct StyleWipe: View {
     var theme: Theme
     /// The light and dark button's centre, from the window's top trailing corner.
     static let origin = CGSize(width: 101, height: 25)
+    static let growMS = 560
+    static let fadeMS = 320
+    /// About the corners of a macOS 26 window with a toolbar.
+    static let windowRadius: CGFloat = 26
     @State private var grown = false
     @State private var named = false
+    @State private var faded = false
 
     var body: some View {
         GeometryReader { g in
@@ -258,11 +264,15 @@ struct StyleWipe: View {
                     .position(c)
             }
         }
+        .clipShape(RoundedRectangle(cornerRadius: Self.windowRadius, style: .continuous))
+        .opacity(faded ? 0 : 1)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .onAppear {
-            withAnimation(.timingCurve(0.6, 0, 0.35, 1, duration: 0.56)) { grown = true }
+            withAnimation(.timingCurve(0.6, 0, 0.35, 1, duration: Double(Self.growMS) / 1000)) { grown = true }
             withAnimation(.spring(duration: 0.35, bounce: 0.45).delay(0.12)) { named = true }
+            // Once it covers the window, which changes under it, it fades away.
+            withAnimation(.easeOut(duration: Double(Self.fadeMS) / 1000).delay(Double(Self.growMS) / 1000)) { faded = true }
         }
     }
 }

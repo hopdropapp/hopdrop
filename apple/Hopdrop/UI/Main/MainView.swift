@@ -12,10 +12,8 @@ struct MainView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The look growing over the window after a change of style or of light
     /// and dark, and the look still under it until it covers everything.
-    @State private var wipe: Theme?
     @State private var held: Theme?
-    @State private var wipeFading = false
-    @State private var wipeRun = 0
+    @State private var wipe = WipeOverlay()
     @State private var wipeTask: Task<Void, Never>?
     @State private var keys = KeyMonitor()
     /// The window's turn, 0 for the stage and 180 for settings. It follows
@@ -79,14 +77,6 @@ struct MainView: View {
         .overlay {
             if let c = store.confirm { ConfirmDialog(confirmation: c) }
         }
-        .overlay {
-            if let wipe {
-                StyleWipe(theme: wipe)
-                    .id(wipeRun)
-                    .opacity(wipeFading ? 0 : 1)
-                    .ignoresSafeArea()
-            }
-        }
         .animation(.spring(duration: 0.25, bounce: 0.2), value: store.cmdOpen)
         .animation(.spring(duration: 0.25, bounce: 0.2), value: store.shelfOpen)
         .animation(.spring(duration: 0.25, bounce: 0.2), value: store.textOpen)
@@ -115,6 +105,7 @@ struct MainView: View {
         .onChange(of: LookKey(target), initial: true) { DockIcon.update(for: target) }
         .onChange(of: LookKey(target)) { old, _ in showWipe(from: old, to: target) }
         .onChange(of: model.revision, initial: true) { if !store.demo { store.sync() } }
+        .background(WindowReader { wipe.window = $0 })
         .onAppear { keys.install(store) }
         .onDisappear { keys.remove() }
     }
@@ -173,18 +164,14 @@ struct MainView: View {
         guard !reduceMotion else { return }
         wipeTask?.cancel()
         if held == nil { held = Theme(style: old.style, dark: old.dark, material: target.material) }
-        wipe = target
-        wipeFading = false
-        wipeRun += 1
+        wipe.show(StyleWipe(theme: target))
         wipeTask = Task {
-            try? await Task.sleep(for: .milliseconds(560))
+            try? await Task.sleep(for: .milliseconds(StyleWipe.growMS))
             guard !Task.isCancelled else { return }
             held = nil
-            withAnimation(.easeOut(duration: 0.32)) { wipeFading = true }
-            try? await Task.sleep(for: .milliseconds(320))
+            try? await Task.sleep(for: .milliseconds(StyleWipe.fadeMS + 40))
             guard !Task.isCancelled else { return }
-            wipe = nil
-            wipeFading = false
+            wipe.hide()
         }
     }
 }
@@ -223,6 +210,69 @@ private struct FlipFace: ViewModifier, Animatable {
     }
 }
 
+/// The wipe draws in a clear window over the main one, so it covers the
+/// toolbar too: the toolbar sits above anything the window's own content draws.
+@MainActor
+final class WipeOverlay {
+    weak var window: NSWindow?
+    private var panel: NSPanel?
+    private var host: NSHostingView<AnyView>?
+
+    func show(_ content: some View) {
+        guard let window else { return }
+        let panel = panel ?? make()
+        // A new view each time, so a wipe started during another grows afresh.
+        host?.rootView = AnyView(content.id(UUID()))
+        if panel.parent == nil { window.addChildWindow(panel, ordered: .above) }
+        panel.setFrame(window.frame, display: true)
+        panel.orderFront(nil)
+    }
+
+    func hide() {
+        guard let panel else { return }
+        panel.parent?.removeChildWindow(panel)
+        panel.orderOut(nil)
+        host?.rootView = AnyView(EmptyView())
+    }
+
+    private func make() -> NSPanel {
+        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.ignoresMouseEvents = true
+        panel.isReleasedWhenClosed = false
+        let host = NSHostingView(rootView: AnyView(EmptyView()))
+        host.sizingOptions = []
+        host.autoresizingMask = [.width, .height]
+        panel.contentView = host
+        self.panel = panel
+        self.host = host
+        return panel
+    }
+}
+
+/// Hands over the window a view is in.
+private struct WindowReader: NSViewRepresentable {
+    var found: (NSWindow) -> Void
+
+    func makeNSView(context: Context) -> NSView { Probe(found: found) }
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    private final class Probe: NSView {
+        let found: (NSWindow) -> Void
+        init(found: @escaping (NSWindow) -> Void) {
+            self.found = found
+            super.init(frame: .zero)
+        }
+        required init?(coder: NSCoder) { nil }
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let window { found(window) }
+        }
+    }
+}
+
 /// Window-wide keys that no control owns: ⌘V outside a text field puts the
 /// clipboard in the pocket, and Escape closes the topmost thing. It also
 /// opens the ⌘K list when a click puts the cursor in the search field: focus
@@ -234,18 +284,24 @@ final class KeyMonitor {
 
     func install(_ store: Store) {
         guard token == nil else { return }
-        clickToken = NSEvent.addLocalMonitorForEvents(matching: .leftMouseUp) { [weak store] event in
+        clickToken = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { [weak store] event in
+            guard let store, let window = event.window else { return event }
+            if event.type == .leftMouseDown {
+                // A click anywhere but the field and its list closes the list.
+                // It doesn't take the cursor out of the field by itself, so
+                // that goes too.
+                if store.cmdOpen, !Self.hitsSearch(event, in: window, list: store.cmdListFrame) {
+                    withAnimation(.easeOut(duration: 0.15)) { store.cmdOpen = false }
+                    if Self.searchHasFocus(in: window) { window.makeFirstResponder(nil) }
+                }
+                return event
+            }
             // Look once the click has been handled and focus has moved.
             Task { @MainActor [weak store] in
-                guard let store, let window = event.window, !store.flipped else { return }
-                let inSearch = Self.searchHasFocus(in: window)
-                if inSearch && !store.cmdOpen {
-                    withAnimation(.spring(duration: 0.2)) {
-                        store.cmdIndex = 0
-                        store.cmdOpen = true
-                    }
-                } else if !inSearch && store.cmdOpen {
-                    withAnimation(.easeOut(duration: 0.15)) { store.cmdOpen = false }
+                guard let store, !store.flipped, !store.cmdOpen, Self.searchHasFocus(in: window) else { return }
+                withAnimation(.spring(duration: 0.2)) {
+                    store.cmdIndex = 0
+                    store.cmdOpen = true
                 }
             }
             return event
@@ -276,6 +332,22 @@ final class KeyMonitor {
         if let clickToken { NSEvent.removeMonitor(clickToken) }
         token = nil
         clickToken = nil
+    }
+
+    /// Whether a click lands on the search field or on the list under it.
+    private static func hitsSearch(_ event: NSEvent, in window: NSWindow, list: CGRect) -> Bool {
+        guard let content = window.contentView else { return false }
+        var p = content.convert(event.locationInWindow, from: nil)
+        if !content.isFlipped { p.y = content.bounds.height - p.y }
+        if list.contains(p) { return true }
+        // The field: the one whose editor has the cursor, or the toolbar's
+        // text field under the click.
+        if let editor = window.firstResponder as? NSTextView, editor.isFieldEditor,
+           let field = editor.delegate as? NSView, !field.isDescendant(of: content) {
+            return field.bounds.insetBy(dx: -48, dy: -8).contains(field.convert(event.locationInWindow, from: nil))
+        }
+        let hit = window.contentView?.superview?.hitTest(event.locationInWindow)
+        return hit is NSTextField || hit is NSTextView
     }
 
     /// The search field is the only text field in the toolbar, which sits
