@@ -1,0 +1,49 @@
+# Hopdrop for Windows
+
+WinUI 3 on .NET 10, following the Windows artboard of the design canvas
+(“Windows (WinUI 3) 可交互原型”).
+
+## Run
+
+```powershell
+scripts/build-core-windows.ps1 -Debug   # builds the Rust core into windows/Hopdrop/Native/x64
+dotnet run --project windows/Hopdrop -p:Platform=x64
+```
+
+The app starts in **Design demo** mode: the canvas scenario with made-up
+devices and transfers. Turn it off in Settings › About › Developer to run the
+real core. `HOPDROP_PROFILE=b` starts a second, separate device on the same PC
+for testing transfers between two instances.
+
+## Layout
+
+- `ffi/` — `hopdrop_ffi.dll`: a C ABI over `hopdrop-core`, JSON in and out.
+  UniFFI has no maintained C# generator for UniFFI 0.33, and the core uses async
+  calls and a foreign callback trait, so four plain C functions stand in.
+- `Hopdrop/Core` — P/Invoke and the typed wrapper (`CoreNode`).
+- `Hopdrop/Model` — `AppModel` (live core state) and `Store`, a port of the macOS
+  store: the same demo scenario, live mirroring, pairing and Ctrl+K commands.
+- `Hopdrop/Theming` — the six styles, copied as CSS strings from the design and
+  parsed, including the Glass material.
+- `Hopdrop/UI` — the orbit, lane cards, dock, settings, tray, Quick drop,
+  notifications and sounds. Views are built in code and redraw on `Store.Changed`;
+  a `Region` only rebuilds when what it shows changes.
+
+## Sounds
+
+Synthesized at run time (`UI/Sound.cs`), no audio files. Each style has its own
+voice; the motifs are shared:
+
+| Cue | When | Motif |
+| --- | --- | --- |
+| Send | the pocket goes to someone | root → fifth, a hop up |
+| Accept | you accept something incoming | fourth below → root |
+| Landed | a transfer you sent finished | rising arpeggio to the octave, rings out |
+| Received | a transfer to you finished | the same arpeggio coming down, with the octave |
+| Knock | someone wants to send to you | two-tone doorbell |
+| Paired | a device joined your orbit | root, fifth, octave, a high sparkle |
+| Declined | declined, failed, a bad code | low, soft falling third |
+| Click · Pocket · Flip · Copy · New look | key clicks, the pocket filling, settings, copying, a style change | tick, plop, swish, tiny tick, airy sweep |
+
+Settings › General › Sound: Off, Key moments (default: transfers, knocks,
+pairing, failures) or Everything; volume; a preview of each cue.

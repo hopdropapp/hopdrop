@@ -1,0 +1,186 @@
+using Hopdrop.Model;
+using Hopdrop.Theming;
+using Microsoft.UI;
+using Microsoft.UI.Text;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Windows.Graphics;
+using Windows.UI;
+
+namespace Hopdrop.UI;
+
+/// <summary>
+/// Quick drop: the tray icon's right-click pop-up. What's in flight, four
+/// devices to send the pocket to, receive with a code, and quit.
+/// </summary>
+public sealed class QuickDropWindow : Window
+{
+    private readonly MainWindow _main;
+    private readonly Store _s;
+    private readonly Region _content = new();
+    private bool _asking;
+    private const int W = 340;
+
+    public QuickDropWindow(MainWindow main)
+    {
+        _main = main;
+        _s = main.Store;
+        Title = "Hopdrop quick drop";
+        Content = new Grid { Children = { _content } };
+        ExtendsContentIntoTitleBar = true;
+        if (AppWindow.Presenter is OverlappedPresenter p)
+        {
+            p.IsAlwaysOnTop = true;
+            p.IsResizable = false;
+            p.IsMaximizable = false;
+            p.IsMinimizable = false;
+            p.SetBorderAndTitleBar(false, false);
+        }
+        AppWindow.IsShownInSwitchers = false;
+        Activated += (_, e) =>
+        {
+            if (e.WindowActivationState == WindowActivationState.Deactivated) Hide();
+        };
+        AppWindow.Closing += (_, e) =>
+        {
+            e.Cancel = true;
+            Hide();
+        };
+    }
+
+    public void ShowAt(int x, int y)
+    {
+        _asking = false;
+        _s.QuickOpen = true;
+        Render(force: true);
+        var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
+        _content.Measure(new Windows.Foundation.Size(W, 2000));
+        var h = (int)Math.Ceiling(_content.DesiredSize.Height * scale);
+        var w = (int)(W * scale);
+        var area = DisplayArea.GetFromPoint(new PointInt32(x, y), DisplayAreaFallback.Primary).WorkArea;
+        var left = Math.Clamp(x - w + (int)(24 * scale), area.X + 8, area.X + area.Width - w - 8);
+        var top = Math.Clamp(y - h - (int)(12 * scale), area.Y + 8, area.Y + area.Height - h - 8);
+        AppWindow.MoveAndResize(new RectInt32(left, top, w, h));
+        AppWindow.Show();
+        Activate();
+    }
+
+    public void Hide()
+    {
+        _s.QuickOpen = false;
+        AppWindow.Hide();
+    }
+
+    private string? _sig;
+
+    public void Render(bool force = false)
+    {
+        if (!AppWindow.IsVisible && !force) return;
+        var th = _s.Theme;
+        var sig = $"{th.GetHashCode()}|{_asking}|{_s.Pocket?.Id}|{_s.Pocket?.Meta}|{string.Join(",", _s.Flights.Select(f => f.Id + f.Done))}";
+        if (sig == _sig && !force) { _content.Render(sig, _ => null); return; }
+        _sig = sig;
+        _content.Reset();
+        _content.Render(sig, r => _asking ? Quit(th) : Body(r, th));
+        if (AppWindow.Presenter is OverlappedPresenter) { }
+        var tb = AppWindow.TitleBar;
+        tb.ButtonForegroundColor = th.Text;
+    }
+
+    private UIElement Body(Region r, Theme th)
+    {
+        var st = new StackPanel { Spacing = 12, Padding = new Thickness(14) };
+        st.Children.Add(Ui.Spread(Ui.Display(th, "Quick drop", 21, 17), Ui.Small(th, _s.Pocket is { } p ? $"{p.Name} · {p.Meta}" : "Pocket is empty")));
+        foreach (var f in _s.Flights.TakeLast(3))
+        {
+            var pct = Ui.Text("", 12.5, th.Ink, FontWeights.Bold);
+            var bar = new Border { Height = 5, HorizontalAlignment = HorizontalAlignment.Left, Background = Ui.Brush(th.Arc) };
+            var track = new Grid { Height = 5, CornerRadius = new CornerRadius(3), Background = Ui.Brush(th.Track), Children = { bar } };
+            var sub = Ui.Small(th, "");
+            var row = Ui.Stack(5, Ui.Spread(Ui.Text((f.Outgoing ? "→ " : "← ") + _s.NameOf(f.DeviceId), 13, th.Text, FontWeights.SemiBold), pct), track, sub);
+            row.Padding = new Thickness(10, 9, 10, 9);
+            var b = Ui.Row(row, () => { _main.ShowWindow(); _s.Do(() => _s.OpenDetail(f.Id)); Hide(); }, th.Soft, Math.Min(th.Radius, 10), f.Title, th.Field);
+            r.Live(() =>
+            {
+                if (_s.Flights.FirstOrDefault(x => x.Id == f.Id) is not { } t) return;
+                var p = (int)Math.Round(t.Progress);
+                pct.Text = t.Done ? "✓" : t.Asking > 0 ? "…" : $"{p}%";
+                pct.Foreground = Ui.Brush(t.Done ? th.OkFg : th.Ink);
+                bar.Width = 312 * (t.Asking > 0 ? 0 : p) / 100.0;
+                bar.Background = Ui.Brush(t.Done ? th.OkFg : th.Arc);
+                sub.Text = t.Done ? (t.Outgoing ? "Landed" : "Saved") : t.Asking > 0 ? "Waiting for them to accept" : t.Paused ? "Paused" : t.Title;
+            });
+            st.Children.Add(b);
+        }
+        // Four devices: yours first.
+        var ids = _s.RingIds.Where(id => _s.Device(id) is { Reach: not Reach.Offline }).OrderByDescending(id => _s.Device(id)!.Paired).Take(4).ToList();
+        if (ids.Count > 0)
+        {
+            var grid = new Grid { ColumnSpacing = 8 };
+            for (int i = 0; i < 4; i++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            for (int i = 0; i < ids.Count; i++)
+            {
+                var d = _s.Device(ids[i])!;
+                var bub = new Surface { Width = 44, Height = 44, Content = Ui.Center(Ui.Icon(Icons.Of(d.Icon), 20, th.BubIcon, 1.7)) };
+                bub.Look(th.BubbleCorner * 44 / 60, th.Bub, th.BubBorder, null, th.BubbleShape);
+                var name = Ui.Small(th, d.Name.Replace("Studio ", ""));
+                name.HorizontalAlignment = HorizontalAlignment.Center;
+                var col = Ui.Stack(4, Ui.Center(bub), name);
+                col.Padding = new Thickness(0, 6, 0, 6);
+                var id = d.Id;
+                var b = Ui.Row(col, () => { _s.Do(() => _s.Send(id)); }, th.Field.Opaque(), 8, $"{th.Verb} your pocket to {d.Name}");
+                Grid.SetColumn(b, i);
+                grid.Children.Add(b);
+            }
+            st.Children.Add(grid);
+        }
+        st.Children.Add(Ui.HStack(8,
+            Ui.Btn(th, "Receive with code…", () => { _main.ShowWindow(); _s.Do(() => { _s.Open(Lane.Me); _s.MeTab = 0; }); Hide(); }),
+            Ui.Btn(th, "Open Hopdrop", () => { _main.ShowWindow(); Hide(); })));
+        st.Children.Add(new Border { Height = 1, Background = Ui.Brush(th.Line), Margin = new Thickness(-8, 0, -8, 0) });
+        var live = _s.LiveFlights.Count;
+        var quit = Ui.Spread(Ui.HStack(12, Ui.Icon(Icons.Power, 16, th.Text, 1.8), Ui.Text("Quit Hopdrop", 13, th.Text)), Ui.Small(th, live > 0 ? $"{live} in flight" : ""));
+        quit.Padding = new Thickness(10, 0, 10, 0);
+        quit.Height = 34;
+        st.Children.Add(Ui.Row(quit, () =>
+        {
+            if (_s.LiveFlights.Count == 0 && _s.Demo is false) { _ = _main.QuitAsync(); return; }
+            _asking = true;
+            Render(force: true);
+        }, th.Track, 4, "Quit Hopdrop"));
+        return Frame(th, st);
+    }
+
+    private UIElement Quit(Theme th)
+    {
+        var live = _s.LiveFlights.Count;
+        var body = (live > 0 ? (live == 1 ? "A transfer is still in flight. It will stop, and " : $"{live} transfers are still in flight. They will stop, and ") : "")
+            + (live > 0 ? "nearby devices won’t find this PC until you open Hopdrop again." : "Nearby devices won’t find this PC until you open Hopdrop again.");
+        var buttons = new Grid { ColumnSpacing = 8 };
+        buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var cancel = Ui.Btn(th, "Cancel", () => { _asking = false; Render(force: true); }, Ui.Kind.Field);
+        cancel.HorizontalAlignment = HorizontalAlignment.Stretch;
+        var quit = Ui.Btn(th, "Quit", () => _ = _main.QuitAsync(), Ui.Kind.Primary);
+        quit.HorizontalAlignment = HorizontalAlignment.Stretch;
+        Grid.SetColumn(quit, 1);
+        buttons.Children.Add(cancel);
+        buttons.Children.Add(quit);
+        var st = Ui.Stack(8, Ui.HStack(8, Ui.Logo(th, 16), Ui.Text("Hopdrop", 12, th.Text)), Ui.Display(th, "Quit Hopdrop?", 19, 15),
+            Ui.Text(body, 13.5, th.Text, wrap: true), buttons);
+        st.Padding = new Thickness(20, 14, 20, 18);
+        return Frame(th, st);
+    }
+
+    private static UIElement Frame(Theme th, UIElement content)
+    {
+        var s = new Surface { Content = content };
+        s.Look(0, Ui.CardFill(th, popover: true), new Stroke(1, false, th.Line));
+        return s;
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(IntPtr hwnd);
+}

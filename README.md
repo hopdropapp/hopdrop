@@ -30,7 +30,7 @@ Hopdrop never depends on a server of its own.
 | macOS | Swift | In design |
 | iOS / iPadOS | Swift | Planned |
 | Android | Kotlin | Planned |
-| Windows | WinUI 3 | Planned |
+| Windows | WinUI 3 (.NET) | In design |
 | Linux | | Later |
 
 A shared Rust core, built on [iroh](https://github.com/n0-computer/iroh), handles networking and transfers. Each app calls it through UniFFI bindings.

@@ -1,0 +1,18 @@
+[package]
+name = "hopdrop-ffi"
+description = "A C ABI over hopdrop-core for the Windows app, with JSON in and out"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "hopdrop_ffi"
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+hopdrop-core = { path = "../../core" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tokio = { version = "1.54.1", features = ["rt-multi-thread"] }

@@ -1,0 +1,351 @@
+using System.Text.Json;
+using Hopdrop.Core;
+using Hopdrop.UI;
+
+namespace Hopdrop.Model;
+
+/// <summary>Mirrors the Rust core into the window.</summary>
+public sealed partial class Store
+{
+    /// <summary>Seats for live devices: the near ring first, then the far one.</summary>
+    private static readonly (Ring Ring, double Angle)[] LiveSlots =
+        CrowdLayout.NearSlots.Select(a => (Ring.Near, a)).Concat(CrowdLayout.FarSlots.Select(a => (Ring.Far, a))).ToArray();
+
+    /// <summary>Copies peers, transfers and requests from the core.</summary>
+    public void Sync()
+    {
+        if (Demo) return;
+
+        // Devices: everyone found on the network in a stable order, then paired
+        // devices that aren't here, on the far ring: the core finds those through
+        // the DHT when something goes to them.
+        var next = new Dictionary<string, Device>();
+        for (int i = 0; i < Model.Peers.Count; i++)
+        {
+            var peer = Model.Peers[i];
+            var slot = LiveSlots[i % LiveSlots.Length];
+            next[peer.Id] = new Device
+            {
+                Id = peer.Id, Name = peer.Name, Icon = IconOf(peer.Kind), Ring = slot.Ring, Angle = slot.Angle,
+                Kind = peer.LocalSend ? $"LocalSend · {LabelOf(peer.Kind)}" : LabelOf(peer.Kind),
+                Reach = Reach.Lan, Paired = peer.Paired, LocalSend = peer.LocalSend,
+            };
+        }
+        var away = Model.PairedDevices.Where(p => !next.ContainsKey(p.Id)).ToList();
+        for (int i = 0; i < away.Count; i++)
+        {
+            var peer = away[i];
+            next[peer.Id] = new Device
+            {
+                Id = peer.Id, Name = peer.Name, Icon = IconOf(peer.Kind), Ring = Ring.Far,
+                Angle = CrowdLayout.FarSlots[(i + 3) % CrowdLayout.FarSlots.Length],
+                Kind = $"Far away · {LabelOf(peer.Kind)}", Reach = Reach.Direct, Paired = true,
+            };
+        }
+        // Keep devices that are mid-transfer on the ring after they vanish.
+        foreach (var f in Flights.Where(f => !f.Done && !next.ContainsKey(f.DeviceId)))
+            if (Devices.TryGetValue(f.DeviceId, out var d)) next[d.Id] = d with { Reach = Reach.Offline };
+        Devices = next;
+        RingIds = Model.Peers.Select(p => p.Id).Concat(away.Select(p => p.Id))
+            .Concat(next.Keys.Where(id => Model.Peers.All(p => p.Id != id) && away.All(p => p.Id != id)).Order()).ToList();
+        Crowded = RingIds.Count > 10;
+
+        // Flights.
+        var updated = new List<Flight>();
+        foreach (var t in Enumerable.Reverse(Model.Transfers))
+        {
+            var f = Flights.FirstOrDefault(x => x.Id == t.Id) ?? new Flight
+            {
+                Id = t.Id, DeviceId = t.PeerId, Outgoing = t.Direction == Direction.Outgoing, Title = t.Title,
+                Meta = t.Total > 0 ? Format.Bytes((long)t.Total) : "", Progress = 0, Reach = Reach.Lan,
+            };
+            f.Progress = t.Fraction * 100;
+            f.Rate = t.Rate;
+            f.Reach = t.Route switch { Route.Relay => Reach.Relay, Route.Direct => Reach.Direct, _ => Reach.Lan };
+            f.Asking = t.Direction == Direction.Outgoing && !t.Started && t.Outcome is null ? 1 : 0;
+            if (t.Total > 0) f.Meta = f.Batch?.Meta ?? Format.Bytes((long)t.Total);
+            if (t.Outcome is { } outcome && !f.Done)
+            {
+                f.Done = true;
+                switch (outcome.Kind)
+                {
+                    case "completed":
+                        f.Progress = 100;
+                        if (!f.Outgoing)
+                            f.Batch = (f.Batch ?? new Batch { Id = f.Id, Name = f.Title }) with { Paths = outcome.Saved ?? [] };
+                        Record(f);
+                        Sound.Play(f.Outgoing ? Cue.Land : Cue.Received);
+                        Say(f.Outgoing ? $"{f.Title} landed on {NameOf(f.DeviceId)}" : $"{f.Title} arrived from {NameOf(f.DeviceId)}");
+                        break;
+                    case "declined":
+                        f.Failure = "Declined";
+                        Sound.Play(Cue.Fail);
+                        Say($"{NameOf(f.DeviceId)} declined {f.Title}");
+                        break;
+                    case "cancelled":
+                        f.Failure = "Cancelled";
+                        break;
+                    default:
+                        f.Failure = outcome.Message ?? "Failed";
+                        Sound.Play(Cue.Fail);
+                        Say($"{f.Title} failed: {outcome.Message}");
+                        break;
+                }
+            }
+            updated.Add(f);
+        }
+        // Cancelled ones leave; the core keeps the rest.
+        Flights = updated.Where(f => f.Failure != "Cancelled").TakeLast(8).ToList();
+
+        // Requests.
+        if (Model.Offers.FirstOrDefault() is { } offer)
+        {
+            if (Knock?.Id != offer.TransferId)
+            {
+                var items = offer.Files.Take(5).Select(f => new Knock.Item(f.Path, Format.Bytes((long)f.Size))).ToList();
+                if (offer.Texts.Count > 0) items.Add(new Knock.Item(offer.Texts.Count == 1 ? "A note" : $"{offer.Texts.Count} notes", "text"));
+                var count = offer.Files.Count + offer.Texts.Count;
+                Knock = new Knock
+                {
+                    Id = offer.TransferId, DeviceName = offer.From.Name, Icon = IconOf(offer.From.Kind), Items = items,
+                    Summary = $"{count} {(count == 1 ? "item" : "items")} · {Format.Bytes((long)offer.TotalBytes)}",
+                    // Only worth checking with someone not paired yet.
+                    SafetyNumber = offer.From.Paired ? null : offer.SafetyNumber, Texts = offer.Texts,
+                };
+                KeepVisitor = true;
+                Lane = Lane.Incoming;
+                Sound.Play(Cue.Knock);
+                IncomingArrived?.Invoke(Knock);
+            }
+        }
+        else if (Knock is not null)
+        {
+            Knock = null;
+        }
+
+        SyncPairing();
+
+        // Texts that arrived.
+        foreach (var text in Model.ReceivedTexts.Where(t => History.All(h => h.Id != t.Id.ToString())).ToList())
+        {
+            History = new[]
+            {
+                new HistoryEntry
+                {
+                    Id = text.Id.ToString(), IsText = true, Title = $"“{(text.Text.Length > 24 ? text.Text[..24] + "…" : text.Text)}”",
+                    Text = text.Text, DeviceName = text.From, Detail = "text", How = "LAN", Date = DateTime.Now,
+                },
+            }.Concat(History).ToList();
+            Say($"Text from {text.From}. Click it in History to copy.");
+        }
+    }
+
+    /// <summary>Raised when someone new knocks, for a notification while the window is hidden.</summary>
+    public event Action<Knock>? IncomingArrived;
+
+    /// <summary>Starts a real transfer. Returns its id.</summary>
+    private string? LiveSend(Batch b, Device d)
+    {
+        var peer = Model.Peers.FirstOrDefault(p => p.Id == d.Id) ?? Model.PairedDevices.FirstOrDefault(p => p.Id == d.Id);
+        if (peer is null)
+        {
+            Say($"{d.Name} isn’t reachable right now");
+            return null;
+        }
+        var id = b.IsText
+            ? Model.Send([], [b.Text ?? ""], peer, b.Name)
+            : Model.Send(b.Paths, [], peer, b.Name);
+        if (id is null)
+        {
+            Say(b.Paths.Count == 0 && !b.IsText ? $"{b.Name} has no files on this PC to send" : $"Couldn’t start sending to {d.Name}");
+            return null;
+        }
+        Flights.Add(new Flight { Id = id, DeviceId = d.Id, Outgoing = true, Title = b.Name, Meta = b.Meta, Batch = b, Progress = 0, Reach = d.Reach, Asking = 1 });
+        return id;
+    }
+
+    private void LiveAnswer(Knock k, bool accept, SavedFolder? folder)
+    {
+        var offer = Model.Offers.FirstOrDefault(o => o.TransferId == k.Id);
+        if (offer is null) return;
+        if (accept && folder is not null) Directory.CreateDirectory(folder.Path);
+        Model.Answer(offer, accept, folder?.Path);
+        if (accept && folder is not null)
+        {
+            var files = k.Items.Where(i => i.Detail != "text").ToList();
+            if (files.Count > 0)
+            {
+                Flights.Add(new Flight
+                {
+                    Id = k.Id, DeviceId = offer.From.Id, Outgoing = false,
+                    Title = files.Count == 1 ? files[0].Name : $"{offer.Files.Count} files",
+                    Meta = Format.Bytes((long)offer.TotalBytes), Progress = 0, Reach = Reach.Lan, Folder = folder.Label,
+                });
+                OpenDetail(k.Id);
+            }
+        }
+    }
+
+    /// <summary>Saves the network settings and hands them to the core, restarting it if it must.</summary>
+    public void ApplyNetwork()
+    {
+        Settings.Save();
+        if (!Demo) _ = Model.UpdateAsync(Settings.Core);
+    }
+
+    // ---- invites, codes and pairing ----
+
+    /// <summary>Devices this PC is paired with, nearby or not, for Settings.</summary>
+    public List<Device> PairedList => Demo
+        ? RingIds.Select(id => Devices.GetValueOrDefault(id)).Where(d => d is { Paired: true }).Cast<Device>().ToList()
+        : Model.PairedDevices.Select(p => Devices.GetValueOrDefault(p.Id) ?? new Device
+        {
+            Id = p.Id, Name = p.Name, Icon = IconOf(p.Kind), Ring = Ring.Far, Kind = LabelOf(p.Kind), Reach = Reach.Direct, Paired = true,
+        }).ToList();
+
+    public string? SafetyNumberFor(string deviceId) => Demo ? "482 913" : Model.SafetyNumber(deviceId);
+
+    private void ForgetDevice(string id)
+    {
+        if (Demo)
+        {
+            if (Devices.TryGetValue(id, out var d)) Devices[id] = d with { Paired = false };
+        }
+        else Model.Forget(id);
+    }
+
+    /// <summary>Makes an invite unless the open one still has a while to go.</summary>
+    public async void RefreshInvite()
+    {
+        if (Demo || InviteBusy || !Model.Running) return;
+        if (LiveInvite is not null && (InviteExpiry - DateTime.Now).TotalSeconds > 30) return;
+        InviteBusy = true;
+        Touch();
+        try
+        {
+            var invite = await Model.CreateInviteAsync();
+            LiveInvite = invite;
+            InviteExpiry = DateTimeOffset.FromUnixTimeMilliseconds((long)invite.ExpiresAtMs).LocalDateTime;
+        }
+        catch (CoreException e) { Say(e.Sentence); }
+        InviteBusy = false;
+        Touch();
+    }
+
+    /// <summary>Uses someone's words or link: finds them, then waits for their yes.</summary>
+    private async void RedeemLive(string code)
+    {
+        if (Redeeming) return;
+        Redeeming = true;
+        Touch();
+        try
+        {
+            var peer = await Model.RedeemAsync(code.Trim());
+            RxInput = "";
+            LiveReply = null;
+            Sound.Play(Cue.Paired);
+            Say($"Paired with {peer.Name}. Files can now go both ways.");
+        }
+        catch (CoreException e) { Sound.Play(Cue.Fail); Say(e.Sentence); }
+        Redeeming = false;
+        Touch();
+    }
+
+    /// <summary>Makes our reply to an hd1 code, then keeps trying to get through while they paste it.</summary>
+    private void ReplyLive()
+    {
+        var code = RxInput.Trim();
+        try
+        {
+            LiveReply = Model.ReplyCode(code);
+            RxReply = true;
+            RedeemLive(code);
+        }
+        catch (CoreException e) { Say(e.Sentence); }
+    }
+
+    private void AcceptReplyLive()
+    {
+        try
+        {
+            Model.AcceptReply(ReplyInput.Trim());
+            ReplyInput = "";
+            Say("Reaching out to them…");
+        }
+        catch (CoreException e) { Say(e.Sentence); }
+    }
+
+    private void AnswerPairingLive(bool accept)
+    {
+        if (Model.PairRequests.FirstOrDefault() is not { } request) return;
+        Model.Answer(request, accept);
+        // The invite is used up either way.
+        LiveInvite = null;
+        if (accept)
+        {
+            Lane = Lane.Log;
+            if (Pocket is not null) _sendAfterPairing = request.Peer.Id;
+            Sound.Play(Cue.Paired);
+            Say($"{request.Peer.Name} joined your orbit");
+        }
+        else Say("Not paired. The code is now void.");
+    }
+
+    /// <summary>
+    /// Puts new pairing requests in front of the person, and sends the pocket to
+    /// a device that just paired if they asked for that.
+    /// </summary>
+    private void SyncPairing()
+    {
+        if (Model.PairRequests.FirstOrDefault() is { } r && _seenPairRequests.Add(r.RequestId)) Open(Lane.Invite);
+        if (_sendAfterPairing is { } id && Devices.ContainsKey(id))
+        {
+            _sendAfterPairing = null;
+            Send(id);
+        }
+    }
+
+    // ---- history on disk ----
+
+    private static string HistoryPath => Path.Combine(Platform.DataFolder, "history.json");
+
+    private void LoadHistory()
+    {
+        try
+        {
+            _history = File.Exists(HistoryPath) ? JsonSerializer.Deserialize<List<HistoryEntry>>(File.ReadAllText(HistoryPath)) ?? [] : [];
+        }
+        catch { _history = []; }
+    }
+
+    private void SaveHistory()
+    {
+        try
+        {
+            Directory.CreateDirectory(Platform.DataFolder);
+            File.WriteAllText(HistoryPath, JsonSerializer.Serialize(_history.Take(500).ToList()));
+        }
+        catch (Exception e) { System.Diagnostics.Debug.WriteLine($"hopdrop: history: {e.Message}"); }
+    }
+
+    public static DeviceIcon IconOf(DeviceKind k) => k switch
+    {
+        DeviceKind.Mac => DeviceIcon.Laptop,
+        DeviceKind.Iphone or DeviceKind.AndroidPhone => DeviceIcon.Phone,
+        DeviceKind.Ipad or DeviceKind.AndroidTablet => DeviceIcon.Tablet,
+        DeviceKind.WindowsPc or DeviceKind.Linux => DeviceIcon.Desktop,
+        _ => DeviceIcon.Laptop,
+    };
+
+    public static string LabelOf(DeviceKind k) => k switch
+    {
+        DeviceKind.Mac => "Mac",
+        DeviceKind.Iphone => "iPhone",
+        DeviceKind.Ipad => "iPad",
+        DeviceKind.AndroidPhone => "Android",
+        DeviceKind.AndroidTablet => "Android tablet",
+        DeviceKind.WindowsPc => "Windows",
+        DeviceKind.Linux => "Linux",
+        _ => "Device",
+    };
+}

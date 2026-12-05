@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "Hopdrop": {
+      "commandName": "Project"
+    },
+    "Hopdrop (second device)": {
+      "commandName": "Project",
+      "environmentVariables": { "HOPDROP_PROFILE": "b" }
+    }
+  }
+}
