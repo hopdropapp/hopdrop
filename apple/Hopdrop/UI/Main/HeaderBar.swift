@@ -35,38 +35,73 @@ struct HeaderToolbar: ToolbarContent {
         }
         .sharedBackgroundVisibility(.hidden)
 
+        // One item per control: AppKit gives a toolbar item the first tooltip
+        // inside it for its whole area, so in a shared item every button
+        // flashed "Who can see this Mac" before its own tip.
+        // The front's controls stay laid out on the back, so the toolbar
+        // keeps one width: swapping them made it resize and slide.
         ToolbarItem(placement: .primaryAction) {
-            // Both sets stay laid out so the item keeps one width: swapping
-            // them made the toolbar resize and the controls slide in from the left.
-            ZStack(alignment: .trailing) {
-                HStack(spacing: 8) {
-                    VisibilityButton()
-                    IconButton(symbol: theme.dark ? "sun.max" : "moon", label: theme.dark ? "Switch to light" : "Switch to dark") {
-                        store.look.appearance = theme.dark ? .light : .dark
-                    }
-                    IconButton(symbol: "clock.arrow.circlepath", label: "History", pressed: store.lane == .history) {
-                        withAnimation(.spring(duration: 0.3)) { store.toggle(.history) }
-                    }
+            front { VisibilityButton() }
+        }
+        .sharedBackgroundVisibility(.hidden)
+
+        ToolbarItem(placement: .primaryAction) {
+            front {
+                IconButton(symbol: theme.dark ? "sun.max" : "moon", label: theme.dark ? "Switch to light" : "Switch to dark") {
+                    store.look.appearance = theme.dark ? .light : .dark
+                }
+            }
+            .padding(.leading, Self.gap)
+        }
+        .sharedBackgroundVisibility(.hidden)
+
+        ToolbarItem(placement: .primaryAction) {
+            front {
+                IconButton(symbol: "clock.arrow.circlepath", label: "History", pressed: store.lane == .history) {
+                    withAnimation(.spring(duration: 0.3)) { store.toggle(.history) }
+                }
+            }
+            .padding(.leading, Self.gap)
+        }
+        .sharedBackgroundVisibility(.hidden)
+
+        ToolbarItem(placement: .primaryAction) {
+            ZStack {
+                front {
                     IconButton(symbol: "gearshape", label: "Settings", tip: "Settings · ⌘,") {
                         withAnimation(.easeInOut(duration: 0.28)) { store.flipped = true }
                     }
                 }
-                .opacity(store.flipped ? 0 : 1)
-                .allowsHitTesting(!store.flipped)
-                .accessibilityHidden(store.flipped)
                 IconButton(symbol: "house", label: "Back to Hopdrop", tip: "Back · Esc") {
                     withAnimation(.easeInOut(duration: 0.28)) { store.flipped = false }
                 }
                 .opacity(store.flipped ? 1 : 0)
                 .allowsHitTesting(store.flipped)
                 .accessibilityHidden(!store.flipped)
+                .animation(.easeInOut(duration: 0.2), value: store.flipped)
             }
-            .animation(.easeInOut(duration: 0.2), value: store.flipped)
+            .padding(.leading, Self.gap)
             .padding(.trailing, 4)
             .environment(\.theme, theme)
             .environment(store)
         }
         .sharedBackgroundVisibility(.hidden)
+    }
+
+    /// The space before each icon button: toolbar items sit edge to edge, and
+    /// the visibility pills line up with the controls 8 pt apart.
+    private static let gap: CGFloat = 8
+
+    /// A control for the front of the window: hidden, but still laid out, on the back.
+    private func front(@ViewBuilder _ content: () -> some View) -> some View {
+        // In a stack, so the toolbar keeps the padding around a lone button.
+        ZStack { content() }
+            .opacity(store.flipped ? 0 : 1)
+            .allowsHitTesting(!store.flipped)
+            .accessibilityHidden(store.flipped)
+            .animation(.easeInOut(duration: 0.2), value: store.flipped)
+            .environment(\.theme, theme)
+            .environment(store)
     }
 }
 
