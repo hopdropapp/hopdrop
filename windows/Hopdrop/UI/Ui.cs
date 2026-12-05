@@ -33,6 +33,9 @@ public static class Ui
 
     public static readonly SolidColorBrush Clear = new(Microsoft.UI.Colors.Transparent);
 
+    /// <summary>The keyboard focus ring: one brush for every control, recolored with the theme.</summary>
+    public static readonly SolidColorBrush FocusRing = new(Microsoft.UI.Colors.Orange);
+
     // ---- text ----
 
     public static TextBlock Text(string text, double size = 13, Color? color = null, FontWeight? weight = null,
@@ -127,6 +130,20 @@ public static class Ui
         b.Click += (_, _) => onClick();
         if (name is not null) AutomationProperties.SetName(b, name);
         if (tip is not null) ToolTipService.SetToolTip(b, tip);
+        // The keyboard focus ring follows the control's own shape, 3 px out.
+        void Shape()
+        {
+            var r = content switch
+            {
+                Surface s => s.EffectiveCorner,
+                Border bd => bd.CornerRadius.TopLeft,
+                _ => 6,
+            };
+            b.CornerRadius = new CornerRadius(r + 3);
+        }
+        b.GettingFocus += (_, _) => Shape();
+        b.FocusVisualPrimaryBrush = FocusRing;
+        b.FocusVisualSecondaryBrush = Clear;
         return b;
     }
 

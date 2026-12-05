@@ -75,6 +75,13 @@ public sealed class Surface : Grid
     public Surface Look(double corner, Color fill, Stroke stroke, Shadow[]? shadows = null, BubbleShape shape = BubbleShape.Rounded) =>
         Look(corner, Ui.Brush(fill), stroke, shadows, shape);
 
+    /// <summary>The corner the shape really has at this size: a pill or circle is half the height.</summary>
+    public double EffectiveCorner => _shape switch
+    {
+        BubbleShape.Circle or BubbleShape.Blob => Math.Min(ActualWidth, ActualHeight) / 2,
+        _ => Math.Min(_corner, Math.Min(ActualWidth, ActualHeight) / 2),
+    };
+
     /// <summary>The resting fill.</summary>
     public Brush? Fill => _fillBrush;
 

@@ -209,6 +209,8 @@ public sealed partial class MainWindow : Window
         _chromeTheme = th;
         Root.Background = Ui.Brush(th.WindowFill);
         Root.RequestedTheme = th.Dark ? ElementTheme.Dark : ElementTheme.Light;
+        // Keyboard focus rings in the style's accent, like macOS, instead of black and white.
+        Ui.FocusRing.Color = th.Accent;
         var material = th.Glass ? SurfaceMaterial.Glass : SurfaceMaterial.Solid;
         if (material != _backdropFor)
         {
