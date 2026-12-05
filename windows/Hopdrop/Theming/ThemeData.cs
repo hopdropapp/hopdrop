@@ -16,7 +16,7 @@ internal static class ThemeData
             new D
             {
                 ["name"] = "Hop", ["tag"] = "Stickers on dotted paper · a bouncing ball", ["verb"] = "Hop", ["ing"] = "Hopping to",
-                ["near"] = "Same Wi-Fi", ["far"] = "Anywhere", ["glyph"] = "ball",
+                ["near"] = "Same network", ["far"] = "Anywhere", ["glyph"] = "ball",
                 ["fw"] = "600", ["upper"] = "false", ["ringW"] = "1.5", ["ringDash"] = "6 8", ["bubRad"] = "50%", ["rad"] = "16",
                 ["ctrl"] = "999", ["tilt"] = "-0.6", ["arcW"] = "3.5", ["arcDash"] = "0.5 9", ["logoA"] = "#FF9A50", ["logoB"] = "#EC4A15",
             },

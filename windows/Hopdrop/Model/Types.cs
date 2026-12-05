@@ -10,7 +10,7 @@ public static class ReachExt
 {
     public static string Label(this Reach r) => r switch
     {
-        Reach.Lan => "Wi-Fi",
+        Reach.Lan => "LAN",
         Reach.Direct => "Direct",
         Reach.Relay => "Relay",
         _ => "Offline",

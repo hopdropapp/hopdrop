@@ -347,7 +347,7 @@ public sealed class SettingsView : Grid
         foreach (var (mode, label, desc) in new[]
                  {
                      (ReachMode.Everywhere, "Everywhere", "Nearby and over the internet"),
-                     (ReachMode.LocalOnly, "This network only", "Same Wi-Fi or LAN, nothing online"),
+                     (ReachMode.LocalOnly, "This network only", "Same local network, nothing over the internet"),
                  })
         {
             var rb = new RadioButton
