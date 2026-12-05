@@ -239,6 +239,9 @@ struct ConfirmDialog: View {
 /// A short curtain in the new style's colors, with its name.
 struct StyleWipe: View {
     var theme: Theme
+    /// Where the stage is, from the window's top leading corner, so the
+    /// pattern lines up with the real one it gives way to.
+    var stage: CGRect?
     /// The light and dark button's centre, from the window's top trailing corner.
     static let origin = CGSize(width: 101, height: 25)
     static let growMS = 560
@@ -253,17 +256,29 @@ struct StyleWipe: View {
         GeometryReader { g in
             let c = CGPoint(x: g.size.width - Self.origin.width, y: Self.origin.height)
             let reach = 2 * hypot(max(c.x, g.size.width - c.x), max(c.y, g.size.height - c.y))
-            ZStack {
-                StageBackground().environment(\.theme, theme)
+            // Always the solid look: a see-through curtain lets the old
+            // window show through it, pattern over pattern.
+            let solid = Theme(style: theme.style, dark: theme.dark, material: .solid)
+            ZStack(alignment: .topLeading) {
+                solid.palette.win
+                if let stage {
+                    StageBackground()
+                        .frame(width: stage.width, height: stage.height)
+                        .offset(x: stage.minX, y: stage.minY)
+                } else {
+                    StageBackground()
+                }
                 HStack(spacing: 14) {
-                    PacketGlyph(glyph: theme.traits.glyph, size: 44).environment(\.theme, theme)
+                    PacketGlyph(glyph: theme.traits.glyph, size: 44)
                     Text(theme.title(theme.traits.name + (theme.dark ? " · Dark" : " · Light")))
                         .font(theme.display(theme.traits.uppercase ? 28 : 36))
-                        .foregroundStyle(theme.palette.text)
+                        .foregroundStyle(solid.palette.text)
                 }
                 .scaleEffect(named ? 1 : 0.6)
                 .opacity(named ? 1 : 0)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .environment(\.theme, solid)
             .mask {
                 Circle()
                     .frame(width: grown ? reach : 0, height: grown ? reach : 0)

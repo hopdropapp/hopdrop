@@ -119,6 +119,7 @@ struct MainView: View {
                 LaneView()
                     .padding(.top, 12)
                     .padding(.trailing, 14)
+                    .background(ViewReader { wipe.stage = $0 })
             }
             .clipped()
         }
@@ -164,7 +165,7 @@ struct MainView: View {
         guard !reduceMotion else { return }
         wipeTask?.cancel()
         if held == nil { held = Theme(style: old.style, dark: old.dark, material: target.material) }
-        wipe.show(StyleWipe(theme: target))
+        wipe.show(StyleWipe(theme: target, stage: wipe.stageRect))
         wipeTask = Task {
             try? await Task.sleep(for: .milliseconds(StyleWipe.growMS))
             guard !Task.isCancelled else { return }
@@ -219,7 +220,16 @@ final class WipeOverlay {
     private var host: NSHostingView<AnyView>?
 
     func show(_ content: some View) {
+    /// The stage, so the wipe can draw its pattern exactly where the stage's is.
+    weak var stage: NSView?
         guard let window else { return }
+
+    /// The stage's frame from the window's top leading corner.
+    var stageRect: CGRect? {
+        guard let window, let stage, stage.window === window else { return nil }
+        let r = stage.convert(stage.bounds, to: nil)
+        return CGRect(x: r.minX, y: window.frame.height - r.maxY, width: r.width, height: r.height)
+    }
         let panel = panel ?? make()
         // A new view each time, so a wipe started during another grows afresh.
         host?.rootView = AnyView(content.id(UUID()))
@@ -277,6 +287,27 @@ private struct WindowReader: NSViewRepresentable {
 /// clipboard in the pocket, and Escape closes the topmost thing. It also
 /// opens the ⌘K list when a click puts the cursor in the search field: focus
 /// inside a toolbar item doesn't reach the field's own `@FocusState`.
+/// Hands over the AppKit view behind a SwiftUI view, once it is in a window.
+private struct ViewReader: NSViewRepresentable {
+    var found: (NSView) -> Void
+
+    func makeNSView(context: Context) -> NSView { Probe(found: found) }
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    private final class Probe: NSView {
+        let found: (NSView) -> Void
+        init(found: @escaping (NSView) -> Void) {
+            self.found = found
+            super.init(frame: .zero)
+        }
+        required init?(coder: NSCoder) { nil }
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if window != nil { found(self) }
+        }
+    }
+}
+
 @MainActor
 final class KeyMonitor {
     private var token: Any?
