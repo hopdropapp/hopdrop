@@ -232,18 +232,37 @@ struct ConfirmDialog: View {
 /// A short curtain in the new style's colors, with its name.
 struct StyleWipe: View {
     var theme: Theme
+    /// The light and dark button's centre, from the window's top trailing corner.
+    static let origin = CGSize(width: 101, height: 25)
+    @State private var grown = false
+    @State private var named = false
 
     var body: some View {
-        ZStack {
-            StageBackground().environment(\.theme, theme)
-            HStack(spacing: 14) {
-                PacketGlyph(glyph: theme.traits.glyph, size: 44).environment(\.theme, theme)
-                Text(theme.title(theme.traits.name + (theme.dark ? " · Dark" : " · Light")))
-                    .font(theme.display(theme.traits.uppercase ? 28 : 36))
-                    .foregroundStyle(theme.palette.text)
+        GeometryReader { g in
+            let c = CGPoint(x: g.size.width - Self.origin.width, y: Self.origin.height)
+            let reach = 2 * hypot(max(c.x, g.size.width - c.x), max(c.y, g.size.height - c.y))
+            ZStack {
+                StageBackground().environment(\.theme, theme)
+                HStack(spacing: 14) {
+                    PacketGlyph(glyph: theme.traits.glyph, size: 44).environment(\.theme, theme)
+                    Text(theme.title(theme.traits.name + (theme.dark ? " · Dark" : " · Light")))
+                        .font(theme.display(theme.traits.uppercase ? 28 : 36))
+                        .foregroundStyle(theme.palette.text)
+                }
+                .scaleEffect(named ? 1 : 0.6)
+                .opacity(named ? 1 : 0)
             }
-            .transition(.scale(scale: 0.6).combined(with: .opacity))
+            .mask {
+                Circle()
+                    .frame(width: grown ? reach : 0, height: grown ? reach : 0)
+                    .position(c)
+            }
         }
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear {
+            withAnimation(.timingCurve(0.6, 0, 0.35, 1, duration: 0.56)) { grown = true }
+            withAnimation(.spring(duration: 0.35, bounce: 0.45).delay(0.12)) { named = true }
+        }
     }
 }

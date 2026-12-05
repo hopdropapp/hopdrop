@@ -10,7 +10,12 @@ struct MainView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The look growing over the window after a change of style or of light
+    /// and dark, and the look still under it until it covers everything.
     @State private var wipe: Theme?
+    @State private var held: Theme?
+    @State private var wipeFading = false
+    @State private var wipeRun = 0
     @State private var wipeTask: Task<Void, Never>?
     @State private var keys = KeyMonitor()
     /// The window's turn, 0 for the stage and 180 for settings. It follows
@@ -19,7 +24,8 @@ struct MainView: View {
     @State private var angle: Double = 0
 
     var body: some View {
-        let theme = look.theme(systemDark: colorScheme == .dark, reduceTransparency: reduceTransparency)
+        let target = look.theme(systemDark: colorScheme == .dark, reduceTransparency: reduceTransparency)
+        let theme = held ?? target
         VStack(spacing: 0) {
             ZStack {
                 front
@@ -74,7 +80,12 @@ struct MainView: View {
             if let c = store.confirm { ConfirmDialog(confirmation: c) }
         }
         .overlay {
-            if let wipe { StyleWipe(theme: wipe).transition(.opacity) }
+            if let wipe {
+                StyleWipe(theme: wipe)
+                    .id(wipeRun)
+                    .opacity(wipeFading ? 0 : 1)
+                    .ignoresSafeArea()
+            }
         }
         .animation(.spring(duration: 0.25, bounce: 0.2), value: store.cmdOpen)
         .animation(.spring(duration: 0.25, bounce: 0.2), value: store.shelfOpen)
@@ -100,8 +111,9 @@ struct MainView: View {
         .toolbar(removing: .title)
         .toolbarBackground(theme.isGlass ? AnyShapeStyle(.clear) : AnyShapeStyle(theme.palette.win), for: .windowToolbar)
         .tint(theme.palette.accent)
-        .onChange(of: "\(theme.style.rawValue)-\(theme.dark)", initial: true) { DockIcon.update(for: theme) }
-        .onChange(of: look.style) { showWipe(look.theme(systemDark: colorScheme == .dark, reduceTransparency: reduceTransparency)) }
+        .environment(\.colorScheme, theme.dark ? .dark : .light)
+        .onChange(of: LookKey(target), initial: true) { DockIcon.update(for: target) }
+        .onChange(of: LookKey(target)) { old, _ in showWipe(from: old, to: target) }
         .onChange(of: model.revision, initial: true) { if !store.demo { store.sync() } }
         .onAppear { keys.install(store) }
         .onDisappear { keys.remove() }
@@ -155,15 +167,36 @@ struct MainView: View {
         }
     }
 
-    private func showWipe(_ theme: Theme) {
+    /// The design's wipe: the new look grows in a circle from the light and
+    /// dark button, the window changes under it, and it fades away.
+    private func showWipe(from old: LookKey, to target: Theme) {
         guard !reduceMotion else { return }
         wipeTask?.cancel()
-        withAnimation(.easeOut(duration: 0.12)) { wipe = theme }
+        if held == nil { held = Theme(style: old.style, dark: old.dark, material: target.material) }
+        wipe = target
+        wipeFading = false
+        wipeRun += 1
         wipeTask = Task {
-            try? await Task.sleep(for: .milliseconds(650))
+            try? await Task.sleep(for: .milliseconds(560))
             guard !Task.isCancelled else { return }
-            withAnimation(.easeIn(duration: 0.3)) { wipe = nil }
+            held = nil
+            withAnimation(.easeOut(duration: 0.32)) { wipeFading = true }
+            try? await Task.sleep(for: .milliseconds(320))
+            guard !Task.isCancelled else { return }
+            wipe = nil
+            wipeFading = false
         }
+    }
+}
+
+/// What a wipe is for: the style, and light or dark.
+struct LookKey: Equatable {
+    var style: ThemeStyle
+    var dark: Bool
+
+    init(_ theme: Theme) {
+        style = theme.style
+        dark = theme.dark
     }
 }
 
