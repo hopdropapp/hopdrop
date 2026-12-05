@@ -27,11 +27,12 @@ struct MainView: View {
     private static let shelfLeading: CGFloat = 314
     private static let popBottom: CGFloat = 84
 
-    /// The middle of the shelf's "all" tile, from the shelf popover's bottom-left corner.
-    private var shelfOrigin: CGPoint? {
+    /// The middle of the shelf's "all" tile, from the bottom-left corner of
+    /// the space the popovers above the dock sit in.
+    private var shelfOrigin: CGPoint {
         let tile = store.shelfTileFrame
-        guard tile.width > 0, height > 0 else { return nil }
-        return CGPoint(x: tile.midX - Self.shelfLeading, y: tile.midY - (height - Self.popBottom))
+        guard tile.width > 0, height > 0 else { return CGPoint(x: Self.shelfLeading, y: 0) }
+        return CGPoint(x: tile.midX, y: tile.midY - (height - Self.popBottom))
     }
 
     var body: some View {
@@ -81,7 +82,10 @@ struct MainView: View {
         .overlay(alignment: .bottomLeading) {
             ZStack(alignment: .bottomLeading) {
                 if store.shelfOpen {
-                    ShelfPopover(origin: shelfOrigin).padding(.leading, Self.shelfLeading)
+                    ShelfPopover()
+                        .padding(.leading, Self.shelfLeading)
+                        // Out of the "all" tile, and back into it.
+                        .transition(GrowOut(from: shelfOrigin))
                 }
                 if store.textOpen {
                     TextComposer().padding(.leading, 16)

@@ -339,13 +339,30 @@ private struct FlightChip: View {
 
 // MARK: - Popovers above the dock
 
+/// Grows a view out of a point and shrinks it back there. The point is in
+/// points from the view's bottom-left corner, so it needs no height up front:
+/// the anchor is worked out from the size the view is laid out at, which a
+/// visual effect reads without feeding back into layout.
+struct GrowOut: Transition {
+    var from: CGPoint
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        let from = from
+        let scale = phase.isIdentity ? 1 : 0.08
+        content
+            .visualEffect { view, proxy in
+                let size = proxy.size
+                return view.scaleEffect(scale, anchor: UnitPoint(x: from.x / max(size.width, 1),
+                                                                 y: 1 + from.y / max(size.height, 1)))
+            }
+            .opacity(phase.isIdentity ? 1 : 0)
+    }
+}
+
 /// Every batch on the shelf.
 struct ShelfPopover: View {
     @Environment(\.theme) private var theme
     @Environment(Store.self) private var store
-    /// The middle of the tile that opened it, from the popover's bottom-left corner.
-    var origin: CGPoint?
-    @State private var height: CGFloat = 180
 
     var body: some View {
         let p = theme.palette
@@ -412,22 +429,11 @@ struct ShelfPopover: View {
         .padding(14)
         .frame(width: Self.width)
         .popoverSurface()
-        // Its size, not its frame: the frame moves with the transition's own
-        // scale, which would move the anchor, which would move the frame.
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-        .transition(.scale(scale: 0.6, anchor: anchor).combined(with: .opacity))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("All batches")
     }
 
-    /// The middle of the "all" tile, in the popover's own unit square: the
-    /// popover grows out of the tile that opened it and shrinks back into it.
-    private var anchor: UnitPoint {
-        guard let origin else { return .bottomLeading }
-        return UnitPoint(x: origin.x / Self.width, y: 1 + origin.y / max(height, 1))
-    }
-
-    static let width: CGFloat = 340
+    private static let width: CGFloat = 340
     private static let rowHeight: CGFloat = 40
     /// Seven rows; more scroll.
     private static let maxListHeight: CGFloat = 7 * rowHeight + 6
