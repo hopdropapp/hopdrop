@@ -156,8 +156,8 @@ public sealed class Overlays : Grid
             Width = 44,
             Height = 44,
             CornerRadius = new CornerRadius(22),
-            Background = Ui.Brush(th.WarnBg),
-            Child = Ui.Center(Ui.Icon(Icons.Trash, 22, th.WarnFg, 2)),
+            Background = Ui.Brush(c.Destructive ? th.WarnBg : th.Soft),
+            Child = c.Destructive ? Ui.Center(Ui.Icon(Icons.Trash, 22, th.WarnFg, 2)) : Ui.Center(Ui.Glyph(th, 22)),
             HorizontalAlignment = HorizontalAlignment.Center,
         };
         var title = Ui.Display(th, c.Title, 16, 14);
@@ -176,7 +176,9 @@ public sealed class Overlays : Grid
             return b;
         }
         var cancel = Btn("Cancel", th.Field, th.Text, th.SoftBtnBorder, () => _s.Do(() => _s.Confirm = null));
-        var ok = Btn(c.Action, Color.FromArgb(255, 0xD9, 0x3A, 0x2B), Microsoft.UI.Colors.White, Stroke.None, () => _s.Do(_s.Confirmed));
+        var ok = c.Destructive
+            ? Btn(c.Action, Color.FromArgb(255, 0xD9, 0x3A, 0x2B), Microsoft.UI.Colors.White, Stroke.None, () => _s.Do(_s.Confirmed))
+            : Btn(c.Action, th.Accent, th.OnAccent, th.BtnBorder, () => _s.Do(_s.Confirmed));
         var buttons = new Grid { ColumnSpacing = 8 };
         buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });

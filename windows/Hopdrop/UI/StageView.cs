@@ -662,7 +662,7 @@ public sealed class BubbleView : StackPanel
         }
         else if (f is { Done: true })
         {
-            if (f.Failure is { } why) { status = why; color = th.WarnFg; }
+            if (f.FailureTitle is { } why) { status = why; color = th.WarnFg; }
             else { status = f.Outgoing ? "Landed ✓" : "Received ✓"; color = th.OkFg; }
         }
 

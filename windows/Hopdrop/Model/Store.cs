@@ -480,7 +480,7 @@ public sealed partial class Store
     // ---- sending ----
 
     /// <summary>Sends the pocket (or <paramref name="batch"/>) to a device.</summary>
-    public void Send(string id, Batch? batch = null)
+    public void Send(string id, Batch? batch = null, bool again = false)
     {
         if (!Devices.TryGetValue(id, out var d)) return;
         QuickOpen = false;
@@ -507,8 +507,19 @@ public sealed partial class Store
             return;
         }
         var known = (Pocket is null ? [] : new List<Batch> { Pocket }).Concat(Shelf).FirstOrDefault(x => x.Id == b.Id);
-        var already = (known?.SentTo.Contains(id) ?? false) || Flights.Any(f => f.DeviceId == id && !f.Done && f.Batch?.Id == b.Id);
-        if (already) { Say($"{d.Name} already has {b.Name}"); return; }
+        // Still on its way: show it rather than start a second one.
+        if (Flights.FirstOrDefault(f => f.DeviceId == id && !f.Done && f.Batch?.Id == b.Id) is { } flying)
+        {
+            OpenDetail(flying.Id);
+            Say($"{b.Name} is already on its way to {d.Name}");
+            return;
+        }
+        // It got there before: a second copy only if asked for, so a stray click doesn't send twice.
+        if (!again && (known?.SentTo.Contains(id) ?? false))
+        {
+            Confirm = new Confirmation.SendAgain(id, d.Name, b.Id, b.Name);
+            return;
+        }
 
         string flightId;
         if (Demo)
@@ -530,7 +541,8 @@ public sealed partial class Store
 
         MarkSent(b, id);
         Sound.Play(Cue.Send);
-        var n = (known?.SentTo.Count ?? 0) + 1;
+        // Sending again goes to someone already counted.
+        var n = again ? known?.SentTo.Count ?? 1 : (known?.SentTo.Count ?? 0) + 1;
         OpenDetail(flightId);
         Say((d.Paired || !Demo ? $"{Theme.Verbing} {d.Name}" : $"Asking {d.Name} to accept") + (n > 1 ? $" · {b.Name} is going to {n} people" : ""));
     }
@@ -831,6 +843,9 @@ public sealed partial class Store
                 History = [];
                 HistoryMenu = null;
                 Say("History cleared. Received files stay where they are.");
+                break;
+            case Confirmation.SendAgain(var deviceId, _, var batchId, _):
+                if (BatchWithId(batchId) is { } again) Send(deviceId, again, again: true);
                 break;
             case Confirmation.ForgetDevice(var id, var name):
                 ForgetDevice(id);

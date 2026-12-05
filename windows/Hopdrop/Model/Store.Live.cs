@@ -79,6 +79,7 @@ public sealed partial class Store
                         break;
                     case "declined":
                         f.Failure = "Declined";
+                        Unmark(f);
                         Sound.Play(Cue.Fail);
                         Say($"{NameOf(f.DeviceId)} declined {f.Title}");
                         break;
@@ -87,6 +88,7 @@ public sealed partial class Store
                         break;
                     default:
                         f.Failure = outcome.Message ?? "Failed";
+                        Unmark(f);
                         Sound.Play(Cue.Fail);
                         Say($"{f.Title} failed: {outcome.Message}");
                         break;
@@ -170,6 +172,15 @@ public sealed partial class Store
             Flights.Add(f);
         }
         f.Folder = folder.Label;
+    }
+
+    /// <summary>It didn't get there: the batch no longer counts it as sent, so it can be tried again.</summary>
+    private void Unmark(Flight f)
+    {
+        if (!f.Outgoing || f.Batch is not { } b) return;
+        Batch Drop(Batch x) => x.Id == b.Id && x.SentTo.Contains(f.DeviceId) ? x with { SentTo = x.SentTo.Where(d => d != f.DeviceId).ToList() } : x;
+        if (Pocket is not null) Pocket = Drop(Pocket);
+        Shelf = Shelf.Select(Drop).ToList();
     }
 
     /// <summary>Raised when someone new knocks, for a notification while the window is hidden.</summary>

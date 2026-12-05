@@ -620,7 +620,7 @@ public sealed class LaneView : Grid
         var body = new StackPanel();
         body.Children.Add(Ui.CardHead(th, f.Outgoing ? th.Verbing.Replace(" to", "") : "Receiving", () => _s.Do(_s.CloseLane)));
         body.Children.Add(Ui.Display(th, f.Title, 20, 17));
-        body.Children.Add(Ui.Muted(th, $"{(f.Outgoing ? "to " : "from ")}{dn} · {f.Meta}"));
+        body.Children.Add(Ui.Muted(th, $"{(f.Outgoing ? "to " : "from ")}{dn}" + (f.Meta.Length > 0 ? $" · {f.Meta}" : "")));
         var big = new TextBlock { FontFamily = th.DisplayFont, FontWeight = th.DisplayWeight, FontSize = 40, Foreground = Ui.Brush(th.Text), LineHeight = 40, IsTextScaleFactorEnabled = false };
         var speed = Ui.Text("", 17, th.Text, FontWeights.Bold);
         speed.HorizontalAlignment = HorizontalAlignment.Right;
@@ -641,7 +641,7 @@ public sealed class LaneView : Grid
         {
             if (_s.DetailFlight is not { } t) return;
             var pct = (int)Math.Round(t.Progress);
-            big.Text = t.Asking > 0 ? "Asking…" : t.Done ? t.Failure ?? "Done" : $"{pct}%";
+            big.Text = t.Asking > 0 ? "Asking…" : t.Done ? t.FailureTitle ?? "Done" : $"{pct}%";
             big.FontSize = t.Asking > 0 || t.Done ? 30 : 44;
             big.LineHeight = big.FontSize;
             speed.Text = t.Done || t.Asking > 0 || t.Paused ? "—" : _s.Demo
@@ -650,13 +650,15 @@ public sealed class LaneView : Grid
             rtt.Text = _s.Demo ? t.Reach switch { Reach.Lan => "RTT 2 ms", Reach.Direct => "RTT 31 ms", _ => "RTT 182 ms" } : t.Reach.Route();
             bar.Width = Math.Max(0, track.ActualWidth > 0 ? track.ActualWidth * pct / 100 : 0);
             bar.Background = Ui.Brush(t.Done && t.Failure is null ? th.OkFg : th.Arc);
-            path.Text = t.Asking > 0 ? $"Waiting for {dn} to accept on their screen" : _s.Demo
+            path.Foreground = Ui.Brush(t.FailureDetail is null ? th.Muted : th.WarnFg);
+            path.Text = t.FailureDetail is { } why ? why : t.Asking > 0 ? $"Waiting for {dn} to accept on their screen" : _s.Demo
                 ? t.Reach switch
                 {
                     Reach.Lan => "LAN · 192.168.1.23 · QUIC",
                     Reach.Direct => "Direct · IPv6 240e:3a1::9c · hole punched",
                     _ => "Relay n0 (ap-southeast) · punching a hole…",
                 }
+                : _s.Device(t.DeviceId) is { LocalSend: true } || t.DeviceId.StartsWith("ls:") ? "LAN · LocalSend · HTTPS"
                 : t.Reach switch { Reach.Lan => "LAN · QUIC", Reach.Direct => "Direct · hole punched · QUIC", _ => "Relay n0 public · trying to go direct…" };
             controls.Render($"{t.Done}|{t.Paused}|{_s.Settings.Congestion}|{t.Outgoing}", _ =>
             {

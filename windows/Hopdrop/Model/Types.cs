@@ -103,6 +103,17 @@ public sealed record Flight
     public double? Rate { get; set; }
 
     public bool Flowing => !Done && !Paused && Asking == 0;
+
+    /// <summary>A short word for how it ended badly: Declined, Cancelled or Failed.</summary>
+    public string? FailureTitle => Failure switch
+    {
+        null => null,
+        "Declined" or "Cancelled" => Failure,
+        _ => "Failed",
+    };
+
+    /// <summary>The reason, when it is more than the title.</summary>
+    public string? FailureDetail => Failure is null || Failure == FailureTitle ? null : Failure;
 }
 
 /// <summary>One record in History.</summary>
@@ -148,6 +159,11 @@ public abstract record Confirmation
     public sealed record HistoryItem(string Id, string Name, bool IsText) : Confirmation;
     public sealed record HistoryAll(int Count) : Confirmation;
     public sealed record ForgetDevice(string Id, string Name) : Confirmation;
+    /// <summary>The batch already went to this device: send a second copy?</summary>
+    public sealed record SendAgain(string DeviceId, string DeviceName, string BatchId, string BatchName) : Confirmation;
+
+    /// <summary>Removes or forgets something, so the dialog warns; sending again doesn't.</summary>
+    public bool Destructive => this is not SendAgain;
 
     private static string Q(string n) => "“" + n.Trim('“', '”') + "”";
 
@@ -158,6 +174,7 @@ public abstract record Confirmation
         HistoryItem h => $"Remove {Q(h.Name)} from history?",
         HistoryAll => "Clear all history?",
         ForgetDevice f => $"Forget {f.Name}?",
+        SendAgain a => $"Send {Q(a.BatchName)} to {a.DeviceName} again?",
         _ => "",
     };
 
@@ -169,6 +186,7 @@ public abstract record Confirmation
             : "Only the record goes. The file stays where it was saved. This can’t be undone.",
         HistoryAll h => $"{(h.Count == 1 ? "1 record" : $"{h.Count} records")} will be removed. Received files stay where they are. This can’t be undone.",
         ForgetDevice => "It will have to ask before sending, and you’ll need a new code to reach it from afar. Pair again any time.",
+        SendAgain => "It already went there. Sending again makes a second copy on their side.",
         _ => "",
     };
 
@@ -177,6 +195,7 @@ public abstract record Confirmation
         ShelfItem or HistoryItem => "Remove",
         ShelfAll => "Clear shelf",
         HistoryAll => "Clear history",
+        SendAgain => "Send again",
         _ => "Forget",
     };
 }

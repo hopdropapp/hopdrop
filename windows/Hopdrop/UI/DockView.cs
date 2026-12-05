@@ -305,7 +305,7 @@ public sealed class DockView : Grid
         var track = new Grid { Height = 4, CornerRadius = new CornerRadius(3), Background = Ui.Brush(th.Track), Children = { bar } };
         var text = Ui.Stack(4, top, line, track);
         text.VerticalAlignment = VerticalAlignment.Center;
-        var glyph = Ui.Glyph(th, 16, f.Done ? th.OkFg : th.Pkt);
+        var glyph = Ui.Glyph(th, 16, f.Failure is not null ? th.WarnFg : f.Done ? th.OkFg : th.Pkt);
         glyph.VerticalAlignment = VerticalAlignment.Center;
         var g = new Grid { ColumnSpacing = 10, Padding = new Thickness(12, 0, 12, 0) };
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -325,7 +325,7 @@ public sealed class DockView : Grid
             var p = (int)Math.Round(t.Progress);
             pct.Text = t.Done ? (t.Failure is null ? "✓" : "×") : t.Asking > 0 ? "…" : $"{p}%";
             pct.Foreground = Ui.Brush(t.Done ? (t.Failure is null ? th.OkFg : th.WarnFg) : th.Ink);
-            var sub = t.Done ? t.Failure ?? (t.Outgoing ? "Landed" : $"Saved to {t.Folder ?? "Downloads"}")
+            var sub = t.Done ? t.FailureTitle ?? (t.Outgoing ? "Landed" : $"Saved to {t.Folder ?? "Downloads"}")
                 : t.Asking > 0 ? "Waiting for them to accept"
                 : t.Paused ? "Paused"
                 : (_s.Demo ? t.Reach switch { Reach.Lan => "112 MB/s", Reach.Direct => "38 MB/s", _ => "3.1 MB/s" } : t.Rate is > 0 ? Format.Rate(t.Rate.Value) : "starting") + " · " + t.Reach.Route();
