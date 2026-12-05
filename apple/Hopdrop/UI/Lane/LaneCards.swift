@@ -405,49 +405,56 @@ struct InviteCard: View {
     @Environment(Store.self) private var store
 
     var body: some View {
-        @Bindable var store = store
-        let p = theme.palette
-        ScrollView {
-            VStack(alignment: .leading, spacing: 11) {
-                CardHeader(kicker: "Someone far away") { store.closeLane() }
-                CardTitle(text: "Send without a server")
-                SegmentedTabs(labels: ["Code", "QR & link", "Manual"], selection: $store.invTab)
-                // Swap the tab's content at once: faded, the old and the new
-                // tab share the card for a moment, it overflows, and the
-                // scroller that comes and goes shakes everything sideways.
-                Group { tabContent }.transaction { $0.animation = nil }
-                if store.demo && store.samState == .none {
-                    Button(["Prototype: they entered it", "Prototype: they opened it", "Prototype: they replied"][store.invTab]) {
-                        store.prototypeConnected()
-                    }
-                    .buttonStyle(.proto)
-                }
-                if let ask = store.pairAsk {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("\(ask.name) is on the line").font(.system(size: 13, weight: .semibold))
-                        Small("Check their screen shows the same safety number.")
-                        Text(ask.safetyNumber)
-                            .font(.system(size: ask.safetyNumber.count > 8 ? 20 : 26, weight: .bold, design: .monospaced))
-                            .foregroundStyle(p.softText)
-                            .textSelection(.enabled)
-                        HStack(spacing: 8) {
-                            Spacer()
-                            Button("Not them") { store.denyPairing() }.buttonStyle(.secondary)
-                            Button(store.pocket != nil ? "Pair and \(store.verbLower)" : "Pair") { store.approvePairing() }.buttonStyle(.primary)
-                        }
-                    }
-                    .padding(12)
-                    .background(p.soft, in: .rect(cornerRadius: min(theme.traits.radius, 12)))
-                }
-            }
-            .foregroundStyle(p.text)
+        // Only scroll when the window is too short for the card: a scroll
+        // view that hugs its content still overflows for a moment while it
+        // resizes, and its scroller coming and going shakes the card.
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }.scrollBounceBehavior(.basedOnSize)
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .fixedSize(horizontal: false, vertical: true)
         .laneCard()
+        // A new tab swaps the content and resizes the card in one step:
+        // a card that grows slowly round content that is already there
+        // leaves the content sticking out for a moment.
+        .transaction(value: store.invTab) { $0.animation = nil }
         .onAppear {
             if store.demo { store.inviteExpiry = .now.addingTimeInterval(582) } else { store.refreshInvite() }
         }
+    }
+
+    private var content: some View {
+        @Bindable var store = store
+        let p = theme.palette
+        return VStack(alignment: .leading, spacing: 11) {
+            CardHeader(kicker: "Someone far away") { store.closeLane() }
+            CardTitle(text: "Send without a server")
+            SegmentedTabs(labels: ["Code", "QR & link", "Manual"], selection: $store.invTab)
+            tabContent
+            if store.demo && store.samState == .none {
+                Button(["Prototype: they entered it", "Prototype: they opened it", "Prototype: they replied"][store.invTab]) {
+                    store.prototypeConnected()
+                }
+                .buttonStyle(.proto)
+            }
+            if let ask = store.pairAsk {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("\(ask.name) is on the line").font(.system(size: 13, weight: .semibold))
+                    Small("Check their screen shows the same safety number.")
+                    Text(ask.safetyNumber)
+                        .font(.system(size: ask.safetyNumber.count > 8 ? 20 : 26, weight: .bold, design: .monospaced))
+                        .foregroundStyle(p.softText)
+                        .textSelection(.enabled)
+                    HStack(spacing: 8) {
+                        Spacer()
+                        Button("Not them") { store.denyPairing() }.buttonStyle(.secondary)
+                        Button(store.pocket != nil ? "Pair and \(store.verbLower)" : "Pair") { store.approvePairing() }.buttonStyle(.primary)
+                    }
+                }
+                .padding(12)
+                .background(p.soft, in: .rect(cornerRadius: min(theme.traits.radius, 12)))
+            }
+        }
+        .foregroundStyle(p.text)
     }
 
     @ViewBuilder private var tabContent: some View {

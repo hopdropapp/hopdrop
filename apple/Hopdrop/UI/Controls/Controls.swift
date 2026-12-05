@@ -273,6 +273,8 @@ struct SegmentedTabs: View {
                 .accessibilityAddTraits(selection == i ? .isSelected : [])
             }
         }
+        // Its own highlight moves even where the content it switches doesn't.
+        .animation(.snappy(duration: 0.2), value: selection)
         .padding(3)
         .background(p.track, in: .rect(cornerRadius: min(r, 17), style: .continuous))
         .disabled(disabled)
