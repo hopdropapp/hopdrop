@@ -1,0 +1,405 @@
+import SwiftUI
+
+extension Palette {
+    /// The button border, or a hairline when the style has none.
+    var softBtnBorder: Stroke { btnBorder.width == 0 ? Stroke(width: 1, dash: [], color: line) : btnBorder }
+    var softCardBorder: Stroke { cardBorder.width == 0 ? Stroke(width: 1, dash: [], color: line) : cardBorder }
+}
+
+extension Theme {
+    /// Corner radius for a control of the given height.
+    func controlRadius(_ height: CGFloat) -> CGFloat { min(traits.controlRadius, height / 2) }
+    var smallRadius: CGFloat { min(traits.controlRadius, 10) }
+    var popRadius: CGFloat { min(traits.radius, 16) }
+}
+
+// MARK: - Buttons
+
+/// The design's buttons: primary (accent), secondary (card), danger, and the
+/// dashed prototype button.
+struct ThemedButtonStyle: ButtonStyle {
+    enum Kind { case primary, secondary, danger, proto }
+    var kind: Kind = .secondary
+    var height: CGFloat = 32
+    @Environment(\.theme) private var theme
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let p = theme.palette
+        let shape = RoundedRectangle(cornerRadius: theme.controlRadius(height), style: .continuous)
+        let label = configuration.label
+            .font(.system(size: height < 30 ? 12 : 13, weight: .semibold))
+            .lineLimit(1)
+            .padding(.horizontal, height < 30 ? 10 : 14)
+            .frame(height: height)
+            .contentShape(shape)
+        Group {
+            switch kind {
+            case .primary:
+                label.foregroundStyle(p.onAccent)
+                    .surface(shape, fill: p.accent, border: p.btnBorder, shadows: p.btnShadow)
+            case .secondary:
+                label.foregroundStyle(p.text)
+                    .surface(shape, fill: p.card, border: p.softBtnBorder, shadows: p.btnShadow)
+            case .danger:
+                label.foregroundStyle(p.softText)
+                    .surface(shape, fill: p.card, border: p.softBtnBorder, shadows: p.btnShadow)
+            case .proto:
+                label.foregroundStyle(p.ink)
+                    .overlay(shape.strokeBorder(p.ink, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
+            }
+        }
+        .opacity(enabled ? 1 : 0.45)
+        .offset(y: configuration.isPressed ? 1 : 0)
+        .brightness(configuration.isPressed ? -0.04 : 0)
+    }
+}
+
+extension ButtonStyle where Self == ThemedButtonStyle {
+    static var primary: ThemedButtonStyle { ThemedButtonStyle(kind: .primary) }
+    static var secondary: ThemedButtonStyle { ThemedButtonStyle(kind: .secondary) }
+    static var danger: ThemedButtonStyle { ThemedButtonStyle(kind: .danger) }
+    static var proto: ThemedButtonStyle { ThemedButtonStyle(kind: .proto) }
+    static func small(_ kind: ThemedButtonStyle.Kind = .secondary) -> ThemedButtonStyle { ThemedButtonStyle(kind: kind, height: 26) }
+}
+
+/// A plain row button that highlights on hover.
+struct RowButtonStyle: ButtonStyle {
+    var radius: CGFloat = 8
+    @Environment(\.theme) private var theme
+    @State private var hovering = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(Rectangle())
+            .background(theme.palette.field.opacity(hovering || configuration.isPressed ? 1 : 0), in: .rect(cornerRadius: radius))
+            .onHover { hovering = $0 }
+    }
+}
+
+// MARK: - Card parts
+
+/// The small tilted label at the top of a card.
+struct Kicker: View {
+    @Environment(\.theme) private var theme
+    var text: String
+    var warn = false
+
+    var body: some View {
+        let p = theme.palette
+        Text(text.uppercased())
+            .font(.system(size: 10.5, weight: .heavy))
+            .tracking(1.05)
+            .foregroundStyle(warn ? p.warnFg : p.softText)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(warn ? p.warnBg : p.soft, in: .rect(cornerRadius: min(theme.traits.controlRadius, 6)))
+            .rotationEffect(.degrees(theme.traits.tilt * 3))
+    }
+}
+
+struct CloseButton: View {
+    @Environment(\.theme) private var theme
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(theme.palette.muted)
+                .frame(width: 26, height: 26)
+                .background(theme.palette.track, in: .circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Close")
+        .help("Close")
+    }
+}
+
+/// Kicker on the left, close button on the right.
+struct CardHeader: View {
+    var kicker: String
+    var warn = false
+    var close: (() -> Void)?
+
+    var body: some View {
+        HStack {
+            Kicker(text: kicker, warn: warn)
+            Spacer()
+            if let close { CloseButton(action: close) }
+        }
+        .frame(minHeight: 24)
+    }
+}
+
+/// A card title in the style's display face.
+struct CardTitle: View {
+    @Environment(\.theme) private var theme
+    var text: String
+    var size: CGFloat = 20
+
+    var body: some View {
+        Text(theme.title(text))
+            .font(theme.display(size))
+            .foregroundStyle(theme.palette.text)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Small muted text.
+struct Small: View {
+    @Environment(\.theme) private var theme
+    var text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 11.5))
+            .foregroundStyle(theme.palette.muted)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A box on the soft accent tint, for steps and tips.
+struct SoftBox<Content: View>: View {
+    @Environment(\.theme) private var theme
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) { content }
+            .font(.system(size: 12.5))
+            .foregroundStyle(theme.palette.text)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(theme.palette.soft, in: .rect(cornerRadius: min(theme.traits.radius, 12)))
+    }
+}
+
+/// Numbered steps in a soft box.
+struct Steps: View {
+    var items: [Text]
+
+    var body: some View {
+        SoftBox {
+            ForEach(Array(items.enumerated()), id: \.offset) { i, t in
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("\(i + 1).").monospacedDigit()
+                    t.fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Inputs
+
+/// Two or three options in a pill track.
+struct SegmentedTabs: View {
+    @Environment(\.theme) private var theme
+    var labels: [String]
+    @Binding var selection: Int
+    var disabled = false
+
+    var body: some View {
+        let p = theme.palette
+        let r = theme.traits.controlRadius >= 999 ? 999 : theme.traits.controlRadius
+        HStack(spacing: 0) {
+            ForEach(Array(labels.enumerated()), id: \.offset) { i, label in
+                Button {
+                    withAnimation(.snappy(duration: 0.2)) { selection = i }
+                } label: {
+                    Text(label)
+                        .font(.system(size: 12.5, weight: selection == i ? .bold : .medium))
+                        .foregroundStyle(p.text)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 28)
+                        .background {
+                            if selection == i {
+                                RoundedRectangle(cornerRadius: min(r, 14), style: .continuous)
+                                    .fill(p.card)
+                                    .shadow(color: .black.opacity(0.12), radius: 1.5, y: 1)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selection == i ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(p.track, in: .rect(cornerRadius: min(r, 17), style: .continuous))
+        .disabled(disabled)
+        .opacity(disabled ? 0.45 : 1)
+    }
+}
+
+/// An on/off switch in the accent color.
+struct ThemedSwitch: View {
+    @Environment(\.theme) private var theme
+    var label: String
+    @Binding var isOn: Bool
+    var disabled = false
+
+    var body: some View {
+        let p = theme.palette
+        Button {
+            withAnimation(.snappy(duration: 0.18)) { isOn.toggle() }
+        } label: {
+            Capsule()
+                .fill(isOn ? p.accent : p.track)
+                .overlay(alignment: isOn ? .trailing : .leading) {
+                    Circle().fill(.white).shadow(color: .black.opacity(0.2), radius: 1, y: 1).padding(2.5)
+                }
+                .frame(width: 38, height: 22)
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .opacity(disabled ? 0.45 : 1)
+        .accessibilityLabel(label)
+        .accessibilityValue(isOn ? "On" : "Off")
+        .accessibilityAddTraits(.isToggle)
+    }
+}
+
+/// A one-line text field on the field color.
+struct ThemedField: View {
+    @Environment(\.theme) private var theme
+    var placeholder: String
+    @Binding var text: String
+    var mono = false
+    var onSubmit: () -> Void = {}
+
+    var body: some View {
+        let p = theme.palette
+        TextField(placeholder, text: $text)
+            .textFieldStyle(.plain)
+            .font(mono ? .system(size: 12, design: .monospaced) : .system(size: 13))
+            .foregroundStyle(p.text)
+            .padding(.horizontal, 10)
+            .frame(height: 32)
+            .background(p.field, in: .rect(cornerRadius: theme.smallRadius))
+            .overlay(RoundedRectangle(cornerRadius: theme.smallRadius).strokeBorder(p.line))
+            .onSubmit(onSubmit)
+    }
+}
+
+/// Something to copy: the words in the style's face, or a code in monospace.
+struct CopyRow: View {
+    enum Look { case words, mono }
+    @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
+    var text: String
+    var shown: String?
+    var look: Look = .mono
+    var key: String
+    var message: String
+
+    var body: some View {
+        let p = theme.palette
+        HStack(spacing: 6) {
+            Group {
+                switch look {
+                case .words:
+                    Text(theme.title(shown ?? text))
+                        .font(theme.display(theme.traits.uppercase ? 18 : 22))
+                        .foregroundStyle(p.softText)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(p.soft, in: .rect(cornerRadius: theme.smallRadius))
+                case .mono:
+                    Text(shown ?? text)
+                        .font(.system(size: 11.5, design: .monospaced))
+                        .foregroundStyle(p.text)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 7)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(p.field, in: .rect(cornerRadius: min(theme.traits.controlRadius, 8)))
+                        .overlay(RoundedRectangle(cornerRadius: min(theme.traits.controlRadius, 8)).strokeBorder(p.line))
+                }
+            }
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .textSelection(.enabled)
+            Button(store.copyLabel(key)) { store.copy(text, key: key, message: message) }
+                .buttonStyle(ThemedButtonStyle(kind: .secondary, height: 30))
+                .frame(minWidth: 64)
+        }
+    }
+}
+
+// MARK: - Surfaces
+
+extension View {
+    /// A floating panel: card fill, soft border, a deep shadow.
+    func popoverSurface() -> some View {
+        modifier(PopoverSurface())
+    }
+
+    /// The side cards' frame: padding, card surface, fixed width.
+    func laneCard() -> some View {
+        modifier(LaneCardSurface())
+    }
+}
+
+private struct PopoverSurface: ViewModifier {
+    @Environment(\.theme) private var theme
+
+    func body(content: Content) -> some View {
+        let p = theme.palette
+        content
+            .surface(RoundedRectangle(cornerRadius: theme.popRadius, style: .continuous),
+                     fill: p.card, border: p.softCardBorder, shadows: [])
+            .shadow(color: .black.opacity(0.28), radius: 22, y: 18)
+    }
+}
+
+private struct LaneCardSurface: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(16)
+            .frame(width: 348, alignment: .leading)
+            .themedCard()
+    }
+}
+
+/// The arrow badge for sent and received rows.
+struct DirectionBadge: View {
+    @Environment(\.theme) private var theme
+    var outgoing: Bool
+
+    var body: some View {
+        let p = theme.palette
+        Image(systemName: outgoing ? "arrow.up.right" : "arrow.down.left")
+            .font(.system(size: 12, weight: .heavy))
+            .foregroundStyle(outgoing ? p.softText : p.okFg)
+            .frame(width: 28, height: 28)
+            .background(outgoing ? p.soft : p.okBg, in: theme.traits.bubbleShape.shape)
+    }
+}
+
+/// A slider with its value on the right.
+struct ValueSlider: View {
+    @Environment(\.theme) private var theme
+    @Binding var value: Double
+    var range: ClosedRange<Double>
+    var text: String
+    var disabled = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Slider(value: $value, in: range)
+                .frame(width: 200)
+                .tint(theme.palette.accent)
+            Text(text)
+                .font(.system(size: 11.5).monospacedDigit())
+                .foregroundStyle(theme.palette.muted)
+                .frame(width: 58, alignment: .trailing)
+        }
+        .disabled(disabled)
+        .opacity(disabled ? 0.45 : 1)
+    }
+}

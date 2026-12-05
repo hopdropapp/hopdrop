@@ -15,11 +15,19 @@ final class AppModel {
     struct Transfer: Identifiable {
         let id: String
         var direction: Direction
+        var peerID: String
         var peerName: String
+        var title: String
+        var files: [String] = []
         var done: UInt64 = 0
         var total: UInt64 = 0
         var route: Route = .unknown
         var outcome: TransferOutcome?
+        /// Bytes per second, smoothed.
+        var rate: Double = 0
+        var lastSample: Date?
+        /// Whether the receiver has accepted (outgoing) and bytes are moving.
+        var started = false
 
         var fraction: Double { total == 0 ? 0 : Double(done) / Double(total) }
     }
@@ -30,12 +38,16 @@ final class AppModel {
         let text: String
     }
 
+    /// Bumped on every change the window cares about.
+    private(set) var revision = 0
+
     private(set) var status: Status = .starting
     private(set) var peers: [Peer] = []
     private(set) var offers: [IncomingOffer] = []
     private(set) var transfers: [Transfer] = []
     private(set) var receivedTexts: [ReceivedText] = []
     var receiveFolder: URL = URL.downloadsDirectory.resolvingSymlinksInPath()
+    var relayFallback = true
 
     let deviceName: String
     private let profile: String?
@@ -57,7 +69,7 @@ final class AppModel {
             deviceName: deviceName,
             deviceKind: .mac,
             dataDir: dataDir.path(percentEncoded: false),
-            relayFallback: true
+            relayFallback: relayFallback
         )
         let events = CoreEvents { [weak self] event in
             Task { @MainActor in self?.handle(event) }
@@ -74,27 +86,33 @@ final class AppModel {
 
     // MARK: Sending
 
-    func send(files urls: [URL], to peer: Peer, scoped: Bool) {
+    @discardableResult
+    func send(files urls: [URL], to peer: Peer, scoped: Bool, title: String? = nil) -> String? {
         let accessible = scoped ? urls.filter { $0.startAccessingSecurityScopedResource() } : urls
         let items = accessible.map { SendItem.path(path: $0.path(percentEncoded: false)) }
-        if let id = start(items, to: peer), scoped {
+        let name = title ?? (urls.count == 1 ? urls[0].lastPathComponent : "\(urls.count) items")
+        let id = start(items, to: peer, title: name)
+        if let id, scoped {
             scopedURLs[id] = accessible
         } else if scoped {
             accessible.forEach { $0.stopAccessingSecurityScopedResource() }
         }
+        return id
     }
 
-    func send(text: String, to peer: Peer) {
+    @discardableResult
+    func send(text: String, to peer: Peer, title: String? = nil) -> String? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        _ = start([.text(text: text)], to: peer)
+        guard !trimmed.isEmpty else { return nil }
+        return start([.text(text: text)], to: peer, title: title ?? "Text")
     }
 
-    private func start(_ items: [SendItem], to peer: Peer) -> String? {
+    private func start(_ items: [SendItem], to peer: Peer, title: String) -> String? {
         guard let node, !items.isEmpty else { return nil }
         do {
             let id = try node.send(peerId: peer.id, items: items)
-            transfers.insert(Transfer(id: id, direction: .outgoing, peerName: peer.name), at: 0)
+            transfers.insert(Transfer(id: id, direction: .outgoing, peerID: peer.id, peerName: peer.name, title: title), at: 0)
+            revision += 1
             return id
         } catch {
             status = .failed(error.localizedDescription)
@@ -103,25 +121,45 @@ final class AppModel {
     }
 
     func cancel(_ transfer: Transfer) {
-        try? node?.cancel(transferId: transfer.id)
+        cancel(id: transfer.id)
+    }
+
+    func cancel(id: String) {
+        try? node?.cancel(transferId: id)
+    }
+
+    /// Restarts the node, for settings that only apply at start.
+    func restart(relayFallback: Bool) async {
+        guard let node else { return }
+        self.node = nil
+        await node.shutdown()
+        peers = []
+        self.relayFallback = relayFallback
+        status = .starting
+        revision += 1
+        await start()
     }
 
     // MARK: Receiving
 
-    func answer(_ offer: IncomingOffer, accept: Bool) {
+    func answer(_ offer: IncomingOffer, accept: Bool, folder: URL? = nil) {
         offers.removeAll { $0.transferId == offer.transferId }
+        revision += 1
+        let target = folder ?? receiveFolder
         try? node?.respond(
             transferId: offer.transferId,
             accept: accept,
-            folder: accept ? receiveFolder.path(percentEncoded: false) : nil
+            folder: accept ? target.path(percentEncoded: false) : nil
         )
         guard accept else { return }
         for text in offer.texts {
             receivedTexts.insert(ReceivedText(from: offer.from.name, text: text), at: 0)
         }
         if !offer.files.isEmpty {
+            let title = offer.files.count == 1 ? offer.files[0].path : "\(offer.files.count) files"
             transfers.insert(
-                Transfer(id: offer.transferId, direction: .incoming, peerName: offer.from.name, total: offer.totalBytes),
+                Transfer(id: offer.transferId, direction: .incoming, peerID: offer.from.id, peerName: offer.from.name,
+                         title: title, files: offer.files.map(\.path), total: offer.totalBytes, started: true),
                 at: 0
             )
         }
@@ -130,6 +168,7 @@ final class AppModel {
     // MARK: Core events
 
     private func handle(_ event: CoreEvent) {
+        revision += 1
         switch event {
         case .peerFound(let peer):
             peers.removeAll { $0.id == peer.id }
@@ -141,6 +180,16 @@ final class AppModel {
             offers.append(offer)
         case .progress(let p):
             guard let i = transfers.firstIndex(where: { $0.id == p.transferId }) else { return }
+            let now = Date.now
+            if let last = transfers[i].lastSample, p.doneBytes >= transfers[i].done {
+                let dt = now.timeIntervalSince(last)
+                if dt > 0.05 {
+                    let sample = Double(p.doneBytes - transfers[i].done) / dt
+                    transfers[i].rate = transfers[i].rate == 0 ? sample : transfers[i].rate * 0.7 + sample * 0.3
+                }
+            }
+            transfers[i].lastSample = now
+            transfers[i].started = true
             transfers[i].done = p.doneBytes
             transfers[i].total = p.totalBytes
             transfers[i].route = p.route

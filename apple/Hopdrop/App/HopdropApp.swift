@@ -2,21 +2,51 @@ import SwiftUI
 
 @main
 struct HopdropApp: App {
-    @State private var model = AppModel()
-    @State private var look = LookSettings()
+    @State private var model: AppModel
+    @State private var look: LookSettings
+    @State private var settings: AppSettings
+    @State private var store: Store
+
+    init() {
+        let model = AppModel()
+        let look = LookSettings()
+        let settings = AppSettings()
+        model.relayFallback = settings.relayFallback
+        #if DEBUG
+        let demo = UserDefaults.standard.object(forKey: "debug.demo") as? Bool ?? true
+        #else
+        let demo = false
+        #endif
+        _model = State(initialValue: model)
+        _look = State(initialValue: look)
+        _settings = State(initialValue: settings)
+        _store = State(initialValue: Store(look: look, settings: settings, model: model, demo: demo))
+    }
 
     var body: some Scene {
         Window("Hopdrop", id: "main") {
             MainView()
                 .environment(model)
                 .environment(look)
+                .environment(settings)
+                .environment(store)
                 .preferredColorScheme(look.colorScheme)
                 .frame(minWidth: 1040, minHeight: 640)
                 .task { await model.start() }
         }
         .windowToolbarStyle(.unified)
         .defaultSize(width: 1200, height: 704)
-        .commands { LookCommands(look: look) }
+        .commands { AppCommands(store: store, look: look) }
+
+        MenuBarExtra(isInserted: $settings.showInMenuBar) {
+            QuickDrop()
+                .environment(store)
+                .environment(look)
+                .preferredColorScheme(look.colorScheme)
+        } label: {
+            QuickDropLabel().environment(store)
+        }
+        .menuBarExtraStyle(.window)
 
         #if DEBUG
         Window("Developer", id: "developer") {
@@ -28,14 +58,47 @@ struct HopdropApp: App {
     }
 }
 
-/// The Style menu, until the settings panel exists, and a Develop menu in
-/// debug builds.
-struct LookCommands: Commands {
+/// Menu commands: settings, search, the pocket, the Style menu, and a
+/// Develop menu in debug builds.
+struct AppCommands: Commands {
+    var store: Store
     @Bindable var look: LookSettings
     @Environment(\.openWindow) private var openWindow
-    @AppStorage("debug.demo") private var demo = true
 
     var body: some Commands {
+        CommandGroup(replacing: .appSettings) {
+            Button("Settings…") {
+                withAnimation(.spring(duration: 0.6, bounce: 0.15)) { store.flipped = true }
+            }
+            .keyboardShortcut(",")
+        }
+        CommandGroup(replacing: .newItem) {
+            Button("Add Files…") { store.chooseFiles() }
+                .keyboardShortcut("o")
+            Button("Write Text…") { store.openText() }
+                .keyboardShortcut("t")
+            Button("New Batch") { withAnimation { store.emptyPocket() } }
+                .keyboardShortcut("n")
+                .disabled(store.pocket == nil)
+        }
+        CommandGroup(after: .textEditing) {
+            Divider()
+            Button("Search") {
+                store.flipped = false
+                store.cmdIndex = 0
+                store.cmdOpen = true
+                store.focusSearch += 1
+            }
+            .keyboardShortcut("k")
+        }
+        CommandMenu("Go") {
+            Button("History") { withAnimation { store.flipped = false; store.toggle(.history) } }
+                .keyboardShortcut("y")
+            Button("Receive") { withAnimation { store.flipped = false; store.toggle(.me) } }
+                .keyboardShortcut("r")
+            Button("Invite Someone Far Away") { withAnimation { store.flipped = false; store.toggle(.invite) } }
+                .keyboardShortcut("i")
+        }
         CommandMenu("Style") {
             Picker("Style", selection: $look.style) {
                 ForEach(ThemeStyle.allCases) { Text($0.traits.name).tag($0) }
@@ -52,7 +115,18 @@ struct LookCommands: Commands {
         }
         #if DEBUG
         CommandMenu("Develop") {
-            Toggle("Show Demo Devices", isOn: $demo)
+            Toggle("Show Demo Devices", isOn: Binding(
+                get: { store.demo },
+                set: {
+                    UserDefaults.standard.set($0, forKey: "debug.demo")
+                    store.setDemo($0)
+                }))
+            Divider()
+            Button("Knock") { store.startIncoming() }.disabled(!store.demo)
+            Button("Across 2 NATs") { store.sendAcrossNATs() }.disabled(!store.demo)
+            Button("Crowded Network") { withAnimation { store.toggleCrowd() } }.disabled(!store.demo)
+            Button("Reset Demo") { withAnimation { store.resetDemo() } }.disabled(!store.demo)
+            Divider()
             Button("Open Developer Window") { openWindow(id: "developer") }
                 .keyboardShortcut("d", modifiers: [.command, .option])
         }

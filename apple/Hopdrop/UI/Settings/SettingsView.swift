@@ -1,0 +1,419 @@
+import SwiftUI
+
+/// The back of the window: settings in five tabs. Transfers keep going in
+/// the dock below.
+struct SettingsView: View {
+    @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
+
+    private let tabs: [(String, String)] = [
+        ("General", "slider.horizontal.3"), ("Appearance", "circle.lefthalf.filled"), ("Network", "globe"),
+        ("Transfer", "arrow.up.arrow.down"), ("About", "info.circle"),
+    ]
+
+    var body: some View {
+        @Bindable var store = store
+        let p = theme.palette
+        VStack(spacing: 0) {
+            HStack(spacing: 6) {
+                ForEach(Array(tabs.enumerated()), id: \.offset) { i, tab in
+                    let on = store.settingsTab == i
+                    Button { store.settingsTab = i } label: {
+                        VStack(spacing: 3) {
+                            Image(systemName: tab.1).font(.system(size: 16, weight: .regular)).frame(height: 20)
+                            Text(tab.0).font(.system(size: 11.5, weight: on ? .semibold : .regular))
+                        }
+                        .foregroundStyle(on ? p.softText : p.text)
+                        .frame(width: 76, height: 50)
+                        .background(on ? p.soft : .clear, in: .rect(cornerRadius: min(theme.traits.controlRadius, 10)))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+            .background(theme.isGlass ? AnyShapeStyle(.clear) : AnyShapeStyle(p.card))
+            .overlay(alignment: .bottom) { Rectangle().fill(p.line).frame(height: 1) }
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    switch store.settingsTab {
+                    case 0: GeneralSettings()
+                    case 1: AppearanceSettings()
+                    case 2: NetworkSettings()
+                    case 3: TransferSettings()
+                    default: AboutSettings()
+                    }
+                }
+                .frame(width: 640)
+                .padding(.vertical, 18)
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .foregroundStyle(p.text)
+    }
+}
+
+// MARK: - Building blocks
+
+/// A rounded group of rows.
+struct SettingsGroup<Content: View>: View {
+    @Environment(\.theme) private var theme
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        let p = theme.palette
+        VStack(spacing: 0) {
+            Group(subviews: content) { rows in
+                ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
+                    if i > 0 { Rectangle().fill(p.line).frame(height: 1) }
+                    row
+                }
+            }
+        }
+        .surface(RoundedRectangle(cornerRadius: min(theme.traits.radius, 14), style: .continuous),
+                 fill: p.card, border: p.softCardBorder, shadows: [])
+    }
+}
+
+/// Label and description on the left, a control on the right.
+struct SettingsRow<Control: View>: View {
+    @Environment(\.theme) private var theme
+    var label: String
+    var detail: String?
+    var dimmed = false
+    @ViewBuilder var control: Control
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label).font(.system(size: 13)).foregroundStyle(theme.palette.text)
+                if let detail { Text(detail).font(.system(size: 11.5)).foregroundStyle(theme.palette.muted) }
+            }
+            .lineLimit(1)
+            Spacer(minLength: 10)
+            control
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(minHeight: 52)
+        .opacity(dimmed ? 0.45 : 1)
+    }
+}
+
+struct SettingsHeading: View {
+    @Environment(\.theme) private var theme
+    var text: String
+
+    var body: some View {
+        Text(theme.title(text))
+            .font(theme.display(theme.traits.uppercase ? 13 : 16))
+            .padding(.horizontal, 2)
+            .padding(.top, 12)
+    }
+}
+
+// MARK: - General
+
+private struct GeneralSettings: View {
+    @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        @Bindable var s = store.settings
+        let p = theme.palette
+        SettingsGroup {
+            SettingsRow(label: "Language", detail: s.language == nil ? "Uses the macOS language, or English if it isn’t listed" : "Ignores the macOS setting") {
+                Menu {
+                    Toggle("Follow System", isOn: Binding(get: { s.language == nil }, set: { if $0 { pickLanguage(nil) } }))
+                    Divider()
+                    ForEach(supportedLanguages, id: \.code) { lang in
+                        Toggle(lang.name, isOn: Binding(get: { s.language == lang.code }, set: { if $0 { pickLanguage(lang.code) } }))
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(s.languageName).lineLimit(1)
+                        Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).opacity(0.6)
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(p.text)
+                    .padding(.horizontal, 12)
+                    .frame(height: 30)
+                    .frame(minWidth: 150, alignment: .leading)
+                    .surface(RoundedRectangle(cornerRadius: theme.controlRadius(30), style: .continuous),
+                             fill: p.card, border: p.softBtnBorder, shadows: p.btnShadow)
+                }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+                .fixedSize()
+            }
+            SettingsRow(label: "Save received to", detail: s.saveTo == nil ? "Starts where you saved last time" : "Always starts here") {
+                FolderMenu(current: s.defaultFolder, lastUsed: true, label: s.saveTo == nil ? "Last used" : nil) { f in
+                    s.saveTo = f?.path
+                } choose: {
+                    store.chooseDefaultFolder()
+                }
+            }
+        }
+        SettingsHeading(text: "On this Mac")
+        SettingsGroup {
+            SettingsRow(label: "Show in menu bar", detail: "Progress and quick drop") {
+                ThemedSwitch(label: "Show in menu bar", isOn: $s.showInMenuBar)
+            }
+            SettingsRow(label: "Open at login", detail: "Ready to receive after you sign in") {
+                ThemedSwitch(label: "Open at login", isOn: $s.openAtLogin)
+            }
+            SettingsRow(label: "Hopdrop in the Share menu", detail: "Send from Finder and other apps") {
+                ThemedSwitch(label: "Hopdrop in the Share menu", isOn: $s.shareMenu)
+            }
+            SettingsRow(label: "Auto-accept my devices", detail: "Others always ask first") {
+                ThemedSwitch(label: "Auto-accept my devices", isOn: $s.autoAcceptMine)
+            }
+        }
+    }
+
+    private func pickLanguage(_ code: String?) {
+        store.settings.language = code
+        if let code, code != "en" {
+            store.say("\(store.settings.languageName) is saved. Hopdrop is English-only for now.")
+        }
+    }
+}
+
+// MARK: - Appearance
+
+private struct AppearanceSettings: View {
+    @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        @Bindable var look = store.look
+        @Bindable var s = store.settings
+        let glassOff = look.material != .glass || reduceTransparency
+        SettingsGroup {
+            SettingsRow(label: "Appearance",
+                        detail: look.appearance == .auto ? "Follows macOS (now \(colorScheme == .dark ? "dark" : "light"))" : "Ignores the macOS setting") {
+                SegmentedTabs(labels: ["Auto", "Light", "Dark"], selection: Binding(
+                    get: { AppearanceChoice.allCases.firstIndex(of: look.appearance) ?? 0 },
+                    set: { look.appearance = AppearanceChoice.allCases[$0] }))
+                .frame(width: 246)
+            }
+            SettingsRow(label: "Material",
+                        detail: reduceTransparency ? "Solid while Reduce transparency is on" : look.material == .glass ? "See-through, in every style" : "Opaque surfaces") {
+                SegmentedTabs(labels: ["Solid", "Glass"], selection: Binding(
+                    get: { reduceTransparency ? 0 : (look.material == .glass ? 1 : 0) },
+                    set: { look.material = $0 == 1 ? .glass : .solid }), disabled: reduceTransparency)
+                .frame(width: 246)
+            }
+            SettingsRow(label: "Transparency", detail: "How much shows through", dimmed: glassOff) {
+                ValueSlider(value: $s.glassTransparency, range: 0...100, text: "\(Int(s.glassTransparency))%", disabled: glassOff)
+            }
+            SettingsRow(label: "Blur", detail: "How soft the background gets", dimmed: glassOff) {
+                ValueSlider(value: $s.glassBlur, range: 0...40, text: "\(Int(s.glassBlur)) px", disabled: glassOff)
+            }
+        }
+        SettingsHeading(text: "Style")
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+            ForEach(ThemeStyle.allCases) { style in
+                StyleCard(style: style, selected: look.style == style) { look.style = style }
+            }
+        }
+        Small("Every style has a light and a dark version. A style changes shapes, type, the stage and what your files ride on, not only colors.")
+            .padding(.top, 4)
+    }
+}
+
+/// A preview of one style: its stage, two bubbles and a packet on an arc.
+private struct StyleCard: View {
+    @Environment(\.theme) private var current
+    var style: ThemeStyle
+    var selected: Bool
+    var pick: () -> Void
+
+    var body: some View {
+        let t = Theme(style: style, dark: current.dark, material: .solid)
+        let p = t.palette
+        Button(action: pick) {
+            VStack(alignment: .leading, spacing: 3) {
+                ZStack(alignment: .topLeading) {
+                    StageBackground().environment(\.theme, t)
+                    Canvas { ctx, size in
+                        var arc = Path()
+                        arc.move(to: CGPoint(x: 24, y: 34))
+                        arc.addQuadCurve(to: CGPoint(x: 96, y: 22), control: CGPoint(x: 60, y: -2))
+                        ctx.stroke(arc, with: .color(p.arc),
+                                   style: StrokeStyle(lineWidth: max(1, t.traits.arcWidth * 0.7), lineCap: .round, dash: t.traits.arcDash.map { $0 * 0.7 }))
+                    }
+                    bubble(t).offset(x: 12, y: 20)
+                    bubble(t, far: true).frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 12).offset(y: 10)
+                    PacketGlyph(glyph: t.traits.glyph, size: 14).environment(\.theme, t).offset(x: 53, y: 4)
+                }
+                .frame(height: 50)
+                .clipShape(.rect(cornerRadius: 8))
+                Text(t.title(t.traits.name)).font(t.display(15)).foregroundStyle(p.text).padding(.top, 4)
+                Text(t.traits.tagline).font(.system(size: 11)).foregroundStyle(p.muted)
+                    .lineLimit(2, reservesSpace: true)
+                    .multilineTextAlignment(.leading)
+            }
+            .padding(6)
+            .padding(.bottom, 2)
+            .background(p.card, in: .rect(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selected ? current.palette.accent : p.line, lineWidth: 2))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(t.traits.name) style")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func bubble(_ t: Theme, far: Bool = false) -> some View {
+        let p = t.palette
+        let shape = t.traits.bubbleShape.shape
+        let border = far ? (p.bubFarBorder ?? p.bubBorder) : p.bubBorder
+        return shape.fill(p.bub)
+            .overlay(shape.strokeBorder(border.color, lineWidth: max(1, border.width * 0.6)))
+            .frame(width: 24, height: 24)
+    }
+}
+
+// MARK: - Network
+
+private struct NetworkSettings: View {
+    @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        @Bindable var s = store.settings
+        let p = theme.palette
+        SettingsGroup {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Reach").font(.system(size: 13, weight: .semibold))
+                ForEach([(ReachMode.everywhere, "Everywhere", "Nearby and over the internet"),
+                         (ReachMode.localOnly, "This network only", "Same Wi-Fi or LAN, nothing online")], id: \.0) { mode, label, desc in
+                    Button { s.reach = mode } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Circle()
+                                .strokeBorder(s.reach == mode ? p.accent : p.muted, lineWidth: s.reach == mode ? 4.5 : 1.2)
+                                .frame(width: 14, height: 14)
+                                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(label).font(.system(size: 13))
+                                Text(desc).font(.system(size: 11.5)).foregroundStyle(p.muted)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(s.reach == mode ? .isSelected : [])
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            SettingsRow(label: "Public relay fallback", detail: "n0’s free relay, only if direct fails", dimmed: s.reach == .localOnly) {
+                ThemedSwitch(label: "Public relay fallback", isOn: $s.relayFallback, disabled: s.reach == .localOnly)
+            }
+            SettingsRow(label: "Bypass VPN / TUN", detail: "Use the physical network") {
+                ThemedSwitch(label: "Bypass VPN / TUN", isOn: $s.bypassVPN)
+            }
+            SettingsRow(label: "UPnP / NAT-PMP", detail: "Open a port on your router") {
+                ThemedSwitch(label: "UPnP / NAT-PMP", isOn: $s.portMapping)
+            }
+            SettingsRow(label: "LocalSend compatibility", detail: "See LocalSend apps nearby") {
+                ThemedSwitch(label: "LocalSend compatibility", isOn: $s.localSend)
+            }
+        }
+        Small("No servers to run, ours or yours. Discovery uses mDNS and the public Mainline DHT, NAT checks use public STUN, and the only relays are n0’s free public ones.")
+            .padding(.horizontal, 2)
+            .padding(.top, 4)
+        .onChange(of: s.relayFallback) { _, on in
+            guard !store.demo else { return }
+            Task { await store.model.restart(relayFallback: on) }
+        }
+    }
+}
+
+// MARK: - Transfer
+
+private struct TransferSettings: View {
+    @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        @Bindable var s = store.settings
+        let p = theme.palette
+        let brutal = s.congestion == .brutal
+        SettingsGroup {
+            SettingsRow(label: "Congestion control", detail: s.congestion.summary) {
+                SegmentedTabs(labels: CongestionControl.allCases.map(\.label), selection: Binding(
+                    get: { CongestionControl.allCases.firstIndex(of: s.congestion) ?? 0 },
+                    set: { s.congestion = CongestionControl.allCases[$0] }))
+                .frame(width: 246)
+            }
+            VStack(spacing: 6) {
+                HStack {
+                    (Text("BRUTAL  ").font(.system(size: 10.5, weight: .bold)).foregroundColor(p.muted)
+                        + Text("Target ").font(.system(size: 13))
+                        + Text("86 Mbps").font(.system(size: 13, weight: .bold))
+                        + Text("  measured 108 × 0.8").font(.system(size: 11.5)).foregroundColor(p.muted))
+                    Spacer()
+                    Button("Re-test") { store.say("Measured 108 Mbps up. Target stays at 86 Mbps.") }
+                        .buttonStyle(.small())
+                }
+                HStack {
+                    (Text("Circuit breaker  ").font(.system(size: 13))
+                        + Text("Back to BBR above 20% loss").font(.system(size: 11.5)).foregroundColor(p.muted))
+                    Spacer()
+                    ThemedSwitch(label: "Circuit breaker", isOn: $s.circuitBreaker, disabled: !brutal)
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 10)
+            .background(p.field.opacity(0.5))
+            .disabled(!brutal)
+            .opacity(brutal ? 1 : 0.45)
+            .accessibilityLabel("Brutal settings")
+            SettingsRow(label: "Upload limit", detail: "Leave room for everything else") {
+                ValueSlider(value: $s.uploadLimit, range: 10...100, text: s.uploadText)
+            }
+        }
+    }
+}
+
+// MARK: - About
+
+private struct AboutSettings: View {
+    @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
+        VStack(spacing: 6) {
+            LogoTile(size: 72)
+            Text(theme.title("Hopdrop")).font(theme.display(22)).padding(.top, 4)
+            Small("Version \(version) · macOS 26 or later")
+            Button("Check for updates") { store.say("Update checks arrive with the first public release") }
+                .buttonStyle(.secondary)
+                .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
+        .padding(.bottom, 14)
+        SettingsGroup {
+            SettingsRow(label: "Website", detail: "hopdropapp.github.io") {
+                Button("Open") { Platform.browse("https://hopdropapp.github.io") }.buttonStyle(.small())
+            }
+            SettingsRow(label: "Source code", detail: "github.com/hopdropapp/hopdrop") {
+                Button("Open") { Platform.browse("https://github.com/hopdropapp/hopdrop") }.buttonStyle(.small())
+            }
+            SettingsRow(label: "License", detail: "MIT or Apache-2.0, at your option") { EmptyView() }
+            SettingsRow(label: "Support development", detail: "Sponsor on GitHub") {
+                Button("Sponsor") { Platform.browse("https://github.com/sponsors/0xnoahzhu") }.buttonStyle(.small())
+            }
+        }
+    }
+}

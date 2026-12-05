@@ -1,0 +1,217 @@
+import SwiftUI
+
+/// What rides the arcs: a ball, an envelope, a paper plane… by style.
+struct PacketGlyph: View {
+    @Environment(\.theme) private var theme
+    var glyph: Glyph
+    var size: CGFloat = 20
+    var fill: Color?
+
+    var body: some View {
+        let p = theme.palette
+        let (solid, outline) = glyph.symbols
+        ZStack {
+            Image(systemName: solid).foregroundStyle(fill ?? p.pkt)
+            Image(systemName: outline).foregroundStyle(p.pktStroke)
+        }
+        .font(.system(size: size * 0.8, weight: .semibold))
+        .frame(width: size, height: size)
+        .shadow(color: .black.opacity(0.25), radius: 1, y: 2)
+        .accessibilityHidden(true)
+    }
+}
+
+extension Glyph {
+    var symbols: (String, String) {
+        switch self {
+        case .ball: ("circle.fill", "circle")
+        case .envelope: ("envelope.fill", "envelope")
+        case .orb: ("circle.circle.fill", "circle.circle")
+        case .plane: ("paperplane.fill", "paperplane")
+        case .mark: ("plus.diamond.fill", "plus.diamond")
+        case .heart: ("heart.fill", "heart")
+        }
+    }
+}
+
+// MARK: - ⌘K
+
+/// Suggestions under the search field.
+struct CommandList: View {
+    @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let p = theme.palette
+        let results = store.commandResults
+        VStack(spacing: 2) {
+            ForEach(results) { r in
+                let on = r.id == min(store.cmdIndex, results.count - 1)
+                Button { store.runCommand(at: r.id) } label: {
+                    HStack(spacing: 10) {
+                        Circle()
+                            .fill(r.kind == .send ? p.c1 : r.kind == .code ? p.c2 : p.muted)
+                            .frame(width: 8, height: 8)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(r.label).font(.system(size: 13, weight: .semibold)).foregroundStyle(p.text)
+                            Text(r.detail).font(.system(size: 11)).foregroundStyle(p.muted)
+                        }
+                        .lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(r.kind.rawValue)
+                            .font(.system(size: 9.5, weight: .heavy))
+                            .tracking(0.8)
+                            .foregroundStyle(p.muted)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(p.field, in: .rect(cornerRadius: 4))
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(on ? p.soft : .clear, in: .rect(cornerRadius: min(theme.traits.radius, 10)))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .onHover { if $0 { store.cmdIndex = r.id } }
+            }
+            if results.isEmpty {
+                Small("No matches. Try a device name, a code, or “settings”.").padding(10)
+            }
+        }
+        .padding(6)
+        .frame(width: 460)
+        .popoverSurface()
+        .transition(.scale(scale: 0.96, anchor: .top).combined(with: .opacity))
+    }
+}
+
+// MARK: - Visibility
+
+/// Who can see this Mac, as three pills under the button.
+struct VisibilityPills: View {
+    @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let p = theme.palette
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(Visibility.allCases) { v in
+                let on = store.settings.visibility == v
+                Button {
+                    store.settings.visibility = v
+                    store.visOpen = false
+                } label: {
+                    HStack(spacing: 8) {
+                        Circle().fill(v == .hidden ? p.muted : v == .myDevices ? p.c2 : p.okFg).frame(width: 8, height: 8)
+                        Text(v.label).font(.system(size: 13, weight: .semibold))
+                        Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).opacity(on ? 1 : 0)
+                    }
+                    .foregroundStyle(on ? p.onAccent : p.text)
+                    .padding(.horizontal, 14)
+                    .frame(height: 34)
+                    .surface(Capsule(), fill: on ? p.accent : p.card, border: p.softBtnBorder, shadows: p.btnShadow)
+                    .shadow(color: .black.opacity(0.18), radius: 10, y: 6)
+                }
+                .buttonStyle(.plain)
+                .help(v.summary)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .transition(.scale(scale: 0.9, anchor: .topTrailing).combined(with: .opacity))
+    }
+}
+
+// MARK: - Toast
+
+struct ToastView: View {
+    @Environment(\.theme) private var theme
+    var text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(theme.palette.win)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(theme.palette.text, in: .rect(cornerRadius: min(theme.traits.controlRadius, 18)))
+            .shadow(color: .black.opacity(0.2), radius: 12, y: 10)
+            .transition(.move(edge: .top).combined(with: .opacity))
+            .accessibilityAddTraits(.updatesFrequently)
+    }
+}
+
+// MARK: - Confirm
+
+struct ConfirmDialog: View {
+    @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
+    var confirmation: Confirmation
+
+    var body: some View {
+        let p = theme.palette
+        ZStack {
+            Color.black.opacity(0.28)
+                .onTapGesture { store.confirm = nil }
+            VStack(spacing: 8) {
+                Image(systemName: "trash")
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(p.warnFg)
+                    .frame(width: 44, height: 44)
+                    .background(p.warnBg, in: .circle)
+                Text(theme.title(confirmation.title))
+                    .font(theme.display(theme.traits.uppercase ? 14 : 16))
+                    .multilineTextAlignment(.center)
+                Text(confirmation.body)
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(p.muted)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 6)
+                HStack(spacing: 8) {
+                    Button { store.confirm = nil } label: {
+                        Text("Cancel").font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity, minHeight: 32)
+                            .foregroundStyle(p.text)
+                            .background(p.field, in: .rect(cornerRadius: theme.smallRadius))
+                            .overlay(RoundedRectangle(cornerRadius: theme.smallRadius).strokeBorder(p.line))
+                    }
+                    .buttonStyle(.plain)
+                    .keyboardShortcut(.cancelAction)
+                    Button { store.confirmed() } label: {
+                        Text(confirmation.action).font(.system(size: 13, weight: .bold)).frame(maxWidth: .infinity, minHeight: 32)
+                            .foregroundStyle(.white)
+                            .background(Color(hex: 0xD93A2B), in: .rect(cornerRadius: theme.smallRadius))
+                    }
+                    .buttonStyle(.plain)
+                    .keyboardShortcut(.defaultAction)
+                }
+            }
+            .foregroundStyle(p.text)
+            .padding(EdgeInsets(top: 20, leading: 18, bottom: 16, trailing: 18))
+            .frame(width: 300)
+            .popoverSurface()
+            .transition(.scale(scale: 0.94).combined(with: .opacity))
+            .accessibilityAddTraits(.isModal)
+        }
+    }
+}
+
+// MARK: - Style change
+
+/// A short curtain in the new style's colors, with its name.
+struct StyleWipe: View {
+    var theme: Theme
+
+    var body: some View {
+        ZStack {
+            StageBackground().environment(\.theme, theme)
+            HStack(spacing: 14) {
+                PacketGlyph(glyph: theme.traits.glyph, size: 44).environment(\.theme, theme)
+                Text(theme.title(theme.traits.name + (theme.dark ? " · Dark" : " · Light")))
+                    .font(theme.display(theme.traits.uppercase ? 28 : 36))
+                    .foregroundStyle(theme.palette.text)
+            }
+            .transition(.scale(scale: 0.6).combined(with: .opacity))
+        }
+        .allowsHitTesting(false)
+    }
+}

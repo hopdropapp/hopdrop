@@ -1,0 +1,150 @@
+import AppKit
+import SwiftUI
+
+/// The menu bar panel: what is in flight, a few devices to send the pocket
+/// to, and ways into the main window.
+struct QuickDrop: View {
+    @Environment(Store.self) private var store
+    @Environment(LookSettings.self) private var look
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        let theme = look.theme(systemDark: colorScheme == .dark, reduceTransparency: reduceTransparency)
+        let p = theme.palette
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(theme.title("Quick drop")).font(theme.display(18)).foregroundStyle(p.text)
+                Spacer(minLength: 12)
+                Text(store.pocket.map { "\($0.name) · \($0.meta)" } ?? "Pocket is empty")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(p.muted)
+                    .lineLimit(1)
+            }
+            ForEach(store.flights.suffix(3)) { f in
+                Button {
+                    store.flipped = false
+                    store.openDetail(f.id)
+                    showMain()
+                } label: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text((f.outgoing ? "→ " : "← ") + store.name(of: f.deviceID)).fontWeight(.semibold).foregroundStyle(p.text)
+                            Spacer()
+                            Text(f.done ? "✓" : f.asking > 0 ? "…" : "\(Int(f.progress))%")
+                                .fontWeight(.bold).foregroundStyle(f.done ? p.okFg : p.ink).monospacedDigit()
+                        }
+                        .font(.system(size: 13))
+                        GeometryReader { g in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(p.track)
+                                Capsule().fill(f.done ? p.okFg : p.arc).frame(width: g.size.width * f.progress / 100)
+                            }
+                        }
+                        .frame(height: 4)
+                        Text(quickSub(f)).font(.system(size: 11.5)).foregroundStyle(p.muted)
+                    }
+                    .padding(10)
+                    .background(p.soft, in: .rect(cornerRadius: theme.smallRadius))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            HStack(spacing: 8) {
+                ForEach(quickDevices) { d in
+                    Button {
+                        store.send(to: d.id)
+                    } label: {
+                        VStack(spacing: 6) {
+                            Image(systemName: d.icon.symbol)
+                                .font(.system(size: 17))
+                                .foregroundStyle(p.bubIcon)
+                                .frame(width: 44, height: 44)
+                                .surface(theme.traits.bubbleShape.shape, fill: p.bub, border: p.bubBorder, shadows: [])
+                            Text(d.name.replacingOccurrences(of: "Studio ", with: ""))
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(p.muted)
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(store.isUnavailable(d))
+                    .help("\(store.verb) your pocket to \(d.name)")
+                }
+            }
+            HStack(spacing: 8) {
+                Button("Receive with code…") {
+                    store.flipped = false
+                    store.open(.me)
+                    store.meTab = 0
+                    showMain()
+                }
+                Button("Open hopdrop") { showMain() }
+            }
+            .buttonStyle(.secondary)
+        }
+        .padding(16)
+        .frame(width: 340)
+        .background(p.card)
+        .environment(\.theme, theme)
+        .tint(p.accent)
+    }
+
+    /// Paired, reachable devices first, at most four.
+    private var quickDevices: [Device] {
+        let all = store.ringIDs.compactMap { store.devices[$0] }.filter { !store.isUnavailable($0) }
+        if store.demo {
+            return ["iphone", "pixel", "mini", "homepc"].compactMap { store.devices[$0] }
+        }
+        return Array((all.filter(\.paired) + all.filter { !$0.paired }).prefix(4))
+    }
+
+    private func quickSub(_ f: Flight) -> String {
+        if f.done { return f.failure ?? (f.outgoing ? "Landed" : "Saved") }
+        if f.asking > 0 { return "Waiting for them to accept" }
+        if f.paused { return "Paused" }
+        let speed = store.demo
+            ? (["lan": "112 MB/s", "direct": "38 MB/s", "relay": "3.1 MB/s"][f.reach.rawValue] ?? "")
+            : (f.rate.map { $0 > 0 ? Format.rate($0) : "starting" } ?? "starting")
+        return speed + " · " + f.reach.route
+    }
+
+    private func showMain() {
+        NSApp.windows.first { $0.className.contains("MenuBarExtra") }?.close()
+        openWindow(id: "main")
+        NSApp.activate()
+    }
+}
+
+/// The menu bar item: the mark, and the overall progress while sending.
+struct QuickDropLabel: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(nsImage: MenuBarIcon.image)
+            if let t = store.totalProgress {
+                Text("\(Int(t))%").monospacedDigit()
+            }
+        }
+    }
+}
+
+/// The logo mark as a template image for the menu bar.
+enum MenuBarIcon {
+    static let image: NSImage = {
+        let content = LogoMark()
+            .stroke(.black, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+            .frame(width: 16, height: 16)
+            .padding(1)
+        let renderer = ImageRenderer(content: content)
+        renderer.scale = 2
+        let image = renderer.nsImage ?? NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: nil)!
+        image.isTemplate = true
+        image.accessibilityDescription = "Hopdrop"
+        return image
+    }()
+}

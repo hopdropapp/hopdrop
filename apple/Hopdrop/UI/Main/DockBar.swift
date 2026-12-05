@@ -1,71 +1,138 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The bottom bar: the pocket, the shelf of earlier batches, and whatever is
-/// in flight right now.
+/// in flight right now. It never flips and never hides.
 struct DockBar: View {
     @Environment(\.theme) private var theme
-    var data: ScreenData
+    @Environment(Store.self) private var store
 
     var body: some View {
-        HStack(spacing: 10) {
-            if let pocket = data.pocket {
-                PocketCard(batch: pocket)
-            } else {
-                EmptyPocket()
+        HStack(spacing: 16) {
+            HStack(spacing: 8) {
+                if let pocket = store.pocket {
+                    PocketCard(batch: pocket)
+                } else {
+                    EmptyPocket()
+                }
+                ForEach(store.shelf.prefix(3)) { ShelfTile(batch: $0) }
+                if !store.shelf.isEmpty { MoreTile() }
             }
-            ForEach(data.shelf) { ShelfTile(batch: $0) }
-            if !data.shelf.isEmpty { MoreTile() }
-            ForEach(data.live) { LiveCard(transfer: $0) }
-            Spacer(minLength: 0)
+            .fixedSize()
+            HStack(spacing: 10) {
+                let chips = Array(store.flights.suffix(5))
+                ForEach(chips) { FlightChip(flight: $0) }
+                if chips.isEmpty {
+                    Text("Nothing in flight. Click a bubble to \(store.verbLower) your pocket there.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(theme.palette.muted)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .clipped()
         }
         .padding(.horizontal, 16)
         .frame(height: 92)
         .background(theme.isGlass ? AnyShapeStyle(.clear) : AnyShapeStyle(theme.palette.win))
         .overlay(alignment: .top) { Rectangle().fill(theme.palette.line).frame(height: 1) }
+        .animation(.spring(duration: 0.3, bounce: 0.25), value: store.flights.map(\.id))
+        .animation(.spring(duration: 0.3, bounce: 0.25), value: store.shelf.map(\.id))
     }
 }
 
+/// Drags a batch onto a bubble, by id.
+private func batchDrag(_ id: String) -> NSItemProvider {
+    NSItemProvider(object: (Drops.batchPrefix + id) as NSString)
+}
+
+// MARK: - Pocket
+
 private struct PocketCard: View {
     @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
     var batch: Batch
+    @State private var wiggle = false
 
     var body: some View {
         let p = theme.palette
+        let sent = batch.sentTo
+        let to = sent.isEmpty
+            ? "Click bubbles to \(store.verbLower)"
+            : "→ " + sent.prefix(2).map { store.name(of: $0) }.joined(separator: ", ") + (sent.count > 2 ? " +\(sent.count - 2)" : "")
         HStack(spacing: 12) {
-            FileStack(kinds: batch.kinds)
+            if batch.kind == .text {
+                Image(systemName: batch.exts.first == "URL" ? "link" : "text.quote")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(p.onAccent)
+                    .frame(width: 44, height: 44)
+                    .background(p.pkt, in: .rect(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(p.pktStroke, lineWidth: 1.5))
+                    .padding(.horizontal, 6)
+            } else {
+                FileStack(kinds: batch.exts)
+            }
             VStack(alignment: .leading, spacing: 1) {
                 Text(theme.title(batch.name)).font(theme.display(15)).foregroundStyle(p.text)
+                    .help(batch.text ?? batch.name)
                 Text(batch.meta).font(.system(size: 11.5)).foregroundStyle(p.muted)
-                Text("Click bubbles to \(theme.traits.verb.lowercased())")
-                    .font(.system(size: 11.5, weight: .semibold)).foregroundStyle(p.ink)
+                Text(to).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(sent.isEmpty ? p.ink : p.okFg)
             }
             .lineLimit(1)
             Spacer(minLength: 4)
             VStack(spacing: 4) {
-                SmallButton(title: "+")
-                SmallButton(title: "New")
+                Button { batch.kind == .text ? store.openText() : store.chooseFiles() } label: { Text("+").frame(minWidth: 28) }
+                    .buttonStyle(.small())
+                    .help(batch.kind == .text ? "Edit or start new text" : "Add files")
+                    .accessibilityLabel(batch.kind == .text ? "Edit or start new text" : "Add files")
+                Button { withAnimation { store.emptyPocket() } } label: { Text("New").frame(minWidth: 28) }
+                    .buttonStyle(.small())
+                    .help("New batch")
+                    .accessibilityLabel("Start a new batch")
             }
+            .fixedSize()
         }
         .padding(.leading, 8)
-        .padding(.trailing, 12)
+        .padding(.trailing, 10)
         .frame(width: 290, height: 64)
         .surface(RoundedRectangle(cornerRadius: theme.traits.radius, style: .continuous),
                  fill: p.card, border: p.cardBorder, shadows: p.btnShadow)
+        .rotationEffect(.degrees(wiggle ? 1.5 : 0))
+        .onChange(of: store.nudge) {
+            withAnimation(.spring(duration: 0.18, bounce: 0.8)) { wiggle = true }
+            withAnimation(.spring(duration: 0.3, bounce: 0.6).delay(0.18)) { wiggle = false }
+        }
+        .onDrag { batchDrag(batch.id) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(batch.name), \(batch.meta)\(sent.isEmpty ? "" : ", sent to \(sent.count)"). Drag onto a device")
     }
 }
 
 private struct EmptyPocket: View {
     @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
+    @State private var targeted = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(theme.title("Empty pocket")).font(theme.display(15))
-            Text("Drop files here, paste, or type a note").font(.system(size: 11.5)).foregroundStyle(theme.palette.muted)
+        let p = theme.palette
+        let shape = RoundedRectangle(cornerRadius: theme.traits.radius, style: .continuous)
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(theme.title("Pocket is empty")).font(theme.display(14)).foregroundStyle(p.text)
+                Text("drop files or").font(.system(size: 11.5)).foregroundStyle(p.muted)
+            }
+            .lineLimit(1)
+            HStack(spacing: 6) {
+                Button("Files") { store.chooseFiles() }.buttonStyle(.small())
+                Button("Text") { store.openText() }.buttonStyle(.small())
+                Button("Paste") { store.paste() }.buttonStyle(.small()).help("⌘V")
+            }
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 14)
         .frame(width: 290, height: 64, alignment: .leading)
-        .background(theme.palette.field, in: .rect(cornerRadius: theme.traits.radius))
-        .overlay(RoundedRectangle(cornerRadius: theme.traits.radius).strokeBorder(theme.palette.ink, style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
+        .background(targeted ? p.soft : p.field, in: shape)
+        .overlay(shape.strokeBorder(p.ink, style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
+        .onDrop(of: [.fileURL, .plainText], isTargeted: $targeted) { Drops.handle($0, store: store, device: nil) }
     }
 }
 
@@ -78,8 +145,9 @@ private struct FileStack: View {
         let p = theme.palette
         let fills = [p.pkt, p.c2, p.card]
         let inks = [p.onAccent, p.c2Text, p.text]
+        let shown = kinds.isEmpty ? ["FILE"] : Array(kinds.prefix(3))
         ZStack {
-            ForEach(Array(kinds.prefix(3).enumerated()), id: \.offset) { i, kind in
+            ForEach(Array(shown.enumerated()), id: \.offset) { i, kind in
                 RoundedRectangle(cornerRadius: 4)
                     .fill(fills[i])
                     .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(p.pktStroke, lineWidth: 1))
@@ -95,90 +163,291 @@ private struct FileStack: View {
     }
 }
 
-private struct SmallButton: View {
-    @Environment(\.theme) private var theme
-    var title: String
-
-    var body: some View {
-        Button {} label: {
-            Text(title)
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(theme.palette.text)
-                .frame(minWidth: 40, minHeight: 24)
-                .padding(.horizontal, 2)
-                .background(theme.palette.field, in: .rect(cornerRadius: min(theme.traits.controlRadius, 12)))
-                .overlay(RoundedRectangle(cornerRadius: min(theme.traits.controlRadius, 12)).strokeBorder(theme.palette.line))
-        }
-        .buttonStyle(.plain)
-    }
-}
+// MARK: - Shelf
 
 private struct ShelfTile: View {
     @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
     var batch: Batch
+    @State private var hovering = false
 
     var body: some View {
         let p = theme.palette
-        VStack(spacing: 4) {
-            Text(batch.kinds.first ?? "")
-                .font(.system(size: 8, weight: .heavy))
-                .foregroundStyle(p.onAccent)
-                .frame(width: 28, height: 28)
-                .background(p.pkt, in: .rect(cornerRadius: 4))
-            Text("→\(batch.sentTo)").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(p.okFg)
+        let shape = RoundedRectangle(cornerRadius: min(theme.traits.radius, 14), style: .continuous)
+        let names = batch.sentTo.map { store.name(of: $0) }.joined(separator: ", ")
+        let tip = batch.name + (batch.sentTo.isEmpty ? ", not sent yet" : ", sent to " + names) + ". Click to use, or drag onto a bubble"
+        Button {
+            store.pickFromShelf(batch)
+        } label: {
+            VStack(spacing: 5) {
+                ExtBadge(text: batch.kind == .text ? "TXT" : batch.exts.first ?? "FILE")
+                Text(batch.sentTo.isEmpty ? "new" : "→ \(batch.sentTo.count)")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(batch.sentTo.isEmpty ? p.muted : p.okFg)
+            }
+            .frame(width: 50, height: 64)
+            .background(p.card, in: shape)
+            .overlay(shape.strokeBorder(p.line))
+            .contentShape(shape)
         }
-        .frame(width: 50, height: 64)
-        .background(p.card, in: .rect(cornerRadius: min(theme.traits.radius, 14)))
-        .overlay(RoundedRectangle(cornerRadius: min(theme.traits.radius, 14)).strokeBorder(p.line))
+        .buttonStyle(.plain)
+        .help(tip)
+        .accessibilityLabel(tip)
+        .onHover { hovering = $0 }
+        .overlay(alignment: .topTrailing) {
+            if hovering {
+                Button {
+                    store.confirm = .shelfItem(id: batch.id, name: batch.name)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 8, weight: .heavy))
+                        .foregroundStyle(p.text)
+                        .frame(width: 18, height: 18)
+                        .background(p.card, in: .circle)
+                        .overlay(Circle().strokeBorder(p.line))
+                }
+                .buttonStyle(.plain)
+                .offset(x: 6, y: -6)
+                .help("Remove from shelf")
+                .accessibilityLabel("Remove \(batch.name) from the shelf")
+            }
+        }
+        .onDrag { batchDrag(batch.id) }
+    }
+}
+
+/// A file type tag on a colored square.
+private struct ExtBadge: View {
+    @Environment(\.theme) private var theme
+    var text: String
+    var size: CGFloat = 28
+
+    var body: some View {
+        Text(text.prefix(4))
+            .font(.system(size: 8, weight: .heavy))
+            .foregroundStyle(theme.palette.onAccent)
+            .frame(width: size, height: size)
+            .background(theme.palette.pkt, in: .rect(cornerRadius: 5))
     }
 }
 
 private struct MoreTile: View {
     @Environment(\.theme) private var theme
-
-    var body: some View {
-        VStack(spacing: 4) {
-            Text("⋯").font(.system(size: 16, weight: .bold))
-            Text("all").font(.system(size: 10.5))
-        }
-        .foregroundStyle(theme.palette.text)
-        .frame(width: 50, height: 64)
-        .background(theme.palette.card, in: .rect(cornerRadius: min(theme.traits.radius, 14)))
-        .overlay(RoundedRectangle(cornerRadius: min(theme.traits.radius, 14)).strokeBorder(theme.palette.line))
-    }
-}
-
-private struct LiveCard: View {
-    @Environment(\.theme) private var theme
-    var transfer: LiveTransfer
+    @Environment(Store.self) private var store
 
     var body: some View {
         let p = theme.palette
-        HStack(spacing: 12) {
-            Circle().fill(p.arc).frame(width: 14, height: 14)
-                .overlay(Circle().strokeBorder(p.pktStroke.opacity(0.6), lineWidth: 1))
-            VStack(alignment: .leading, spacing: 3) {
-                HStack {
-                    Text((transfer.outgoing ? "→ " : "← ") + transfer.title)
-                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(p.text)
-                    Spacer()
-                    Text("\(Int(transfer.fraction * 100))%")
-                        .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(p.ink).monospacedDigit()
+        let n = store.shelf.count
+        let shape = RoundedRectangle(cornerRadius: min(theme.traits.radius, 14), style: .continuous)
+        Button {
+            withAnimation(.spring(duration: 0.25)) {
+                store.textOpen = false
+                store.shelfOpen.toggle()
+            }
+        } label: {
+            VStack(spacing: 4) {
+                Text(n > 3 ? "+\(n - 3)" : "⋯").font(.system(size: 15, weight: .bold))
+                Text(n > 3 ? "more" : "all").font(.system(size: 10.5))
+            }
+            .foregroundStyle(p.text)
+            .frame(width: 50, height: 64)
+            .background(p.card, in: shape)
+            .overlay(shape.strokeBorder(store.shelfOpen ? p.accent : p.line, lineWidth: store.shelfOpen ? 2 : 1))
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .help(n == 1 ? "Show the batch on the shelf" : "Show all \(n) batches on the shelf")
+        .accessibilityLabel(n == 1 ? "Show the batch on the shelf" : "Show all \(n) batches on the shelf")
+    }
+}
+
+// MARK: - Flights
+
+private struct FlightChip: View {
+    @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
+    var flight: Flight
+
+    var body: some View {
+        let p = theme.palette
+        let f = flight
+        let selected = store.lane == .detail && store.detailID == f.id && !store.flipped
+        let pct = f.done ? "✓" : f.asking > 0 ? "…" : "\(Int(f.progress))%"
+        Button {
+            withAnimation(.spring(duration: 0.3)) {
+                store.flipped = false
+                store.openDetail(f.id)
+            }
+        } label: {
+            HStack(spacing: 10) {
+                PacketGlyph(glyph: theme.traits.glyph, size: 16, fill: f.done ? p.okFg : p.pkt)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text((f.outgoing ? "→ " : "← ") + store.name(of: f.deviceID))
+                            .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(p.text)
+                        Spacer(minLength: 0)
+                        Text(pct).font(.system(size: 12, weight: .bold)).foregroundStyle(f.done ? p.okFg : p.ink).monospacedDigit()
+                    }
+                    Text(f.title + " · " + Self.sub(f, store: store))
+                        .font(.system(size: 11)).foregroundStyle(p.muted)
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(p.track)
+                            Capsule().fill(f.done ? p.okFg : p.arc).frame(width: g.size.width * f.progress / 100)
+                        }
+                    }
+                    .frame(height: 4)
+                    .animation(.linear(duration: 0.4), value: f.progress)
                 }
-                Text(transfer.detail).font(.system(size: 11.5)).foregroundStyle(p.muted)
-                GeometryReader { g in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(p.track)
-                        Capsule().fill(p.arc).frame(width: g.size.width * transfer.fraction)
+                .lineLimit(1)
+            }
+            .padding(.horizontal, 12)
+            .frame(width: 224, height: 58)
+            .background(selected ? p.soft : p.card, in: .rect(cornerRadius: min(theme.traits.radius, 14)))
+            .overlay(RoundedRectangle(cornerRadius: min(theme.traits.radius, 14))
+                .strokeBorder(selected ? p.accent : p.line, lineWidth: selected ? 2 : 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Drag onto a bubble to send this batch there too")
+        .onDrag { f.batch.map { batchDrag($0.id) } ?? NSItemProvider() }
+        .transition(.scale(scale: 0.8).combined(with: .opacity))
+    }
+
+    static func sub(_ f: Flight, store: Store) -> String {
+        if f.done {
+            if let failure = f.failure { return failure }
+            return f.outgoing ? "Landed" : "Saved to \(f.folder ?? "Downloads")"
+        }
+        if f.asking > 0 { return "Waiting for them to accept" }
+        if f.paused { return "Paused" }
+        let speed = store.demo
+            ? (["lan": "112 MB/s", "direct": "38 MB/s", "relay": "3.1 MB/s"][f.reach.rawValue] ?? "")
+            : (f.rate.map { $0 > 0 ? Format.rate($0) : "starting" } ?? "starting")
+        return speed + " · " + f.reach.route
+    }
+}
+
+// MARK: - Popovers above the dock
+
+/// Every batch on the shelf.
+struct ShelfPopover: View {
+    @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let p = theme.palette
+        let n = store.shelf.count
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Kicker(text: "Shelf · \(n) \(n == 1 ? "batch" : "batches")")
+                Spacer()
+                CloseButton { withAnimation { store.shelfOpen = false } }
+            }
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(store.shelf) { b in
+                        let names = b.sentTo.map { store.name(of: $0) }.joined(separator: ", ")
+                        HStack(spacing: 10) {
+                            Button { store.pickFromShelf(b) } label: {
+                                HStack(spacing: 10) {
+                                    ExtBadge(text: b.kind == .text ? "TXT" : b.exts.first ?? "FILE", size: 26)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(b.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(p.text)
+                                        Text(b.meta + " · " + (b.sentTo.isEmpty ? "not sent yet" : "sent to " + names))
+                                            .font(.system(size: 11))
+                                            .foregroundStyle(b.sentTo.isEmpty ? p.muted : p.okFg)
+                                    }
+                                    .lineLimit(1)
+                                    Spacer(minLength: 0)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(RowButtonStyle())
+                            .help("Put in pocket, or drag onto a bubble")
+                            .onDrag { batchDrag(b.id) }
+                            Button { store.confirm = .shelfItem(id: b.id, name: b.name) } label: {
+                                Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(p.muted)
+                                    .frame(width: 22, height: 22).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .help("Remove from shelf")
+                            .accessibilityLabel("Remove \(b.name) from the shelf")
+                        }
+                        .padding(.vertical, 2)
+                        if b.id != store.shelf.last?.id { Divider().overlay(p.line) }
                     }
                 }
-                .frame(height: 4)
             }
-            .lineLimit(1)
+            .frame(maxHeight: 260)
+            .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Small("Removing keeps files and History")
+                Spacer()
+                Button("Clear shelf") { store.confirm = .shelfAll(count: n) }.buttonStyle(.small())
+            }
         }
-        .padding(.horizontal, 14)
-        .frame(width: 220, height: 64)
-        .background(p.card, in: .rect(cornerRadius: min(theme.traits.radius, 14)))
-        .overlay(RoundedRectangle(cornerRadius: min(theme.traits.radius, 14)).strokeBorder(p.line))
+        .padding(14)
+        .frame(width: 340)
+        .popoverSurface()
+        .transition(.scale(scale: 0.94, anchor: .bottomLeading).combined(with: .opacity))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("All batches")
+    }
+}
+
+/// Write text to send.
+struct TextComposer: View {
+    @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        @Bindable var store = store
+        let p = theme.palette
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Kicker(text: "Text")
+                Spacer()
+                CloseButton { withAnimation { store.textOpen = false } }
+            }
+            ZStack(alignment: .topLeading) {
+                if store.textDraft.isEmpty {
+                    Text("Type or paste. It arrives as text they can copy, not as a file.")
+                        .font(.system(size: 13))
+                        .foregroundStyle(p.muted)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                        .allowsHitTesting(false)
+                }
+                TextEditor(text: $store.textDraft)
+                    .font(.system(size: 13))
+                    .foregroundStyle(p.text)
+                    .scrollContentBackground(.hidden)
+                    .scrollIndicators(.never)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 8)
+                    .focused($focused)
+                    .accessibilityLabel("Text to send")
+            }
+            .frame(height: 96)
+            .background(p.field, in: .rect(cornerRadius: theme.smallRadius))
+            .overlay(RoundedRectangle(cornerRadius: theme.smallRadius).strokeBorder(focused ? p.accent : p.line))
+            HStack {
+                Small(store.textDraft.isEmpty ? "Arrives as copyable text" : "\(store.textDraft.count) characters")
+                Spacer()
+                Button("Put in pocket") { withAnimation { store.putText() } }
+                    .buttonStyle(.small(.primary))
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(store.textDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(14)
+        .frame(width: 340)
+        .popoverSurface()
+        .onAppear { focused = true }
+        .transition(.scale(scale: 0.94, anchor: .bottomLeading).combined(with: .opacity))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Write text")
     }
 }

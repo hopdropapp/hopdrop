@@ -1,31 +1,55 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The orbit: you in the middle, devices on the same network on the inner
 /// ring, devices elsewhere on the outer ring.
 struct StageView: View {
     @Environment(\.theme) private var theme
-    var data: ScreenData
+    @Environment(Store.self) private var store
     /// Width kept free on the right for the side card.
     var reservedRight: CGFloat
-    var onTapDevice: (StageDevice) -> Void = { _ in }
 
     var body: some View {
         GeometryReader { geo in
             let g = Geometry(size: geo.size, reservedRight: reservedRight)
+            let layout = store.crowded ? store.crowdLayout() : nil
+            let seated = layout?.seated ?? store.ringIDs.compactMap { store.devices[$0] }
             ZStack(alignment: .topLeading) {
                 rings(g)
                 ringLabel(theme.traits.farLabel, at: CGPoint(x: g.center.x - 60 * g.scale, y: g.center.y - g.far.height))
                 ringLabel(theme.traits.nearLabel, at: CGPoint(x: g.center.x - 60 * g.scale, y: g.center.y - g.near.height))
-                arcs(g)
-                ForEach(data.devices) { device in
-                    DeviceBubble(device: device) { onTapDevice(device) }
-                        .position(g.point(device.ring, device.angle))
+                if store.liveFlights.contains(where: { $0.reach == .relay }) {
+                    relayBadge.position(g.relay)
                 }
-                YouBubble(name: data.deviceName, visible: data.visible, sending: data.sending)
-                    .position(g.center)
-                AddBubble()
-                    .position(g.point(.far, 72))
+                connector(g, size: geo.size, seated: seated)
+                FlightPaths(g: g, seated: seated)
+                YouBubble(name: store.deviceName, visible: store.settings.visibility != .hidden,
+                          detail: store.settings.visibility == .hidden ? "hidden" : store.settings.visibility == .everyone ? "visible" : "devices only",
+                          sending: store.totalProgress.map { $0 / 100 }) {
+                    withAnimation { store.toggle(.me) }
+                }
+                .position(g.center)
+                ForEach(Array(seated.enumerated()), id: \.element.id) { i, d in
+                    DeviceBubble(device: d, index: i)
+                        .position(g.point(d.ring, d.angle))
+                }
+                if let layout { clusters(layout, g) }
+                AddBubble { withAnimation { store.toggle(.invite) } }
+                    .position(g.point(.far, store.crowded ? CrowdLayout.addAngle : store.samState == .paired ? 40 : 75))
+                if let k = store.knock {
+                    KnockBubble(knock: k) { withAnimation { store.lane = .incoming } }
+                        .position(g.point(.far, 140))
+                        .transition(.scale.combined(with: .opacity))
+                }
+                if let toast = store.toast {
+                    ToastView(text: toast)
+                        .fixedSize()
+                        .position(x: g.center.x, y: 30)
+                        .id(toast)
+                }
             }
+            .animation(.spring(duration: 0.35, bounce: 0.3), value: store.knock)
+            .animation(.easeOut(duration: 0.25), value: store.toast)
         }
     }
 
@@ -39,6 +63,7 @@ struct StageView: View {
                 .frame(width: g.near.width * 2, height: g.near.height * 2)
                 .position(g.center)
         }
+        .allowsHitTesting(false)
     }
 
     private func ringLabel(_ text: String, at point: CGPoint) -> some View {
@@ -48,24 +73,77 @@ struct StageView: View {
             .foregroundStyle(theme.palette.muted)
             .padding(.horizontal, 10)
             .padding(.vertical, 3)
-            .background(theme.palette.labelBg, in: .capsule)
+            .background(theme.palette.labelBg.opacity(0.7), in: .capsule)
             .position(point)
+            .allowsHitTesting(false)
     }
 
-    /// A dotted flight path from you to every device with something in flight.
-    private func arcs(_ g: Geometry) -> some View {
-        Canvas { ctx, _ in
-            for d in data.devices where d.progress != nil {
-                let end = g.point(d.ring, d.angle)
-                var path = Path()
-                path.move(to: g.center)
-                let mid = CGPoint(x: (g.center.x + end.x) / 2 - 30, y: min(g.center.y, end.y) - 10)
-                path.addQuadCurve(to: end, control: mid)
-                ctx.stroke(path, with: .color(theme.palette.arc),
-                           style: StrokeStyle(lineWidth: theme.traits.arcWidth, lineCap: .round, dash: theme.traits.arcDash))
-            }
+    private var relayBadge: some View {
+        let p = theme.palette
+        return HStack(spacing: 6) {
+            Image(systemName: "cloud").foregroundStyle(p.warnFg)
+            Text("Relay · n0 public").foregroundStyle(p.warnFg)
         }
+        .font(.system(size: 11.5, weight: .semibold))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(p.warnBg, in: .capsule)
         .allowsHitTesting(false)
+    }
+
+    /// A dotted line from what you clicked to its card.
+    @ViewBuilder
+    private func connector(_ g: Geometry, size: CGSize, seated: [Device]) -> some View {
+        let anchor: CGPoint? = {
+            switch store.shownLane {
+            case .me: return CGPoint(x: g.center.x + 46, y: g.center.y - 30)
+            case .invite:
+                let a = store.crowded ? CrowdLayout.addAngle : store.samState == .paired ? 40 : 75
+                let p = g.point(.far, a)
+                return CGPoint(x: p.x + 30, y: p.y)
+            case .incoming:
+                let p = g.point(.far, 140)
+                return CGPoint(x: p.x + 30, y: p.y)
+            case .detail:
+                guard let f = store.detailFlight, let d = seated.first(where: { $0.id == f.deviceID }) else { return nil }
+                let p = g.point(d.ring, d.angle)
+                return CGPoint(x: p.x + 30, y: p.y)
+            default: return nil
+            }
+        }()
+        if let a = anchor {
+            let end = CGPoint(x: size.width - reservedRight + 16, y: 44)
+            Path { path in
+                path.move(to: a)
+                path.addCurve(to: end, control1: CGPoint(x: a.x + 120, y: a.y), control2: CGPoint(x: end.x - 74, y: end.y))
+            }
+            .stroke(theme.palette.muted.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [3, 5]))
+            .allowsHitTesting(false)
+        }
+    }
+
+    @ViewBuilder
+    private func clusters(_ layout: CrowdLayout, _ g: Geometry) -> some View {
+        ForEach(layout.groups) { group in
+            ClusterBubble(icon: store.devices[group.ids[0]]?.icon.symbol, count: nil, name: group.owner,
+                          detail: "\(group.ids.count) devices", stacked: true) {
+                store.openCrowd(filter: "owner:" + group.owner)
+            }
+            .position(g.point(group.ring, group.angle))
+        }
+        if !layout.rest.isEmpty {
+            ClusterBubble(icon: nil, count: "+\(layout.rest.count)", name: "More nearby", detail: "Find, pin") {
+                store.openCrowd(filter: nil)
+            }
+            .position(g.point(.far, CrowdLayout.moreAngle))
+        }
+        if !layout.offline.isEmpty {
+            ClusterBubble(icon: nil, count: "\(layout.offline.count)", name: "\(layout.offline.count) offline",
+                          detail: "Not taking a seat", dashed: true) {
+                store.openCrowd(filter: "off")
+            }
+            .position(g.point(.far, CrowdLayout.offAngle))
+        }
     }
 
     /// Where things sit, scaled from the design's 1200 × 550 stage.
@@ -83,7 +161,10 @@ struct StageView: View {
             far = CGSize(width: 320 * scale, height: 205 * scale)
         }
 
-        func point(_ ring: StageDevice.Ring, _ angle: Double) -> CGPoint {
+        /// Where relayed paths bend, top right of the orbit.
+        var relay: CGPoint { CGPoint(x: center.x + 250 * scale, y: center.y - 224 * scale) }
+
+        func point(_ ring: Ring, _ angle: Double) -> CGPoint {
             let r = ring == .near ? near : far
             let a = angle * .pi / 180
             return CGPoint(x: center.x + r.width * cos(a), y: center.y + r.height * sin(a))
@@ -91,50 +172,176 @@ struct StageView: View {
     }
 }
 
-/// A device on the ring, with its name underneath.
-struct DeviceBubble: View {
+// MARK: - Flight paths
+
+/// Arcs from you to every device with something in flight, and the packet
+/// riding each one.
+private struct FlightPaths: View {
     @Environment(\.theme) private var theme
-    var device: StageDevice
-    var action: () -> Void
-    @State private var hovering = false
+    @Environment(Store.self) private var store
+    var g: StageView.Geometry
+    var seated: [Device]
 
     var body: some View {
         let p = theme.palette
+        let items: [(Flight, Path)] = store.liveFlights.compactMap { f in
+            guard let d = seated.first(where: { $0.id == f.deviceID }) else { return nil }
+            return (f, path(for: f, to: g.point(d.ring, d.angle)))
+        }
+        ZStack {
+            ForEach(items, id: \.0.id) { f, path in
+                path.stroke(p.arc, style: StrokeStyle(lineWidth: theme.traits.arcWidth, lineCap: .round,
+                                                      dash: f.asking > 0 ? [4, 8] : theme.traits.arcDash))
+            }
+            TimelineView(.animation(paused: !items.contains { $0.0.flowing })) { ctx in
+                let t = ctx.date.timeIntervalSinceReferenceDate
+                ZStack {
+                    ForEach(items, id: \.0.id) { f, path in
+                        if f.flowing {
+                            let dur = f.reach == .lan ? 0.9 : f.reach == .direct ? 1.5 : 2.6
+                            let phase = (t / dur).truncatingRemainder(dividingBy: 1)
+                            let eased = phase < 0.5 ? 2 * phase * phase : 1 - pow(-2 * phase + 2, 2) / 2
+                            if let point = path.trimmedPath(from: 0, to: max(0.001, eased)).currentPoint {
+                                PacketGlyph(glyph: theme.traits.glyph).position(point)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func path(for f: Flight, to end: CGPoint) -> Path {
+        let c = g.center
+        var path = Path()
+        if f.reach == .relay {
+            let r = g.relay
+            let mid1 = CGPoint(x: (c.x + r.x) / 2 - 40 * g.scale, y: r.y - 10 * g.scale)
+            let mid2 = CGPoint(x: r.x + 70 * g.scale, y: (r.y + end.y) / 2 - 20 * g.scale)
+            if f.outgoing {
+                path.move(to: c)
+                path.addQuadCurve(to: r, control: mid1)
+                path.addQuadCurve(to: end, control: mid2)
+            } else {
+                path.move(to: end)
+                path.addQuadCurve(to: r, control: mid2)
+                path.addQuadCurve(to: c, control: mid1)
+            }
+        } else {
+            let q = CGPoint(x: (c.x + end.x) / 2, y: min(c.y, end.y) - 80 * g.scale)
+            path.move(to: f.outgoing ? c : end)
+            path.addQuadCurve(to: f.outgoing ? end : c, control: q)
+        }
+        return path
+    }
+}
+
+// MARK: - Bubbles
+
+/// Makes a view bob gently, offset in time by `index`.
+private struct Bob: ViewModifier {
+    var index: Int
+    @State private var up = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .offset(y: up ? -3 : 3)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 2.1).repeatForever(autoreverses: true).delay(Double(index) * 0.41)) { up = true }
+            }
+    }
+}
+
+/// A device on the ring, with its name and status underneath.
+struct DeviceBubble: View {
+    @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
+    var device: Device
+    var index: Int
+    @State private var hovering = false
+    @State private var targeted = false
+
+    var body: some View {
+        let p = theme.palette
+        let d = device
         let shape = theme.traits.bubbleShape.shape
+        let flight = store.lastFlight(for: d.id)
+        let active = flight.map { !$0.done } ?? false
+        let off = store.isUnavailable(d)
+        let got = store.pocket?.sentTo.contains(d.id) ?? false
+        let status = statusText(flight)
         VStack(spacing: 6) {
-            Button(action: action) {
-                Image(systemName: device.icon.symbol)
+            Button { store.send(to: d.id) } label: {
+                Image(systemName: d.icon.symbol)
                     .font(.system(size: 20, weight: .regular))
                     .foregroundStyle(p.bubIcon)
                     .frame(width: 56, height: 56)
-                    .surface(shape, fill: p.bub,
-                             border: device.ring == .far ? (p.bubFarBorder ?? p.bubBorder) : p.bubBorder,
+                    .surface(shape, fill: p.bub, border: d.ring == .far ? (p.bubFarBorder ?? p.bubBorder) : p.bubBorder,
                              shadows: p.bubShadow)
-                    .overlay { progressRing(shape) }
-                    .scaleEffect(hovering ? 1.06 : 1)
-                    .animation(.spring(duration: 0.25, bounce: 0.4), value: hovering)
+                    .overlay {
+                        if let f = flight, active, f.asking == 0 {
+                            shape.inset(by: -5)
+                                .trim(from: 0, to: f.progress / 100)
+                                .stroke(p.arc, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                                .animation(.linear(duration: 0.4), value: f.progress)
+                        }
+                    }
+                    .overlay {
+                        if targeted {
+                            shape.inset(by: -9).stroke(p.accent, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                        }
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        if got {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 9, weight: .heavy))
+                                .foregroundStyle(.white)
+                                .frame(width: 18, height: 18)
+                                .background(p.okFg, in: .circle)
+                                .offset(x: 4, y: -4)
+                        }
+                    }
+                    .scaleEffect(hovering || targeted ? 1.06 : 1)
+                    .animation(.spring(duration: 0.25, bounce: 0.4), value: hovering || targeted)
+                    .opacity(off ? 0.45 : 1)
             }
             .buttonStyle(.plain)
             .onHover { hovering = $0 }
-            .opacity(device.reach == .offline ? 0.45 : 1)
+            .help(off ? "\(d.name) is unavailable" : got ? "\(d.name) already has this batch" : "\(store.verb) your pocket to \(d.name)")
+            .accessibilityLabel(off ? "\(d.name), unavailable" : got ? "\(d.name), already has this batch" : "\(store.verb) your pocket to \(d.name)")
+            .onDrop(of: [.fileURL, .plainText], isTargeted: $targeted) { providers in
+                Drops.handle(providers, store: store, device: d.id)
+            }
 
-            BubbleLabel(title: device.name, detail: device.speed.map { s in
-                "\(Int((device.progress ?? 0) * 100))% · \(s)"
-            } ?? device.detail, highlight: device.progress != nil)
+            BubbleLabel(title: d.name, detail: status.text, color: status.color)
         }
         .frame(width: 170)
         .offset(y: 20)
+        .modifier(Bob(index: index))
     }
 
-    @ViewBuilder
-    private func progressRing(_ shape: AnyInsettableShape) -> some View {
-        if let progress = device.progress {
-            shape.inset(by: -5)
-                .trim(from: 0, to: progress)
-                .stroke(theme.palette.arc, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .allowsHitTesting(false)
+    private func statusText(_ f: Flight?) -> (text: String, color: Color?) {
+        let p = theme.palette
+        let d = device
+        if let f, !f.done {
+            if f.asking > 0 { return ("Asking…", p.ink) }
+            if f.paused { return ("Paused · \(Int(f.progress))%", p.ink) }
+            let speed = store.demo
+                ? (["lan": "112 MB/s", "direct": "38 MB/s", "relay": "3.1 MB/s"][f.reach.rawValue] ?? "")
+                : (f.rate.map { $0 > 0 ? Format.rate($0) : "starting" } ?? "")
+            return ("\(Int(f.progress))% · \(speed)", p.ink)
         }
+        if let f, f.done {
+            if let failure = f.failure { return (failure, p.warnFg) }
+            return (f.outgoing ? "Landed ✓" : "Received ✓", p.okFg)
+        }
+        if d.localSend && !store.settings.localSend { return ("LocalSend is off", nil) }
+        if store.isBlocked(d) { return (store.settings.reach == .localOnly ? "Outside this network" : "Needs the relay", nil) }
+        return ("\(d.kind) · \(d.reach.label)", nil)
     }
 }
 
@@ -143,7 +350,7 @@ struct BubbleLabel: View {
     @Environment(\.theme) private var theme
     var title: String
     var detail: String
-    var highlight = false
+    var color: Color?
 
     var body: some View {
         VStack(spacing: 1) {
@@ -151,14 +358,15 @@ struct BubbleLabel: View {
                 .font(theme.display(13))
                 .foregroundStyle(theme.palette.text)
             Text(detail)
-                .font(.system(size: 11, weight: highlight ? .semibold : .regular))
-                .foregroundStyle(highlight ? theme.palette.ink : theme.palette.muted)
+                .font(.system(size: 11, weight: color == nil ? .regular : .semibold))
+                .foregroundStyle(color ?? theme.palette.muted)
         }
         .lineLimit(1)
         .fixedSize()
         .padding(.horizontal, 9)
         .padding(.vertical, 3)
-        .background(theme.palette.labelBg, in: .rect(cornerRadius: 10))
+        .background(theme.palette.labelBg.opacity(0.5), in: .rect(cornerRadius: 10))
+        .allowsHitTesting(false)
     }
 }
 
@@ -169,8 +377,11 @@ struct YouBubble: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var name: String
     var visible: Bool
+    var detail: String
     /// Average progress of outgoing transfers, or nil when nothing is flowing.
     var sending: Double?
+    var action: () -> Void
+    @State private var hovering = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -183,6 +394,7 @@ struct YouBubble: View {
                             pulse(phase: ((t + 1.4) / 2.8).truncatingRemainder(dividingBy: 1))
                         }
                     }
+                    .allowsHitTesting(false)
                 }
                 if let sending {
                     RoundedRectangle(cornerRadius: 30, style: .continuous)
@@ -196,13 +408,22 @@ struct YouBubble: View {
                             center: .center, startAngle: .degrees(-90), endAngle: .degrees(270)))
                         .frame(width: 108, height: 108)
                         .opacity(0.9)
+                        .animation(.linear(duration: 0.4), value: sending)
                 }
-                LogoTile(size: 92)
-                    .shadow(color: .black.opacity(0.2), radius: 5, y: 6)
-                    .opacity(visible ? 1 : 0.55)
+                Button(action: action) {
+                    LogoTile(size: 92)
+                        .shadow(color: .black.opacity(0.2), radius: 5, y: 6)
+                        .opacity(visible ? 1 : 0.55)
+                        .scaleEffect(hovering ? 1.04 : 1)
+                        .animation(.spring(duration: 0.25, bounce: 0.4), value: hovering)
+                }
+                .buttonStyle(.plain)
+                .onHover { hovering = $0 }
+                .help("Receive: a code, a link or your QR")
+                .accessibilityLabel("This Mac: receive files")
             }
             .frame(width: 120, height: 120)
-            BubbleLabel(title: "You", detail: "\(name) · \(visible ? "visible" : "hidden")")
+            BubbleLabel(title: "You", detail: "\(name) · \(detail)")
                 .padding(.top, -2)
         }
         .offset(y: 26)
@@ -220,10 +441,12 @@ struct YouBubble: View {
 /// Pair with someone far away: code, QR or manual.
 struct AddBubble: View {
     @Environment(\.theme) private var theme
+    var action: () -> Void
+    @State private var hovering = false
 
     var body: some View {
         VStack(spacing: 6) {
-            Button {} label: {
+            Button(action: action) {
                 Image(systemName: "plus")
                     .font(.system(size: 20, weight: .light))
                     .foregroundStyle(theme.palette.text)
@@ -232,8 +455,13 @@ struct AddBubble: View {
                         theme.traits.bubbleShape.shape
                             .strokeBorder(theme.palette.text.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
                     }
+                    .contentShape(theme.traits.bubbleShape.shape)
+                    .scaleEffect(hovering ? 1.06 : 1)
+                    .animation(.spring(duration: 0.25, bounce: 0.4), value: hovering)
             }
             .buttonStyle(.plain)
+            .onHover { hovering = $0 }
+            .accessibilityLabel("Send to someone far away")
             BubbleLabel(title: "Someone far away", detail: "Code · QR · Manual")
         }
         .frame(width: 170)
@@ -241,14 +469,153 @@ struct AddBubble: View {
     }
 }
 
-extension StageDevice.Icon {
-    var symbol: String {
-        switch self {
-        case .phone: "iphone"
-        case .tablet: "ipad"
-        case .laptop: "laptopcomputer"
-        case .desktop: "desktopcomputer"
-        case .mini: "macmini"
+/// Someone knocking: a bubble with a warm halo.
+struct KnockBubble: View {
+    @Environment(\.theme) private var theme
+    var knock: Knock
+    var action: () -> Void
+    @State private var pulse = false
+
+    var body: some View {
+        let p = theme.palette
+        let shape = theme.traits.bubbleShape.shape
+        VStack(spacing: 6) {
+            Button(action: action) {
+                Image(systemName: knock.icon.symbol)
+                    .font(.system(size: 20))
+                    .foregroundStyle(p.bubIcon)
+                    .frame(width: 56, height: 56)
+                    .surface(shape, fill: p.bub, border: Stroke(width: 2, dash: [], color: p.warnFg), shadows: p.bubShadow)
+                    .background {
+                        shape.fill(p.warnBg).frame(width: 84, height: 84)
+                            .scaleEffect(pulse ? 1.08 : 0.94)
+                            .opacity(0.8)
+                    }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(knock.deviceName) wants to send you files")
+            BubbleLabel(title: knock.deviceName, detail: "Knocking · \(knock.items.count) \(knock.items.count == 1 ? "item" : "items")",
+                        color: p.warnFg)
         }
+        .frame(width: 170)
+        .offset(y: 20)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { pulse = true }
+        }
+    }
+}
+
+/// A seat for several devices: someone's group, "+12 more", or the offline count.
+struct ClusterBubble: View {
+    @Environment(\.theme) private var theme
+    var icon: String?
+    var count: String?
+    var name: String
+    var detail: String
+    var stacked = false
+    var dashed = false
+    var action: () -> Void
+
+    var body: some View {
+        let p = theme.palette
+        let shape = theme.traits.bubbleShape.shape
+        VStack(spacing: 6) {
+            Button(action: action) {
+                Group {
+                    if let icon {
+                        Image(systemName: icon).font(.system(size: 20)).foregroundStyle(p.bubIcon)
+                    } else if let count {
+                        Text(count).font(.system(size: 17, weight: .heavy)).foregroundStyle(dashed ? p.muted : p.text)
+                    }
+                }
+                .frame(width: 56, height: 56)
+                .background {
+                    if dashed {
+                        shape.strokeBorder(p.muted, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                    } else {
+                        ZStack {
+                            if stacked {
+                                shape.fill(p.bub).overlay(shape.strokeBorder(p.line)).offset(x: 5, y: -5)
+                            }
+                            shape.fill(stacked ? p.bub : p.soft)
+                                .overlay(shape.strokeBorder(p.bubBorder.color, lineWidth: max(1, p.bubBorder.width)))
+                        }
+                    }
+                }
+                .contentShape(shape)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(name), \(detail)")
+            BubbleLabel(title: name, detail: detail)
+        }
+        .frame(width: 170)
+        .offset(y: 20)
+    }
+}
+
+// MARK: - Drops
+
+/// What happens when something is dropped on a bubble or the window.
+enum Drops {
+    static let batchPrefix = "hopdrop-batch:"
+
+    /// Drop on a device: an internal batch is sent there; files go into a
+    /// new batch and are sent. With no device, things go into the pocket.
+    static func handle(_ providers: [NSItemProvider], store: Store, device: String?) -> Bool {
+        let fileProviders = providers.filter { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }
+        if fileProviders.isEmpty,
+           let p = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) }) {
+            _ = p.loadObject(ofClass: NSString.self) { obj, _ in
+                guard let s = obj as? String else { return }
+                Task { @MainActor in
+                    if s.hasPrefix(batchPrefix) {
+                        let id = String(s.dropFirst(batchPrefix.count))
+                        guard let b = store.batch(withID: id) else { return }
+                        if let device { store.send(to: device, batch: b) } else { store.activate(b) }
+                    } else {
+                        store.activate(store.textBatch(s))
+                        if let device { store.send(to: device) }
+                    }
+                }
+            }
+            return true
+        }
+        guard !fileProviders.isEmpty else { return false }
+        let group = DispatchGroup()
+        let collected = URLBox()
+        for p in fileProviders {
+            group.enter()
+            _ = p.loadObject(ofClass: URL.self) { url, _ in
+                if let url { collected.append(url) }
+                group.leave()
+            }
+        }
+        group.notify(queue: .main) {
+            let urls = collected.urls
+            MainActor.assumeIsolated {
+                guard !urls.isEmpty else { return }
+                store.addFiles(urls)
+                if let device { store.send(to: device) }
+            }
+        }
+        return true
+    }
+}
+
+/// Collects URLs from item providers on any thread.
+private final class URLBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var list: [URL] = []
+
+    func append(_ url: URL) {
+        lock.lock()
+        list.append(url)
+        lock.unlock()
+    }
+
+    var urls: [URL] {
+        lock.lock()
+        defer { lock.unlock() }
+        return list
     }
 }
