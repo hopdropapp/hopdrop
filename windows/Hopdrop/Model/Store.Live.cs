@@ -109,12 +109,17 @@ public sealed partial class Store
             if (Knock?.Id != offer.TransferId)
             {
                 var items = offer.Files.Take(5).Select(f => new Knock.Item(f.Path, Format.Bytes((long)f.Size))).ToList();
-                if (offer.Texts.Count > 0) items.Add(new Knock.Item(offer.Texts.Count == 1 ? "A note" : $"{offer.Texts.Count} notes", "text"));
+                // Notes show what they say, so you know what you're accepting.
+                foreach (var t in offer.Texts.Take(3))
+                    items.Add(new Knock.Item("“" + (t.Length > 60 ? t[..60].ReplaceLineEndings(" ") + "…" : t.ReplaceLineEndings(" ")) + "”", "text"));
                 var count = offer.Files.Count + offer.Texts.Count;
+                var what = offer.Files.Count == 0
+                    ? (offer.Texts.Count == 1 ? "a note" : $"{offer.Texts.Count} notes")
+                    : $"{count} {(count == 1 ? "item" : "items")} · {Format.Bytes((long)offer.TotalBytes)}";
                 Knock = new Knock
                 {
                     Id = offer.TransferId, DeviceName = offer.From.Name, Icon = IconOf(offer.From.Kind), Items = items,
-                    Summary = $"{count} {(count == 1 ? "item" : "items")} · {Format.Bytes((long)offer.TotalBytes)}",
+                    Summary = what,
                     // Only worth checking with someone not paired yet.
                     SafetyNumber = offer.From.Paired ? null : offer.SafetyNumber, Texts = offer.Texts,
                 };
