@@ -231,6 +231,7 @@ pub(crate) async fn redeem(shared: &Arc<Shared>, input: &str) -> Result<Peer, Co
             let addr = shared.dht.lookup_pickup(words).await?.ok_or(CoreError::Refused {
                 message: "no one is waiting with that code; check the words, or ask for a new one".into(),
             })?;
+            shared.redeeming.lock().unwrap().insert(words, addr.id);
             (addr, codes::words_token(words), Via::Words)
         }
         Code::Link { id, token } => {
@@ -244,9 +245,16 @@ pub(crate) async fn redeem(shared: &Arc<Shared>, input: &str) -> Result<Peer, Co
         return Err(CoreError::InvalidInput { message: "that is this device's own code".into() });
     }
 
-    let conn = dial(shared, addr).await?;
-    let result = greet(shared, &conn, token, via).await;
-    conn.close(CLOSE_DONE, b"done");
+    let result = async {
+        let conn = dial(shared, addr).await?;
+        let result = greet(shared, &conn, token, via).await;
+        conn.close(CLOSE_DONE, b"done");
+        result
+    }
+    .await;
+    if let Some(Code::Words(words)) = codes::parse(input) {
+        shared.redeeming.lock().unwrap().remove(&words);
+    }
     result
 }
 

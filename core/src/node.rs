@@ -80,6 +80,9 @@ pub(crate) struct Shared {
     /// Pairing requests waiting for the person to answer.
     pub pairing: Mutex<HashMap<String, oneshot::Sender<bool>>>,
     pub invites: Mutex<Vec<ActiveInvite>>,
+    /// Devices found through three-word codes being redeemed, by the words,
+    /// so their safety number can be shown while their owner decides.
+    pub redeeming: Mutex<HashMap<crate::codes::Words, EndpointId>>,
     pub limiter: RateLimiter,
     pub dht: Dht,
     pub local_send: Mutex<Option<Arc<LocalSend>>>,
@@ -198,6 +201,7 @@ impl Node {
             running: Mutex::default(),
             pairing: Mutex::default(),
             invites: Mutex::default(),
+            redeeming: Mutex::default(),
             dht: Dht::default(),
             local_send: Mutex::default(),
         });
@@ -411,6 +415,19 @@ impl Node {
             }
         }
         gone
+    }
+
+    /// The safety number for a code being redeemed, once the other device is
+    /// known: at once for links and hd1 codes, and after the DHT lookup for
+    /// three words. The person who made the code sees the same digits with
+    /// their pairing request. None for an unknown code or before the lookup.
+    pub fn code_safety_number(&self, code: String) -> Option<String> {
+        let id = match crate::codes::parse(&code)? {
+            crate::codes::Code::Link { id, .. } => id,
+            crate::codes::Code::Manual(m) => m.addr.id,
+            crate::codes::Code::Words(w) => *self.shared.redeeming.lock().unwrap().get(&w)?,
+        };
+        Some(crate::trust::safety_number(self.shared.endpoint.id().as_bytes(), id.as_bytes()))
     }
 
     /// Twelve digits to compare with a paired device's screen.
