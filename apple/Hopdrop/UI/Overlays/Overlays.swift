@@ -112,7 +112,7 @@ struct VisibilityPills: View {
                     store.visOpen = false
                 } label: {
                     HStack(spacing: 8) {
-                        Circle().fill(v == .hidden ? p.muted : v == .myDevices ? p.c2 : p.okFg).frame(width: 8, height: 8)
+                        Circle().fill(v == .hidden ? p.muted : v == .paired ? p.c2 : p.okFg).frame(width: 8, height: 8)
                         Text(v.label).font(.system(size: 13, weight: .semibold))
                         Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).opacity(on ? 1 : 0)
                     }

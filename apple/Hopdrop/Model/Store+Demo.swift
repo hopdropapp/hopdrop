@@ -283,11 +283,11 @@ extension Store {
         }
         func on(_ id: String) -> Bool { devices[id]?.reach != .offline }
         let sections: [(String, [String])] = [
-            ("Pinned", all.filter { pins.contains($0) }),
-            ("My devices", all.filter { !pins.contains($0) && devices[$0]!.paired && on($0) }),
-            ("Recent", all.filter { !pins.contains($0) && !devices[$0]!.paired && !devices[$0]!.stranger && on($0) }),
-            ("Nearby", all.filter { !pins.contains($0) && devices[$0]!.stranger && on($0) }),
-            ("Offline", all.filter { !pins.contains($0) && !on($0) }),
+            (String(localized: "Pinned", comment: "Section of the full device list"), all.filter { pins.contains($0) }),
+            (String(localized: "Paired", comment: "Section of the full device list"), all.filter { !pins.contains($0) && devices[$0]!.paired && on($0) }),
+            (String(localized: "Recent", comment: "Section of the full device list"), all.filter { !pins.contains($0) && !devices[$0]!.paired && !devices[$0]!.stranger && on($0) }),
+            (String(localized: "Nearby", comment: "Section of the full device list"), all.filter { !pins.contains($0) && devices[$0]!.stranger && on($0) }),
+            (String(localized: "Offline", comment: "Section of the full device list"), all.filter { !pins.contains($0) && !on($0) }),
         ]
         return sections.map { ($0.0, $0.1.filter(match)) }.filter { !$0.1.isEmpty }
     }

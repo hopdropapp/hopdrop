@@ -403,9 +403,9 @@ struct ReceiveCard: View {
 
     private var visibleLine: LocalizedStringResource {
         switch store.settings.visibility {
-        case .everyone: "Visible to everyone nearby. Your devices can always reach you."
-        case .myDevices: "Visible to your devices only. Your devices can always reach you."
-        case .hidden: "Visible to no one. Your devices can always reach you."
+        case .everyone: "Visible to everyone nearby. Paired devices can always reach you."
+        case .paired: "Visible to paired devices only. They can always reach you."
+        case .hidden: "Visible to no one. Paired devices can always reach you."
         }
     }
 }

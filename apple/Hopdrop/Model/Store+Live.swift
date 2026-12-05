@@ -86,18 +86,17 @@ extension Store {
         flights = Array(updated.filter { !$0.cancelled }.suffix(8))
         _ = seen
 
-        // Requests.
+        // Requests. Paired devices skip the question when the setting says so.
+        if settings.autoAcceptPaired {
+            for offer in model.offers where offer.from.paired && offer.transferId != knock?.id {
+                let folder = settings.defaultFolder
+                liveAnswer(knock(for: offer), accept: true, folder: folder, open: false)
+                if !offer.files.isEmpty { say("Receiving from \(offer.from.name) into \(folder.label)") }
+            }
+        }
         if let offer = model.offers.first {
             if knock?.id != offer.transferId {
-                let items = offer.files.prefix(5).map { Knock.Item(name: $0.path, detail: Format.bytes(Int64($0.size))) }
-                    + (offer.texts.isEmpty ? [] : [Knock.Item(name: String(localized: "\(offer.texts.count) notes"),
-                                                              detail: String(localized: "text", comment: "Size column of a text item"),
-                                                              isText: true)])
-                let count = offer.files.count + offer.texts.count
-                knock = Knock(id: offer.transferId, deviceName: offer.from.name, owner: nil, icon: offer.from.kind.icon,
-                              items: items, summary: String(localized: "\(count) items · \(Format.bytes(Int64(offer.totalBytes)))"),
-                              // Only worth checking with someone not paired yet.
-                              safetyNumber: offer.from.paired ? nil : offer.safetyNumber, texts: offer.texts)
+                knock = knock(for: offer)
                 keepVisitor = true
                 lane = .incoming
             }
@@ -115,6 +114,19 @@ extension Store {
                                         how: Reach.lan.route, date: .now), at: 0)
             say("Text from \(text.from). Click it in History to copy.")
         }
+    }
+
+    /// The request card for an offer.
+    private func knock(for offer: IncomingOffer) -> Knock {
+        let items = offer.files.prefix(5).map { Knock.Item(name: $0.path, detail: Format.bytes(Int64($0.size))) }
+            + (offer.texts.isEmpty ? [] : [Knock.Item(name: String(localized: "\(offer.texts.count) notes"),
+                                                      detail: String(localized: "text", comment: "Size column of a text item"),
+                                                      isText: true)])
+        let count = offer.files.count + offer.texts.count
+        return Knock(id: offer.transferId, deviceName: offer.from.name, owner: nil, icon: offer.from.kind.icon,
+                     items: items, summary: String(localized: "\(count) items · \(Format.bytes(Int64(offer.totalBytes)))"),
+                     // Only worth checking with someone not paired yet.
+                     safetyNumber: offer.from.paired ? nil : offer.safetyNumber, texts: offer.texts)
     }
 
     /// Starts a real transfer. Returns its id.
@@ -137,7 +149,8 @@ extension Store {
         return id
     }
 
-    func liveAnswer(_ k: Knock, accept: Bool, folder: SavedFolder?) {
+    /// Answers an offer. `open` shows the transfer's detail card once it starts.
+    func liveAnswer(_ k: Knock, accept: Bool, folder: SavedFolder?, open: Bool = true) {
         guard let offer = model.offers.first(where: { $0.transferId == k.id }) else { return }
         var url = folder?.url
         if let bookmark = folder?.bookmark {
@@ -155,7 +168,7 @@ extension Store {
                                       title: fileItems.count == 1 ? fileItems[0].name : String(localized: "\(offer.files.count) files"),
                                       meta: Format.bytes(Int64(offer.totalBytes)), batch: nil, progress: 0,
                                       reach: .lan, folder: folder.label))
-                openDetail(k.id)
+                if open { openDetail(k.id) }
             }
         }
     }

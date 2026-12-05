@@ -170,8 +170,8 @@ private struct GeneralSettings: View {
             SettingsRow(label: "Hopdrop in the Share menu", detail: "Send from Finder and other apps") {
                 ThemedSwitch(label: "Hopdrop in the Share menu", isOn: $s.shareMenu)
             }
-            SettingsRow(label: "Auto-accept my devices", detail: "Others always ask first") {
-                ThemedSwitch(label: "Auto-accept my devices", isOn: $s.autoAcceptMine)
+            SettingsRow(label: "Auto-accept paired devices", detail: "Others always ask first") {
+                ThemedSwitch(label: "Auto-accept paired devices", isOn: $s.autoAcceptPaired)
             }
         }
     }

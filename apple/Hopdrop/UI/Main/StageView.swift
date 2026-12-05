@@ -58,7 +58,7 @@ struct StageView: View {
     private var youDetail: String {
         switch store.settings.visibility {
         case .everyone: String(localized: "visible", comment: "Under your bubble: everyone nearby can find this Mac")
-        case .myDevices: String(localized: "devices only", comment: "Under your bubble: only your devices can find this Mac")
+        case .paired: String(localized: "paired only", comment: "Under your bubble: only paired devices can find this Mac")
         case .hidden: String(localized: "hidden", comment: "Under your bubble: no one can find this Mac")
         }
     }

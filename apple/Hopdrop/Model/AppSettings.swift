@@ -33,13 +33,13 @@ enum ReachMode: String, CaseIterable, Identifiable {
 
 /// Who can see this Mac.
 enum Visibility: Int, CaseIterable, Identifiable {
-    case everyone, myDevices, hidden
+    case everyone, paired, hidden
     var id: Int { rawValue }
 
     var label: String {
         switch self {
         case .everyone: String(localized: "Visible to everyone")
-        case .myDevices: String(localized: "My devices only")
+        case .paired: String(localized: "Paired devices only")
         case .hidden: String(localized: "Hidden", comment: "Visibility option: no one can find this Mac")
         }
     }
@@ -47,7 +47,7 @@ enum Visibility: Int, CaseIterable, Identifiable {
     var summary: String {
         switch self {
         case .everyone: String(localized: "Anyone nearby can send to you")
-        case .myDevices: String(localized: "Only your paired devices see you")
+        case .paired: String(localized: "Only your paired devices see you")
         case .hidden: String(localized: "No one can find you")
         }
     }
@@ -100,7 +100,7 @@ final class AppSettings {
     var showInMenuBar: Bool { didSet { save(showInMenuBar, "menuBar") } }
     var openAtLogin: Bool { didSet { applyOpenAtLogin() } }
     var shareMenu: Bool { didSet { save(shareMenu, "shareMenu") } }
-    var autoAcceptMine: Bool { didSet { save(autoAcceptMine, "autoAccept") } }
+    var autoAcceptPaired: Bool { didSet { save(autoAcceptPaired, "autoAccept") } }
 
     var reach: ReachMode { didSet { save(reach.rawValue, "reach") } }
     var relayFallback: Bool { didSet { save(relayFallback, "relay") } }
@@ -134,7 +134,7 @@ final class AppSettings {
         showInMenuBar = bool("menuBar", true)
         openAtLogin = SMAppService.mainApp.status == .enabled
         shareMenu = bool("shareMenu", true)
-        autoAcceptMine = bool("autoAccept", true)
+        autoAcceptPaired = bool("autoAccept", true)
         reach = defaults.string(forKey: "settings.reach").flatMap(ReachMode.init(rawValue:)) ?? .everywhere
         relayFallback = bool("relay", true)
         bypassVPN = bool("bypassVPN", true)
@@ -225,7 +225,7 @@ extension Visibility {
     var core: HopdropCore.Visibility {
         switch self {
         case .everyone: .everyone
-        case .myDevices: .myDevices
+        case .paired: .myDevices
         case .hidden: .hidden
         }
     }

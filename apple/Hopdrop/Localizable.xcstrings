@@ -5430,42 +5430,42 @@
         }
       }
     },
-    "Auto-accept my devices": {
+    "Auto-accept paired devices": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meine Geräte automatisch annehmen"
+            "value": "Gekoppelte Geräte automatisch annehmen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Autoaceptar mis dispositivos"
+            "value": "Autoaceptar dispositivos emparejados"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accepter mes appareils automatiquement"
+            "value": "Accepter les appareils associés automatiquement"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "自分のデバイスから自動で受け入れる"
+            "value": "ペアリング済みのデバイスから自動で受け入れる"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aceitar meus dispositivos automaticamente"
+            "value": "Aceitar dispositivos pareados automaticamente"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "自动接受我的设备"
+            "value": "自动接受已配对的设备"
           }
         }
       }
@@ -11582,46 +11582,6 @@
         }
       }
     },
-    "My devices only": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nur meine Geräte"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo mis dispositivos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mes appareils uniquement"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自分のデバイスのみ"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Só meus dispositivos"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仅我的设备"
-          }
-        }
-      }
-    },
     "Nearby": {
       "comment": "Glide style: the inner ring, devices on this network",
       "localizations": {
@@ -13627,6 +13587,47 @@
         }
       }
     },
+    "Paired": {
+      "comment": "Section of the full device list",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gekoppelt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emparejados"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Associés"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリング済み"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pareados"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已配对"
+          }
+        }
+      }
+    },
     "Paired devices": {
       "localizations": {
         "de": {
@@ -13663,6 +13664,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "已配对的设备"
+          }
+        }
+      }
+    },
+    "Paired devices only": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur gekoppelte Geräte"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo dispositivos emparejados"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appareils associés uniquement"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリング済みのデバイスのみ"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só dispositivos pareados"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅已配对的设备"
           }
         }
       }
@@ -14343,6 +14384,47 @@
           "stringUnit": {
             "state": "translated",
             "value": "固定一台，让它留在环上"
+          }
+        }
+      }
+    },
+    "Pinned": {
+      "comment": "Section of the full device list",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angeheftet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fijados"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Épinglés"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ピン留め"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixados"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已置顶"
           }
         }
       }
@@ -15431,6 +15513,7 @@
       }
     },
     "Recent": {
+      "comment": "Section of the full device list",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -20330,122 +20413,122 @@
         }
       }
     },
-    "Visible to everyone nearby. Your devices can always reach you.": {
+    "Visible to everyone nearby. Paired devices can always reach you.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für alle in der Nähe sichtbar. Deine Geräte erreichen dich immer."
+            "value": "Für alle in der Nähe sichtbar. Gekoppelte Geräte erreichen dich immer."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visible para todos los de cerca. Tus dispositivos siempre pueden llegar a ti."
+            "value": "Visible para todos los de cerca. Los dispositivos emparejados siempre pueden llegar a ti."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visible par tous à proximité. Vos appareils peuvent toujours vous joindre."
+            "value": "Visible par tous à proximité. Les appareils associés peuvent toujours vous joindre."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "近くのすべての人に表示されます。自分のデバイスからは常に接続できます。"
+            "value": "近くのすべての人に表示されます。ペアリング済みのデバイスからは常に接続できます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visível para todos por perto. Seus dispositivos sempre alcançam você."
+            "value": "Visível para todos por perto. Dispositivos pareados sempre alcançam você."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "附近所有人可见。你的设备始终可以连接你。"
+            "value": "附近所有人可见。已配对的设备始终可以连接你。"
           }
         }
       }
     },
-    "Visible to no one. Your devices can always reach you.": {
+    "Visible to no one. Paired devices can always reach you.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für niemanden sichtbar. Deine Geräte erreichen dich immer."
+            "value": "Für niemanden sichtbar. Gekoppelte Geräte erreichen dich immer."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visible para nadie. Tus dispositivos siempre pueden llegar a ti."
+            "value": "Visible para nadie. Los dispositivos emparejados siempre pueden llegar a ti."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invisible pour tous. Vos appareils peuvent toujours vous joindre."
+            "value": "Invisible pour tous. Les appareils associés peuvent toujours vous joindre."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "誰にも表示されません。自分のデバイスからは常に接続できます。"
+            "value": "誰にも表示されません。ペアリング済みのデバイスからは常に接続できます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visível para ninguém. Seus dispositivos sempre alcançam você."
+            "value": "Visível para ninguém. Dispositivos pareados sempre alcançam você."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "对所有人隐藏。你的设备始终可以连接你。"
+            "value": "对所有人隐藏。已配对的设备始终可以连接你。"
           }
         }
       }
     },
-    "Visible to your devices only. Your devices can always reach you.": {
+    "Visible to paired devices only. They can always reach you.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur für deine Geräte sichtbar. Deine Geräte erreichen dich immer."
+            "value": "Nur für gekoppelte Geräte sichtbar. Sie erreichen dich immer."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visible solo para tus dispositivos. Tus dispositivos siempre pueden llegar a ti."
+            "value": "Visible solo para dispositivos emparejados. Siempre pueden llegar a ti."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visible par vos appareils uniquement. Vos appareils peuvent toujours vous joindre."
+            "value": "Visible par les appareils associés uniquement. Ils peuvent toujours vous joindre."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "自分のデバイスにのみ表示されます。自分のデバイスからは常に接続できます。"
+            "value": "ペアリング済みのデバイスにのみ表示され、常に接続できます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visível só para seus dispositivos. Eles sempre alcançam você."
+            "value": "Visível só para dispositivos pareados. Eles sempre alcançam você."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅你的设备可见。你的设备始终可以连接你。"
+            "value": "仅已配对的设备可见，它们始终可以连接你。"
           }
         }
       }
@@ -21171,47 +21254,6 @@
         }
       }
     },
-    "devices only": {
-      "comment": "Under your bubble: only your devices can find this Mac",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "nur eigene Geräte"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "solo dispositivos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "mes appareils"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自分のデバイスのみ"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "só dispositivos"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仅我的设备"
-          }
-        }
-      }
-    },
     "drop files or": {
       "comment": "Empty pocket: followed by the Files, Text and Paste buttons",
       "localizations": {
@@ -21694,6 +21736,47 @@
           "stringUnit": {
             "state": "translated",
             "value": "刚刚"
+          }
+        }
+      }
+    },
+    "paired only": {
+      "comment": "Under your bubble: only paired devices can find this Mac",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nur gekoppelte"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solo emparejados"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "associés uniquement"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリング済みのみ"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "só pareados"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅已配对"
           }
         }
       }

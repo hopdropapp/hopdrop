@@ -197,7 +197,7 @@ private struct VisibilityButton: View {
             ZStack {
                 ForEach(Visibility.allCases) { option in
                     HStack(spacing: 7) {
-                        Circle().fill(option == .hidden ? p.muted : option == .myDevices ? p.c2 : p.okFg).frame(width: 7, height: 7)
+                        Circle().fill(option == .hidden ? p.muted : option == .paired ? p.c2 : p.okFg).frame(width: 7, height: 7)
                         Text(option.label).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(p.text)
                     }
                     .opacity(option == v ? 1 : 0)
