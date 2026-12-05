@@ -6,6 +6,11 @@
 //! token per file, and each file is a `POST upload`. We serve plain HTTP and
 //! say so in our announcement; we talk to LocalSend's HTTPS servers with any
 //! certificate, as LocalSend itself does (they are self-signed).
+//!
+//! LocalSend 1.19 and later only take uploads from senders with a client
+//! certificate (mutual TLS); any valid self-signed one will do, and its
+//! SHA-256 becomes our identity there. So we present one, made once and kept
+//! in the data folder so LocalSend keeps knowing us across restarts.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -49,9 +54,13 @@ const PORT: u16 = 53317;
 const GROUP: Ipv4Addr = Ipv4Addr::new(224, 0, 0, 167);
 const VERSION: &str = "2.1";
 const API: &str = "/api/localsend/v2";
-/// Starts the fingerprint Hopdrop uses on LocalSend, so two Hopdrop devices
-/// skip each other there: they already meet through their own protocol.
-const HOPDROP_FINGERPRINT: &str = "hopdrop-";
+/// Starts the device model Hopdrop gives on LocalSend ("Hopdrop · Windows"),
+/// so two Hopdrop devices skip each other there: they already meet through
+/// their own protocol. The fingerprint can't carry this: LocalSend requires it
+/// to be the SHA-256 of our client certificate.
+const HOPDROP_MODEL: &str = "Hopdrop";
+/// What fingerprints started with before that requirement, still recognized.
+const OLD_HOPDROP_FINGERPRINT: &str = "hopdrop-";
 const ANNOUNCE_EVERY: Duration = Duration::from_secs(30);
 /// A LocalSend app unseen for this long is gone.
 const FORGET_AFTER: Duration = Duration::from_secs(100);
@@ -166,7 +175,7 @@ pub struct LocalSend {
 }
 
 impl LocalSend {
-    pub(crate) async fn start(shared: &Arc<Shared>, _data_dir: &Path) -> Result<Arc<LocalSend>, CoreError> {
+    pub(crate) async fn start(shared: &Arc<Shared>, data_dir: &Path) -> Result<Arc<LocalSend>, CoreError> {
         let settings = shared.settings();
         let bind_ip = settings.bypass_vpn.then(net::physical_ipv4).flatten();
         // LocalSend's own port, unless the LocalSend app already has it.
@@ -176,19 +185,21 @@ impl LocalSend {
         };
         let port = listener.local_addr()?.port();
         let udp = Arc::new(multicast_socket()?);
-        let hex: String = blake3::derive_key("hopdrop localsend fingerprint v1", shared.endpoint.id().as_bytes())
+        let identity = client_identity(data_dir)?;
+        // LocalSend checks that a sender with a client certificate claims that
+        // certificate's SHA-256 (uppercase hex) as its fingerprint.
+        let fingerprint: String = ring::digest::digest(&ring::digest::SHA256, identity.0.as_ref())
+            .as_ref()
             .iter()
-            .take(16)
-            .map(|b| format!("{b:02x}"))
+            .map(|b| format!("{b:02X}"))
             .collect();
-        let fingerprint = format!("{HOPDROP_FINGERPRINT}{hex}");
         let ls = Arc::new(LocalSend {
             shared: Arc::downgrade(shared),
             port,
             fingerprint,
             devices: Mutex::default(),
             sessions: Mutex::default(),
-            client: http_client(bind_ip.map(IpAddr::V4))?,
+            client: http_client(bind_ip.map(IpAddr::V4), identity)?,
             stop: CancellationToken::new(),
         });
 
@@ -237,12 +248,12 @@ impl LocalSend {
             DeviceKind::AndroidPhone | DeviceKind::AndroidTablet => ("Android", "mobile"),
             DeviceKind::WindowsPc => ("Windows", "desktop"),
             DeviceKind::Linux => ("Linux", "desktop"),
-            DeviceKind::Unknown => ("Hopdrop", "desktop"),
+            DeviceKind::Unknown => ("Device", "desktop"),
         };
         Info {
             alias: me.name,
             version: Some(VERSION.into()),
-            device_model: Some(model.into()),
+            device_model: Some(format!("{HOPDROP_MODEL} · {model}")),
             device_type: Some(kind.into()),
             fingerprint: self.fingerprint.clone(),
             port: Some(self.port),
@@ -255,7 +266,9 @@ impl LocalSend {
 
     /// Notes an app we heard from, and tells the app about it if it's new.
     fn remember(&self, info: &Info, ip: IpAddr) -> Option<Peer> {
-        if info.fingerprint.starts_with(HOPDROP_FINGERPRINT) {
+        let hopdrop = info.device_model.as_deref().is_some_and(|m| m.starts_with(HOPDROP_MODEL))
+            || info.fingerprint.starts_with(OLD_HOPDROP_FINGERPRINT);
+        if hopdrop || info.fingerprint.eq_ignore_ascii_case(&self.fingerprint) {
             return None;
         }
         let shared = self.shared.upgrade()?;
@@ -392,17 +405,26 @@ impl LocalSend {
         };
         let response = match response {
             Ok(r) => r,
-            Err(e) => return TransferOutcome::Failed { message: e.to_string() },
+            Err(e) => return TransferOutcome::Failed { message: describe(&e) },
         };
         let prepared: PrepareResponse = match response.status() {
             StatusCode::NO_CONTENT => return TransferOutcome::Completed { saved: Vec::new() },
-            StatusCode::FORBIDDEN => return TransferOutcome::Declined,
+            // 403 is also LocalSend refusing us outright, with a reason: only
+            // "Rejected" means the person said no.
+            StatusCode::FORBIDDEN => {
+                let reason = response.text().await.unwrap_or_default();
+                if reason.is_empty() || reason.contains("Rejected") {
+                    return TransferOutcome::Declined;
+                }
+                tracing::warn!(%reason, "LocalSend refused the upload");
+                return TransferOutcome::Failed { message: format!("LocalSend refused: {reason}") };
+            }
             StatusCode::CONFLICT => {
                 return TransferOutcome::Failed { message: "they're busy with another transfer".into() };
             }
             s if s.is_success() => match response.json().await {
                 Ok(p) => p,
-                Err(e) => return TransferOutcome::Failed { message: e.to_string() },
+                Err(e) => return TransferOutcome::Failed { message: describe(&e) },
             },
             s => return TransferOutcome::Failed { message: format!("LocalSend answered {s}") },
         };
@@ -448,7 +470,7 @@ impl LocalSend {
                     .body(body)
                     .send()
                     .await
-                    .map_err(|e| e.to_string())?;
+                    .map_err(|e| describe(&e))?;
                 if !r.status().is_success() {
                     return Err(format!("LocalSend answered {} to an upload", r.status()));
                 }
@@ -568,7 +590,50 @@ fn file_stream(
 
 /// Any certificate goes: LocalSend's are self-signed, and it only ever
 /// talks inside the local network.
-fn http_client(bind: Option<IpAddr>) -> Result<reqwest::Client, CoreError> {
+/// An error with everything under it: reqwest's own message ("error sending
+/// request for url …") hides whether it was the connection, TLS or a timeout.
+fn describe(e: &(dyn std::error::Error + 'static)) -> String {
+    let mut out = e.to_string();
+    let mut cause = e.source();
+    while let Some(c) = cause {
+        let text = c.to_string();
+        if !out.contains(&text) {
+            out.push_str(": ");
+            out.push_str(&text);
+        }
+        cause = c.source();
+    }
+    tracing::warn!(error = %out, "LocalSend request failed");
+    out
+}
+
+/// Our client certificate for LocalSend: a self-signed ECDSA P-256 one,
+/// made on first use and kept as DER files in the data folder.
+fn client_identity(
+    dir: &Path,
+) -> Result<(rustls::pki_types::CertificateDer<'static>, rustls::pki_types::PrivateKeyDer<'static>), CoreError> {
+    use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
+    let cert_path = dir.join("localsend-client.der");
+    let key_path = dir.join("localsend-client.key");
+    if let (Ok(cert), Ok(key)) = (std::fs::read(&cert_path), std::fs::read(&key_path)) {
+        return Ok((CertificateDer::from(cert), PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key))));
+    }
+    let key = rcgen::KeyPair::generate().map_err(CoreError::net)?;
+    let mut params = rcgen::CertificateParams::new(vec!["hopdrop".to_string()]).map_err(CoreError::net)?;
+    params.distinguished_name.push(rcgen::DnType::CommonName, "Hopdrop");
+    let cert = params.self_signed(&key).map_err(CoreError::net)?;
+    let cert_der = cert.der().to_vec();
+    let key_der = key.serialize_der();
+    std::fs::create_dir_all(dir)?;
+    std::fs::write(&cert_path, &cert_der)?;
+    std::fs::write(&key_path, &key_der)?;
+    Ok((CertificateDer::from(cert_der), PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key_der))))
+}
+
+fn http_client(
+    bind: Option<IpAddr>,
+    identity: (rustls::pki_types::CertificateDer<'static>, rustls::pki_types::PrivateKeyDer<'static>),
+) -> Result<reqwest::Client, CoreError> {
     use rustls::{
         DigitallySignedStruct, SignatureScheme,
         client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier},
@@ -622,9 +687,14 @@ fn http_client(bind: Option<IpAddr>) -> Result<reqwest::Client, CoreError> {
         .map_err(CoreError::net)?
         .dangerous()
         .with_custom_certificate_verifier(Arc::new(AnyCert(provider)))
-        .with_no_client_auth();
+        .with_client_auth_cert(vec![identity.0], identity.1)
+        .map_err(CoreError::net)?;
     reqwest::Client::builder()
         .tls_backend_preconfigured(tls)
+        // LocalSend peers are on this network: never send their traffic
+        // through a system proxy (HTTP_PROXY and friends), which also can't
+        // be reached from the physical interface we bind to.
+        .no_proxy()
         .local_address(bind)
         .connect_timeout(Duration::from_secs(5))
         .build()
@@ -912,4 +982,19 @@ async fn cancel(State(ls): Ls, Query(q): Query<SessionQuery>) -> StatusCode {
         ls.finish(&q.session_id, |_| TransferOutcome::Cancelled).await;
     }
     StatusCode::OK
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn client_identity_is_made_once_and_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let (cert, _) = client_identity(dir.path()).unwrap();
+        let (again, _) = client_identity(dir.path()).unwrap();
+        assert_eq!(cert.as_ref(), again.as_ref(), "LocalSend should keep knowing us across restarts");
+        // The client builds with it: the certificate and key belong together.
+        http_client(None, client_identity(dir.path()).unwrap()).unwrap();
+    }
 }
