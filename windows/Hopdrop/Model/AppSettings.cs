@@ -103,7 +103,7 @@ public sealed class AppSettings
     /// <summary>The folder received files start in; null means the last one used.</summary>
     public string? SaveTo { get; set; }
     public List<SavedFolder> Folders { get; set; } = [SavedFolder.Downloads];
-    public bool StartWithWindows { get; set; } = true;
+    public bool StartWithWindows { get; set; }
     public bool ExplorerMenu { get; set; } = true;
     public bool AutoAcceptMine { get; set; } = true;
     public bool TrayIcon { get; set; } = true;
@@ -129,7 +129,8 @@ public sealed class AppSettings
 
     /// <summary>Shown the "still running in the tray" note once.</summary>
     public bool TrayTold { get; set; }
-    public bool Demo { get; set; } = true;
+    /// <summary>Plays the design's scenario instead of running the core (Settings › About › Developer).</summary>
+    public bool Demo { get; set; }
 
     [JsonIgnore]
     public SavedFolder DefaultFolder =>
@@ -198,7 +199,7 @@ public sealed class AppSettings
         }
         catch (Exception e)
         {
-            System.Diagnostics.Debug.WriteLine($"hopdrop: settings unreadable, starting fresh: {e.Message}");
+            Hopdrop.Model.Log.Write($"settings unreadable, starting fresh: {e.Message}");
         }
         return new();
     }
@@ -221,7 +222,7 @@ public sealed class AppSettings
             }
             catch (Exception e)
             {
-                System.Diagnostics.Debug.WriteLine($"hopdrop: could not save settings: {e.Message}");
+                Hopdrop.Model.Log.Write($"could not save settings: {e.Message}");
             }
         }, TaskScheduler.Default);
     }

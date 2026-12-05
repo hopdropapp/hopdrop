@@ -75,6 +75,9 @@ public sealed class Surface : Grid
     public Surface Look(double corner, Color fill, Stroke stroke, Shadow[]? shadows = null, BubbleShape shape = BubbleShape.Rounded) =>
         Look(corner, Ui.Brush(fill), stroke, shadows, shape);
 
+    /// <summary>The resting fill.</summary>
+    public Brush? Fill => _fillBrush;
+
     /// <summary>Changes only the fill, for hover and selection.</summary>
     public void SetFill(Brush? fill)
     {

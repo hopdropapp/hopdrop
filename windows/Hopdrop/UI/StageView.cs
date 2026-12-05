@@ -226,11 +226,11 @@ public sealed class StageView : Grid
 
     private static void RingLabel(Border b, string text, double cx, double top, Theme th)
     {
-        b.Padding = new Thickness(10, 2, 10, 2);
+        b.Padding = new Thickness(10, 3, 10, 3);
         b.CornerRadius = new CornerRadius(99);
-        b.Background = Ui.Brush(th.LabelBg);
-        var t = Ui.Text(text.ToUpperInvariant(), 11, th.Muted, FontWeights.Bold);
-        t.CharacterSpacing = 80;
+        b.Background = Ui.Brush(th.LabelBg.WithAlpha(0.7));
+        var t = Ui.Text(text.ToUpperInvariant(), 10.5, th.Muted, FontWeights.Bold);
+        t.CharacterSpacing = 115;
         b.Child = t;
         b.Measure(new Size(400, 100));
         Canvas.SetLeft(b, cx - b.DesiredSize.Width / 2);
@@ -320,6 +320,7 @@ public sealed class StageView : Grid
         b.Height = 60;
         Ui.Center(b);
         box.Children.Add(b);
+        Ui.SpringHover(b, box, 1.06f, 0.96f);
         var col = Label(th, name, Ui.Small(th, sub), box);
         Bob(col, index * 0.41);
         return col;
@@ -338,11 +339,12 @@ public sealed class StageView : Grid
         var nameText = Ui.Display(th, name, 13, 11.5);
         nameText.HorizontalAlignment = HorizontalAlignment.Center;
         status.HorizontalAlignment = HorizontalAlignment.Center;
+        status.FontSize = 11;
         return new Border
         {
             Padding = new Thickness(9, 3, 9, 3),
-            CornerRadius = new CornerRadius(10),
-            Background = Ui.Brush(th.LabelBg),
+            CornerRadius = new CornerRadius(Math.Min(th.Ctrl, 10)),
+            Background = Ui.Brush(th.LabelBg.WithAlpha(0.5)),
             MaxWidth = 140,
             HorizontalAlignment = HorizontalAlignment.Center,
             Child = new StackPanel { Children = { nameText, status } },
@@ -373,13 +375,14 @@ public sealed class StageView : Grid
         var on = _s.ShownLane == Model.Lane.Invite;
         _slot.Render($"{th.GetHashCode()}|{on}", _ =>
         {
-            var s = new Surface { Width = 60, Height = 60, Content = Ui.Center(Ui.Icon(Icons.Plus, 24, th.Muted, 2.2)) };
-            s.Look(th.BubbleCorner, on ? th.Soft : Microsoft.UI.Colors.Transparent, new Stroke(2, true, th.Muted), null, th.BubbleShape);
+            var s = new Surface { Width = 60, Height = 60, Content = Ui.Center(Ui.Icon(Icons.Plus, 22, th.Text, 1.6)) };
+            s.Look(th.BubbleCorner, on ? th.Soft : Microsoft.UI.Colors.Transparent, new Stroke(1.5, true, th.Text.WithAlpha(0.7)), null, th.BubbleShape);
             var b = Ui.Bare(s, () => { Sound.Play(Cue.Tap); _s.Do(() => _s.ToggleLane(Model.Lane.Invite)); }, "Send to someone far away");
             b.Width = 60;
             b.Height = 60;
             b.Margin = new Thickness(4);
-            Ui.Hover(b, s, on ? th.Soft : Microsoft.UI.Colors.Transparent, th.Soft);
+            Ui.Hover(b, s, th.Soft.WithAlpha(0.6));
+            Ui.SpringHover(b, s, 1.06f, 0.96f);
             return Label(th, "Someone far away", Ui.Small(th, "Code · QR · Manual"), b);
         });
         Canvas.SetLeft(_slot, at.X - 70);
@@ -405,6 +408,7 @@ public sealed class StageView : Grid
             b.Height = 60;
             Ui.Center(b);
             box.Children.Add(b);
+            Ui.SpringHover(b, s, 1.06f, 0.96f);
             var col = Label(th, k.DeviceName, Ui.Text($"Knocking · {k.Items.Count} {(k.Items.Count == 1 ? "item" : "items")}", 11.5, th.WarnFg, FontWeights.SemiBold), box);
             Land(col);
             return col;
@@ -586,6 +590,11 @@ public sealed class BubbleView : StackPanel
         _box.Children.Add(_button);
         _box.Children.Add(_badge);
         _box.HorizontalAlignment = HorizontalAlignment.Center;
+        // macOS: the bubble springs to 1.06 under the pointer and while something is dragged over it.
+        Ui.SpringHover(_button, _box, 1.06f, 0.96f);
+        _button.DragEnter += (_, _) => Grow(1.06f);
+        _button.DragLeave += (_, _) => Grow(1);
+        _button.Drop += (_, _) => Grow(1);
         Children.Add(_box);
         Children.Add(_label);
         _label.HorizontalAlignment = HorizontalAlignment.Center;
@@ -619,6 +628,18 @@ public sealed class BubbleView : StackPanel
                 _s.Do(() => _s.Send(_id));
             }
         };
+    }
+
+    private void Grow(float s)
+    {
+        var v = ElementCompositionPreview.GetElementVisual(_box);
+        v.CenterPoint = new Vector3(34, 34, 0);
+        if (Motion.Reduced) return;
+        var a = v.Compositor.CreateSpringVector3Animation();
+        a.FinalValue = new Vector3(s, s, 1);
+        a.DampingRatio = 0.5f;
+        a.Period = TimeSpan.FromMilliseconds(40);
+        v.StartAnimation("Scale", a);
     }
 
     public void Render(Device d, Theme th, bool got)
@@ -686,7 +707,7 @@ public sealed class BubbleView : StackPanel
 
         _label.Render($"{th.GetHashCode()}|{d.Name}|{status}|{color}|{bold}", _ =>
         {
-            var st = Ui.Text(status, 11.5, color, bold ? FontWeights.Bold : FontWeights.Normal);
+            var st = Ui.Text(status, 11, color, bold ? FontWeights.SemiBold : FontWeights.Normal);
             return StageView.LabelBox(th, d.Name, st);
         });
     }
@@ -850,6 +871,7 @@ public sealed class YouView : Canvas
             b.Height = 92;
             b.Opacity = visible ? 1 : 0.55;
             AddShadow(logo);
+            Ui.SpringHover(b, logo, 1.04f, 0.97f);
             Canvas.SetLeft(b, 14);
             Canvas.SetTop(b, 14);
             root.Children.Add(b);

@@ -26,7 +26,7 @@ public static class Notifications
         }
         catch (Exception e)
         {
-            System.Diagnostics.Debug.WriteLine($"hopdrop: notifications unavailable: {e.Message}");
+            Hopdrop.Model.Log.Write($"notifications unavailable: {e.Message}");
         }
     }
 
@@ -46,7 +46,7 @@ public static class Notifications
             var n = new AppNotificationBuilder().AddArgument("action", "open").AddText(title).AddText(body).BuildNotification();
             AppNotificationManager.Default.Show(n);
         }
-        catch (Exception e) { System.Diagnostics.Debug.WriteLine($"hopdrop: notification: {e.Message}"); }
+        catch (Exception e) { Hopdrop.Model.Log.Write($"notification: {e.Message}"); }
     }
 
     /// <summary>Someone wants to send something: Review opens the card, Decline says no.</summary>
@@ -67,6 +67,6 @@ public static class Notifications
                 .BuildNotification();
             AppNotificationManager.Default.Show(n);
         }
-        catch (Exception e) { System.Diagnostics.Debug.WriteLine($"hopdrop: notification: {e.Message}"); }
+        catch (Exception e) { Hopdrop.Model.Log.Write($"notification: {e.Message}"); }
     }
 }

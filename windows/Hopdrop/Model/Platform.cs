@@ -12,8 +12,9 @@ public static class Platform
     /// <summary>The main window, for pickers.</summary>
     public static IntPtr Hwnd { get; set; }
 
-    public static string DataFolder { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Hopdrop");
+    /// <summary>%LOCALAPPDATA%\Hopdrop, or Hopdrop-&lt;profile&gt; for a second test device (HOPDROP_PROFILE).</summary>
+    public static string DataFolder { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        Environment.GetEnvironmentVariable("HOPDROP_PROFILE") is { Length: > 0 } p ? $"Hopdrop-{p}" : "Hopdrop");
 
     public static string DownloadsFolder { get; } = KnownFolder(new Guid("374DE290-123F-4565-9164-39C4925E467B"))
         ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
@@ -80,7 +81,7 @@ public static class Platform
         }
         catch (Exception e)
         {
-            Debug.WriteLine($"hopdrop: clipboard: {e.Message}");
+            Log.Write($"clipboard: {e.Message}");
         }
         return new Pasted.Nothing();
     }
@@ -136,7 +137,7 @@ public static class Platform
                 Process.Start(new ProcessStartInfo(p) { UseShellExecute = true });
                 any = true;
             }
-            catch (Exception e) { Debug.WriteLine($"hopdrop: open {p}: {e.Message}"); }
+            catch (Exception e) { Log.Write($"open {p}: {e.Message}"); }
         }
         return any;
     }
@@ -157,12 +158,22 @@ public static class Platform
     public static void OpenUrl(string url)
     {
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
-        catch (Exception e) { Debug.WriteLine($"hopdrop: open {url}: {e.Message}"); }
+        catch (Exception e) { Log.Write($"open {url}: {e.Message}"); }
     }
 
     // ---- start with Windows ----
 
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+
+    public static bool StartsWithWindows()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey);
+            return key?.GetValue("Hopdrop") is string v && Environment.ProcessPath is { } exe && v.Contains(exe, StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
 
     public static void SetStartWithWindows(bool on)
     {
@@ -173,7 +184,7 @@ public static class Platform
             if (on && Environment.ProcessPath is { } exe) key.SetValue("Hopdrop", $"\"{exe}\" --background");
             else key.DeleteValue("Hopdrop", throwOnMissingValue: false);
         }
-        catch (Exception e) { Debug.WriteLine($"hopdrop: run key: {e.Message}"); }
+        catch (Exception e) { Log.Write($"run key: {e.Message}"); }
     }
 
     [DllImport("shell32.dll")]

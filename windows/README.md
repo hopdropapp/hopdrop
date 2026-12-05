@@ -10,10 +10,32 @@ scripts/build-core-windows.ps1 -Debug   # builds the Rust core into windows/Hopd
 dotnet run --project windows/Hopdrop -p:Platform=x64
 ```
 
-The app starts in **Design demo** mode: the canvas scenario with made-up
-devices and transfers. Turn it off in Settings › About › Developer to run the
-real core. `HOPDROP_PROFILE=b` starts a second, separate device on the same PC
-for testing transfers between two instances.
+The app runs the real core. Settings › About › Developer › **Design demo**
+switches to the design canvas's scenario (made-up devices and transfers) for
+working on the UI.
+
+To try transfers on one PC, start a second, separate device beside it:
+
+```powershell
+$env:HOPDROP_PROFILE = "b"; dotnet run --project windows/Hopdrop -p:Platform=x64
+```
+
+Each profile has its own identity, settings and history in
+`%LOCALAPPDATA%\Hopdrop` (or `Hopdrop-b`), and its own single-instance lock.
+Problems are logged to `hopdrop.log` in that folder.
+
+## Windows integration
+
+- **Send with Hopdrop** on files and folders in File Explorer (Settings ›
+  General; on Windows 11 under "Show more options"). Each selected item starts
+  `Hopdrop.exe --send <path>`, which hands it to the running Hopdrop.
+- **hopdrop:// links** (invite links) open Receive with the link filled in and
+  connect.
+- **Start with Windows** writes `HKCU\…\Run` only when switched on, and starts
+  with `--background` into the tray.
+- Closing the window keeps Hopdrop in the tray; right-click for Quick drop.
+- Paired devices are accepted without asking while "Auto-accept my devices" is
+  on (the core always asks the app; the app answers).
 
 ## Layout
 

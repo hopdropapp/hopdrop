@@ -40,24 +40,24 @@ public sealed class SettingsView : Grid
         Background = Ui.Brush(th.Field);
         _tabs.Render($"{th.GetHashCode()}|{_s.SettingsTab}", _ =>
         {
-            var row = Ui.HStack(4);
+            var row = Ui.HStack(6);
             row.HorizontalAlignment = HorizontalAlignment.Center;
             for (int i = 0; i < Tabs.Length; i++)
             {
                 var on = i == _s.SettingsTab;
                 var (label, icon) = Tabs[i];
-                var col = Ui.Stack(4, Ui.Center(Ui.Icon(icon, 20, on ? th.SoftText : th.Muted, 1.7)), Ui.Center(Ui.Text(label, 11.5, on ? th.SoftText : th.Muted, on ? FontWeights.Bold : FontWeights.Medium)));
+                var col = Ui.Stack(3, Ui.Center(Ui.Icon(icon, 18, on ? th.SoftText : th.Muted, 1.7)), Ui.Center(Ui.Text(label, 11.5, on ? th.SoftText : th.Muted, on ? FontWeights.SemiBold : FontWeights.Normal)));
                 col.VerticalAlignment = VerticalAlignment.Center;
                 var idx = i;
-                var b = Ui.Row(new Grid { Width = 78, Height = 52, Children = { col } }, () => _s.Do(() => _s.SettingsTab = idx), th.Track,
-                    Math.Min(th.Radius, 10), label, on ? th.Soft : null);
+                var b = Ui.Row(new Grid { Width = 76, Height = 50, Children = { col } }, () => { Sound.Play(Cue.Tap); _s.Do(() => _s.SettingsTab = idx); },
+                    on ? th.Soft : Ui.Tint(th, th.Field, 0.06), Math.Min(th.Ctrl, 10), label, on ? th.Soft : null);
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(b, on ? "Selected" : "");
                 row.Children.Add(b);
             }
             return new Border
             {
                 Padding = new Thickness(0, 8, 0, 8),
-                Background = Ui.Brush(th.Glass ? Microsoft.UI.Colors.Transparent : th.Win),
+                Background = Ui.Brush(th.Glass ? Microsoft.UI.Colors.Transparent : th.Card),
                 BorderBrush = Ui.Brush(th.Line),
                 BorderThickness = new Thickness(0, 0, 0, 1),
                 Child = row,
@@ -103,7 +103,7 @@ public sealed class SettingsView : Grid
 
     private static Grid Row(Theme th, string title, string? sub, UIElement? control, double minHeight = 52)
     {
-        var text = Ui.Stack(2, Ui.Text(title, 13, th.Text), sub is null ? null : Ui.Small(th, sub, wrap: true));
+        var text = Ui.Stack(2, Ui.Text(title, 13, th.Text), sub is null ? null : Ui.Small(th, sub));
         text.VerticalAlignment = VerticalAlignment.Center;
         var g = Ui.Spread(text, control, 10);
         g.Padding = new Thickness(12, 8, 12, 8);
@@ -114,8 +114,10 @@ public sealed class SettingsView : Grid
 
     private static TextBlock H(Theme th, string text)
     {
-        var t = Ui.Text(text, 12, th.Muted, FontWeights.Bold);
-        t.Margin = new Thickness(4, 12, 4, 0);
+        var t = Ui.Display(th, text, 16, 13);
+        t.Height = 20;
+        t.VerticalAlignment = VerticalAlignment.Bottom;
+        t.Margin = new Thickness(2, 12, 2, 0);
         return t;
     }
 
@@ -177,7 +179,7 @@ public sealed class SettingsView : Grid
             Row(th, "Show in the system tray", "Quick drop and progress from the taskbar corner",
                 Toggle(th, st.TrayIcon, "Show in the system tray", v => { st.TrayIcon = v; st.Save(); TrayChanged?.Invoke(); })),
             Row(th, "Send with Hopdrop in File Explorer", "Right-click any file or folder",
-                Toggle(th, st.ExplorerMenu, "Send with Hopdrop in File Explorer", v => { st.ExplorerMenu = v; st.Save(); })),
+                Toggle(th, st.ExplorerMenu, "Send with Hopdrop in File Explorer", v => { st.ExplorerMenu = v; st.Save(); ShellIntegration.Apply(v); })),
             Row(th, "Auto-accept my devices", "Others always ask first",
                 Toggle(th, st.AutoAcceptMine, "Auto-accept my devices", v => { st.AutoAcceptMine = v; st.Save(); }))));
 
@@ -275,7 +277,7 @@ public sealed class SettingsView : Grid
         if (glassOff) { tRow.Opacity = 0.45; bRow.Opacity = 0.45; }
         col.Children.Add(Group(th,
             Row(th, "Appearance", st.Appearance == AppearanceChoice.Auto ? $"Follows Windows (now {(_s.SystemDark ? "dark" : "light")})" : "Ignores the Windows setting",
-                Ui.Seg(th, ["Auto", "Light", "Dark"], (int)st.Appearance, i => _s.SetLook(appearance: (AppearanceChoice)i), 240, "Appearance")),
+                Ui.Seg(th, ["Auto", "Light", "Dark"], (int)st.Appearance, i => _s.SetLook(appearance: (AppearanceChoice)i), 246, "Appearance")),
             Row(th, "Material", reduce ? "Solid while Transparency effects is off" : st.Material == SurfaceMaterial.Glass ? "Mica window, Acrylic pop-outs" : "Opaque surfaces",
                 Ui.Seg(th, ["Solid", "Glass"], reduce ? 0 : (int)st.Material, i => _s.Do(() =>
                 {
@@ -283,7 +285,7 @@ public sealed class SettingsView : Grid
                     st.Save();
                     _s.RefreshTheme();
                     MaterialChanged?.Invoke();
-                }), 240, "Material", reduce)),
+                }), 246, "Material", reduce)),
             tRow, bRow));
 
         col.Children.Add(H(th, "Style"));
@@ -347,14 +349,21 @@ public sealed class SettingsView : Grid
         canvas.Children.Add(Ui.At(Ui.Glyph(m, 16), 52, 4));
         preview.Children.Add(canvas);
         var name = Ui.Display(m, m.Name, 15, 12.5, th.Text);
-        name.Margin = new Thickness(2, 0, 2, 0);
-        var tag = Ui.Small(th, m.Tagline);
+        name.Height = 20;
+        name.Margin = new Thickness(2, 4, 2, 0);
+        var tag = Ui.Text(m.Tagline, 11, th.Muted, wrap: true);
+        tag.Height = 28;
+        tag.MaxLines = 2;
+        tag.TextTrimming = TextTrimming.CharacterEllipsis;
+        tag.VerticalAlignment = VerticalAlignment.Top;
         tag.Margin = new Thickness(2, 0, 2, 0);
-        var col = Ui.Stack(3, preview, name, tag);
+        var col = Ui.Stack(0, preview, name, tag);
         var s = new Surface { Padding = new Thickness(6, 6, 6, 8), Content = col };
-        s.Look(12, th.Card, new Stroke(2, false, sel ? th.Accent : th.Line));
+        s.Look(Math.Min(th.Radius, 12), Ui.CardFill(th), new Stroke(2, false, sel ? th.Accent : th.Line));
         var b = Ui.Bare(s, () => _s.SetLook(style: style), $"Style: {m.Name}", m.Tagline);
         b.HorizontalAlignment = HorizontalAlignment.Stretch;
+        if (!sel) Ui.Hover(b, s, Ui.Tint(th, th.Card, 0.05));
+        Ui.SpringHover(b, s, 1.03f, 0.98f);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(b, sel ? "Selected" : "");
         return b;
     }
@@ -380,7 +389,7 @@ public sealed class SettingsView : Grid
                 MinWidth = 0,
             };
             foreach (var key in new[] { "RadioButtonOuterEllipseCheckedFill", "RadioButtonOuterEllipseCheckedFillPointerOver", "RadioButtonOuterEllipseCheckedStroke", "RadioButtonOuterEllipseCheckedStrokePointerOver" })
-                rb.Resources[key] = Ui.Brush(th.Accent);
+                Ui.Res(rb.Resources, key, Ui.Brush(th.Accent));
             rb.Checked += (_, _) => { if (st.Reach != mode) _s.Do(() => { st.Reach = mode; _s.ApplyNetwork(); }); };
             reach.Children.Add(rb);
         }
@@ -428,7 +437,7 @@ public sealed class SettingsView : Grid
         var slider = Ui.Range(th, 10, 100, st.UploadLimit, v => { st.UploadLimit = v; upl.Text = st.UploadText; _s.ApplyNetwork(); }, 200, "Upload limit");
         col.Children.Add(Group(th,
             Row(th, "Congestion control", st.Congestion.Summary(),
-                Ui.Seg(th, ["BBR", "Cubic", "Brutal"], (int)st.Congestion, i => _s.Do(() => { st.Congestion = (CongestionControl)i; _s.ApplyNetwork(); }), 240, "Congestion control")),
+                Ui.Seg(th, ["BBR", "Cubic", "Brutal"], (int)st.Congestion, i => _s.Do(() => { st.Congestion = (CongestionControl)i; _s.ApplyNetwork(); }), 246, "Congestion control")),
             sub,
             Row(th, "Upload limit", "Leave room for everything else", Ui.HStack(10, slider, upl))));
     }

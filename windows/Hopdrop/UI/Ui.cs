@@ -19,6 +19,18 @@ public static class Ui
 {
     public static SolidColorBrush Brush(Color c) => new(c);
 
+    /// <summary>Sets a resource, replacing one already there (WinUI throws on a second insert).</summary>
+    public static void Res(ResourceDictionary d, object key, object value)
+    {
+        try { d[key] = value; }
+        catch
+        {
+            // Already there: replace it.
+            try { d.Remove(key); d[key] = value; }
+            catch (Exception e) { Hopdrop.Model.Log.Write($"resource {key}: {e.Message}"); }
+        }
+    }
+
     public static readonly SolidColorBrush Clear = new(Microsoft.UI.Colors.Transparent);
 
     // ---- text ----
@@ -103,7 +115,7 @@ public static class Ui
 
     // ---- buttons ----
 
-    /// <summary>A button with no look of its own around <paramref name="content"/>.</summary>
+    /// <summary>A button with no look of its own around <paramref name="content"/>. Keeps the arrow pointer, as macOS does.</summary>
     public static Button Bare(UIElement content, Action onClick, string? name = null, string? tip = null)
     {
         var b = new Button
@@ -118,65 +130,80 @@ public static class Ui
         return b;
     }
 
-    public enum Kind { Normal, Primary, Danger, Proto, Small, Copy, Field }
+    /// <summary>A blend of two colors: <paramref name="t"/> of the way from a to b.</summary>
+    public static Color Mix(Color a, Color b, double t) => Color.FromArgb(
+        (byte)Math.Round(a.A + (b.A - a.A) * t), (byte)Math.Round(a.R + (b.R - a.R) * t),
+        (byte)Math.Round(a.G + (b.G - a.G) * t), (byte)Math.Round(a.B + (b.B - a.B) * t));
 
-    /// <summary>A labelled button: S.btn, S.btnP, S.btnDanger, S.btnProto, S.btnSm, S.copyBtn.</summary>
+    /// <summary>A fill a little toward the text color: the hover tint for cards and buttons.</summary>
+    public static Color Tint(Theme th, Color fill, double amount = 0.06) => Mix(fill.Opaque(), th.Text.Opaque(), amount).WithAlpha(fill.A / 255.0);
+
+    public enum Kind { Normal, Primary, Danger, Proto, Small, Copy, Field, SmallPrimary }
+
+    /// <summary>
+    /// macOS's ThemedButtonStyle: 32 high (26 small, 30 beside a field or code),
+    /// 13 or 12 semibold, padding 14 or 10, corner min(control radius, height / 2).
+    /// Pressed: down 1 px and a touch darker. Hover adds a light tint (Windows).
+    /// </summary>
     public static Button Btn(Theme th, string label, Action onClick, Kind kind = Kind.Normal, bool enabled = true,
         string? tip = null, double? width = null, UIElement? icon = null)
     {
-        var height = kind switch { Kind.Small => 26, Kind.Copy => 30, _ => 32 };
-        var radius = kind switch
-        {
-            Kind.Small or Kind.Copy => Math.Min(th.Ctrl, 10),
-            _ => Math.Min(th.Ctrl, height / 2),
-        };
+        var height = kind switch { Kind.Small or Kind.SmallPrimary => 26, Kind.Copy => 30, _ => 32 };
+        var small = height < 30;
+        var primary = kind is Kind.Primary or Kind.SmallPrimary;
+        var radius = Math.Min(th.Ctrl, height / 2);
         Color fill = kind switch
         {
-            Kind.Primary => th.Accent,
+            _ when primary => th.Accent,
             Kind.Proto => Microsoft.UI.Colors.Transparent,
             Kind.Field => th.Field,
             _ => th.Card,
         };
         Color fg = kind switch
         {
-            Kind.Primary => th.OnAccent,
+            _ when primary => th.OnAccent,
             Kind.Danger => th.SoftText,
             Kind.Proto => th.Ink,
             _ => th.Text,
         };
         var stroke = kind switch
         {
-            Kind.Primary => th.BtnBorder,
+            _ when primary => th.BtnBorder,
             Kind.Proto => new Stroke(1.5, true, th.Ink),
             _ => th.SoftBtnBorder,
         };
-        var shadows = kind is Kind.Proto or Kind.Small or Kind.Copy ? [] : th.BtnShadow;
-        var text = Text(label, kind is Kind.Small or Kind.Copy ? 12 : 13, fg,
-            kind is Kind.Primary or Kind.Copy ? FontWeights.Bold : FontWeights.SemiBold, trim: false);
+        // A disabled button sits flat: no lift to suggest it can be pressed.
+        Shadow[] shadows = kind is Kind.Proto || !enabled ? [] : th.BtnShadow;
+        var text = Text(label, small ? 12 : 13, fg, FontWeights.SemiBold, trim: false);
         text.HorizontalAlignment = HorizontalAlignment.Center;
         UIElement inner = text;
         if (icon is not null)
-        {
             inner = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, Children = { icon, text } };
-        }
         var surface = new Surface
         {
             Height = height,
-            MinWidth = kind == Kind.Copy ? 64 : 0,
-            Padding = new Thickness(kind is Kind.Small or Kind.Copy ? 10 : 14, 0, kind is Kind.Small or Kind.Copy ? 10 : 14, 0),
+            MinWidth = kind == Kind.Copy ? 64 : small ? 28 : 0,
+            Padding = new Thickness(small ? 10 : 14, 0, small ? 10 : 14, 0),
             Content = inner,
         };
         if (width is { } w) surface.Width = w;
-        surface.Look(radius, fill, stroke, shadows);
-        var b = Bare(surface, () => { if (kind is not (Kind.Primary or Kind.Proto or Kind.Copy)) Sound.Play(Cue.Tap); onClick(); }, label, tip);
+        surface.Look(radius, kind is Kind.Normal or Kind.Danger or Kind.Small or Kind.Copy ? CardFill(th) : Brush(fill), stroke, shadows);
+        var b = Bare(surface, () => { if (!primary && kind is not (Kind.Proto or Kind.Copy)) Sound.Play(Cue.Tap); onClick(); }, label, tip);
         b.HorizontalAlignment = HorizontalAlignment.Left;
         b.IsEnabled = enabled;
-        if (!enabled) surface.Opacity = 0.45;
-        Hover(b, surface, fill, kind == Kind.Primary ? null : th.Soft, lift: kind != Kind.Proto);
+        if (!enabled) { surface.Opacity = 0.45; return b; }
+        Color hover = primary
+            ? Mix(th.Accent, th.Dark ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black, th.Dark ? 0.12 : 0.08)
+            : kind == Kind.Proto ? th.Ink.WithAlpha(0.08) : Tint(th, fill);
+        Hover(b, surface, hover);
+        Press(b, surface);
         return b;
     }
 
-    /// <summary>A square icon button: S.rIcon / S.iconBtn.</summary>
+    /// <summary>
+    /// macOS's IconButton: springs to 1.08 on hover. "On" (the open panel's
+    /// button) fills with the accent.
+    /// </summary>
     public static Button IconBtn(Theme th, string data, Action onClick, string name, string? tip = null, double size = 36,
         double width = 1.9, bool on = false)
     {
@@ -184,71 +211,117 @@ public static class Ui
         {
             Width = size,
             Height = size,
-            Content = Center(Icon(data, 18, on ? th.SoftText : th.Text, width)),
+            Content = Center(Icon(data, 18, on ? th.OnAccent : th.Text, width)),
         };
-        surface.Look(Math.Min(th.Ctrl, size / 2), on ? th.Soft : th.Card, th.SoftBtnBorder, th.BtnShadow);
+        surface.Look(Math.Min(th.Ctrl, size / 2), on ? Brush(th.Accent) : CardFill(th), on ? th.BtnBorder : th.SoftBtnBorder, th.BtnShadow);
         var b = Bare(surface, () => { Sound.Play(Cue.Tap); onClick(); }, name, tip ?? name);
-        Hover(b, surface, on ? th.Soft : th.Card, th.Soft, lift: true);
+        if (on) AutomationProperties.SetItemStatus(b, "Selected");
+        SpringHover(b, surface, 1.08f, 0.96f);
         return b;
     }
 
-    /// <summary>The design's ".hd-ib:hover": a hover fill and a 1 px lift.</summary>
-    public static void Hover(Button b, Surface s, Color normal, Color? hover, bool lift = false)
+    /// <summary>
+    /// macOS's hover: the element springs up to <paramref name="scale"/> under the
+    /// pointer (bouncy, about 0.2 s) and settles back when it leaves.
+    /// </summary>
+    public static void SpringHover(UIElement hit, UIElement target, float scale = 1.06f, float press = 0.97f)
     {
-        var t = new TranslateTransform();
-        s.RenderTransform = t;
-        b.PointerEntered += (_, _) =>
+        var v = Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.GetElementVisual(target);
+        var c = v.Compositor;
+        void To(float s)
         {
-            if (hover is { } h) s.SetFill(Brush(h));
-            if (lift) t.Y = -1;
-        };
-        void Reset()
-        {
-            s.SetFill(Brush(normal));
-            t.Y = 0;
+            if (target is FrameworkElement fe) v.CenterPoint = new System.Numerics.Vector3((float)fe.ActualWidth / 2, (float)fe.ActualHeight / 2, 0);
+            if (Motion.Reduced) return;
+            var a = c.CreateSpringVector3Animation();
+            a.FinalValue = new System.Numerics.Vector3(s, s, 1);
+            a.DampingRatio = 0.5f;
+            a.Period = TimeSpan.FromMilliseconds(40);
+            v.StartAnimation("Scale", a);
         }
-        b.PointerExited += (_, _) => Reset();
-        b.PointerCanceled += (_, _) => Reset();
-        b.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => { if (lift) t.Y = 1; }), true);
-        b.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, _) => { if (lift) t.Y = -1; }), true);
+        var over = false;
+        hit.PointerEntered += (_, _) => { over = true; To(scale); };
+        hit.PointerExited += (_, _) => { over = false; To(1); };
+        hit.PointerCanceled += (_, _) => { over = false; To(1); };
+        hit.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => To(press)), true);
+        hit.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, _) => To(over ? scale : 1)), true);
     }
 
-    /// <summary>A flat button that only shows a fill on hover, for rows and menu items.</summary>
-    public static Button Row(UIElement content, Action onClick, Color hover, double radius = 6, string? name = null,
-        Color? normal = null, Thickness? padding = null)
+    /// <summary>macOS's pressed button: down 1 px and a touch darker.</summary>
+    public static void Press(UIElement hit, FrameworkElement target)
     {
+        var t = new TranslateTransform();
+        target.RenderTransform = t;
+        hit.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => { t.Y = 1; target.Opacity = 0.93; }), true);
+        void Up() { t.Y = 0; target.Opacity = 1; }
+        hit.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, _) => Up()), true);
+        hit.PointerExited += (_, _) => Up();
+        hit.PointerCaptureLost += (_, _) => Up();
+    }
+
+    /// <summary>A hover tint on a surface. The resting fill (Acrylic too) comes back when the pointer leaves.</summary>
+    public static void Hover(Button b, Surface s, Color hover)
+    {
+        Brush? rest = null;
+        b.PointerEntered += (_, _) => { rest ??= s.Fill; s.SetFill(Brush(hover)); };
+        void Reset() { if (rest is not null) s.SetFill(rest); }
+        b.PointerExited += (_, _) => Reset();
+        b.PointerCanceled += (_, _) => Reset();
+        b.PointerCaptureLost += (_, _) => Reset();
+    }
+
+    /// <summary>Older call shape: hover to a color, back to <paramref name="normal"/>.</summary>
+    public static void Hover(Button b, Surface s, Color normal, Color? hover, bool lift = false)
+    {
+        if (hover is { } h) Hover(b, s, h);
+        if (lift) SpringHover(b, s, 1.04f, 0.98f);
+    }
+
+    /// <summary>
+    /// macOS's RowButtonStyle: a row that fills with the field color under the
+    /// pointer. With <paramref name="bleed"/> the fill reaches 10 px past the
+    /// content on both sides, so the row's text stays lined up with the card's.
+    /// </summary>
+    public static Button Row(UIElement content, Action onClick, Color hover, double radius = 8, string? name = null,
+        Color? normal = null, Thickness? padding = null, bool bleed = false)
+    {
+        var pad = padding ?? new Thickness(0);
+        if (bleed) pad = new Thickness(pad.Left + 10, pad.Top, pad.Right + 10, pad.Bottom);
+        var rest = Brush(normal ?? Microsoft.UI.Colors.Transparent);
         var border = new Border
         {
-            Background = Brush(normal ?? Microsoft.UI.Colors.Transparent),
+            Background = rest,
             CornerRadius = new CornerRadius(radius),
-            Padding = padding ?? new Thickness(0),
+            Padding = pad,
             Child = content,
         };
         var b = Bare(border, onClick, name);
         b.HorizontalAlignment = HorizontalAlignment.Stretch;
         b.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        if (bleed) b.Margin = new Thickness(-10, 0, -10, 0);
         b.PointerEntered += (_, _) => border.Background = Brush(hover);
-        b.PointerExited += (_, _) => border.Background = Brush(normal ?? Microsoft.UI.Colors.Transparent);
-        b.PointerCanceled += (_, _) => border.Background = Brush(normal ?? Microsoft.UI.Colors.Transparent);
+        b.PointerExited += (_, _) => border.Background = rest;
+        b.PointerCanceled += (_, _) => border.Background = rest;
+        b.PointerCaptureLost += (_, _) => border.Background = rest;
         return b;
     }
 
-    /// <summary>The round × that closes a card: S.close.</summary>
+    /// <summary>The round × that closes a card: 26 × 26 on the track color.</summary>
     public static Button Close(Theme th, Action onClick, string name = "Close")
     {
         var e = new Border
         {
             Width = 26,
             Height = 26,
-            CornerRadius = new CornerRadius(13),
+            CornerRadius = new CornerRadius(th.Pill ? 13 : Math.Min(th.Ctrl, 13)),
             Background = Brush(th.Track),
-            Child = Center(Icon("M7 7l10 10M17 7L7 17", 12, th.Muted, 2.2)),
+            Child = Center(Icon("M8 8l8 8M16 8l-8 8", 12, th.Muted, 2.4)),
         };
         var b = Bare(e, () => { Sound.Play(Cue.Tap); onClick(); }, name, name);
         b.VerticalAlignment = VerticalAlignment.Center;
         b.HorizontalAlignment = HorizontalAlignment.Right;
-        b.PointerEntered += (_, _) => e.Background = Brush(th.Soft);
+        b.PointerEntered += (_, _) => e.Background = Brush(Tint(th, th.Track, 0.1));
         b.PointerExited += (_, _) => e.Background = Brush(th.Track);
+        SpringHover(b, e, 1.08f, 0.94f);
         return b;
     }
 
@@ -372,7 +445,7 @@ public static class Ui
             {
                 var idx = i;
                 var b = Bare(tab, () => { if (!disabled) { Sound.Play(Cue.Tap); pick(idx); } }, labels[i]);
-                b.PointerEntered += (_, _) => { if (!disabled) tab.Background = Brush(th.Soft); };
+                b.PointerEntered += (_, _) => { if (!disabled) tab.Background = Brush(Tint(th, th.Track, 0.08)); };
                 b.PointerExited += (_, _) => tab.Background = Clear;
                 b.HorizontalAlignment = HorizontalAlignment.Stretch;
                 Grid.SetColumn(b, i);
@@ -426,7 +499,7 @@ public static class Ui
             Height = height,
             Padding = new Thickness(9, 6, 9, 0),
             FontSize = 13,
-            CornerRadius = new CornerRadius(radius ?? Math.Min(th.Ctrl, 8)),
+            CornerRadius = new CornerRadius(radius ?? Math.Min(th.Ctrl, 10)),
             BorderThickness = new Thickness(1),
             IsSpellCheckEnabled = false,
         };
@@ -446,16 +519,18 @@ public static class Ui
         tb.BorderBrush = line;
         tb.Foreground = Brush(th.Text);
         foreach (var key in new[] { "TextControlBackground", "TextControlBackgroundPointerOver", "TextControlBackgroundFocused", "TextControlBackgroundDisabled" })
-            tb.Resources[key] = field;
-        foreach (var key in new[] { "TextControlBorderBrush", "TextControlBorderBrushPointerOver", "TextControlBorderBrushDisabled" })
-            tb.Resources[key] = line;
-        tb.Resources["TextControlBorderBrushFocused"] = Brush(th.Accent);
+            Res(tb.Resources, key, field);
+        foreach (var key in new[] { "TextControlBorderBrush", "TextControlBorderBrushDisabled" })
+            Res(tb.Resources, key, line);
+        Res(tb.Resources, "TextControlBorderBrushFocused", Brush(th.Accent));
         foreach (var key in new[] { "TextControlForeground", "TextControlForegroundPointerOver", "TextControlForegroundFocused" })
-            tb.Resources[key] = Brush(th.Text);
+            Res(tb.Resources, key, Brush(th.Text));
         foreach (var key in new[] { "TextControlPlaceholderForeground", "TextControlPlaceholderForegroundPointerOver", "TextControlPlaceholderForegroundFocused" })
-            tb.Resources[key] = Brush(th.Muted);
-        tb.Resources["TextControlSelectionHighlightColor"] = Brush(th.Accent);
-        tb.Resources["TextControlBorderThemeThicknessFocused"] = new Thickness(1, 1, 1, 2);
+            Res(tb.Resources, key, Brush(th.Muted));
+        Res(tb.Resources, "TextControlSelectionHighlightColor", Brush(th.Accent));
+        Res(tb.Resources, "TextControlBorderThemeThicknessFocused", new Thickness(2));
+        foreach (var key in new[] { "TextControlBorderBrushPointerOver" })
+            Res(tb.Resources, key, Brush(Tint(th, th.Line.A < 40 ? th.Muted.WithAlpha(0.3) : th.Line, 0.25)));
     }
 
     /// <summary>A themed slider: S.range.</summary>
@@ -475,9 +550,9 @@ public static class Ui
         var accent = Brush(th.Accent);
         foreach (var key in new[] { "SliderTrackValueFill", "SliderTrackValueFillPointerOver", "SliderTrackValueFillPressed",
                      "SliderThumbBackground", "SliderThumbBackgroundPointerOver", "SliderThumbBackgroundPressed" })
-            s.Resources[key] = accent;
+            Res(s.Resources, key, accent);
         foreach (var key in new[] { "SliderTrackFill", "SliderTrackFillPointerOver", "SliderTrackFillPressed" })
-            s.Resources[key] = Brush(th.Track.A < 60 ? th.Muted.WithAlpha(0.35) : th.Track);
+            Res(s.Resources, key, Brush(th.Track.A < 60 ? th.Muted.WithAlpha(0.35) : th.Track));
         s.ValueChanged += (_, e) => changed(e.NewValue);
         AutomationProperties.SetName(s, name);
         return s;
@@ -488,13 +563,13 @@ public static class Ui
     {
         var c = new CheckBox { IsChecked = on, Content = Text(label, 13, th.Text), MinWidth = 0, Padding = new Thickness(6, 0, 0, 0) };
         foreach (var key in new[] { "CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundFillCheckedPointerOver", "CheckBoxCheckBackgroundFillCheckedPressed" })
-            c.Resources[key] = Brush(th.Accent);
+            Res(c.Resources, key, Brush(th.Accent));
         foreach (var key in new[] { "CheckBoxCheckBackgroundStrokeChecked", "CheckBoxCheckBackgroundStrokeCheckedPointerOver" })
-            c.Resources[key] = Brush(th.Accent);
+            Res(c.Resources, key, Brush(th.Accent));
         foreach (var key in new[] { "CheckBoxCheckGlyphForegroundChecked", "CheckBoxCheckGlyphForegroundCheckedPointerOver", "CheckBoxCheckGlyphForegroundCheckedPressed" })
-            c.Resources[key] = Brush(th.OnAccent);
+            Res(c.Resources, key, Brush(th.OnAccent));
         foreach (var key in new[] { "CheckBoxForegroundUnchecked", "CheckBoxForegroundChecked", "CheckBoxForegroundUncheckedPointerOver", "CheckBoxForegroundCheckedPointerOver" })
-            c.Resources[key] = Brush(th.Text);
+            Res(c.Resources, key, Brush(th.Text));
         c.Checked += (_, _) => changed(true);
         c.Unchecked += (_, _) => changed(false);
         return c;
@@ -522,7 +597,8 @@ public static class Ui
         var t = Text(text, 11.5, th.Text, font: Theme.Mono);
         return new Border
         {
-            Padding = new Thickness(9, 7, 9, 7),
+            Height = 30,
+            Padding = new Thickness(9, 0, 9, 0),
             CornerRadius = new CornerRadius(Math.Min(th.Ctrl, 8)),
             Background = Brush(th.Field),
             BorderBrush = Brush(th.Line),

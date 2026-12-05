@@ -82,7 +82,7 @@ public static class Sound
             }
             catch (Exception e)
             {
-                System.Diagnostics.Debug.WriteLine($"hopdrop: sound: {e.Message}");
+                Hopdrop.Model.Log.Write($"sound: {e.Message}");
             }
         });
     }

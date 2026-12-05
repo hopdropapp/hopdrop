@@ -97,6 +97,10 @@ public sealed partial class Store
         // Cancelled ones leave; the core keeps the rest.
         Flights = updated.Where(f => f.Failure != "Cancelled").TakeLast(8).ToList();
 
+        // Your own devices don't need to ask, if you said so.
+        foreach (var mine in Model.Offers.Where(o => o.From.Paired && Settings.AutoAcceptMine).ToList())
+            AutoAccept(mine);
+
         // Requests.
         if (Model.Offers.FirstOrDefault() is { } offer)
         {
@@ -140,6 +144,30 @@ public sealed partial class Store
         }
     }
 
+    /// <summary>Takes something from one of your own devices without asking, into the default folder.</summary>
+    private void AutoAccept(Core.IncomingOffer offer)
+    {
+        var folder = Settings.DefaultFolder;
+        Directory.CreateDirectory(folder.Path);
+        Model.Answer(offer, true, folder.Path);
+        if (offer.Files.Count > 0)
+            NoteFolder(offer.TransferId, offer, folder, offer.Files.Count == 1 ? offer.Files[0].Path : $"{offer.Files.Count} files");
+        Sound.Play(Cue.Accept);
+        Say($"Receiving from {offer.From.Name} into {folder.Label}");
+    }
+
+    /// <summary>Records where an incoming transfer is saved, on its flight (adding the flight if the sync hasn't).</summary>
+    private void NoteFolder(string id, Core.IncomingOffer offer, SavedFolder folder, string title)
+    {
+        var f = Flights.FirstOrDefault(x => x.Id == id);
+        if (f is null)
+        {
+            f = new Flight { Id = id, DeviceId = offer.From.Id, Outgoing = false, Title = title, Meta = Format.Bytes((long)offer.TotalBytes), Reach = Reach.Lan };
+            Flights.Add(f);
+        }
+        f.Folder = folder.Label;
+    }
+
     /// <summary>Raised when someone new knocks, for a notification while the window is hidden.</summary>
     public event Action<Knock>? IncomingArrived;
 
@@ -175,12 +203,8 @@ public sealed partial class Store
             var files = k.Items.Where(i => i.Detail != "text").ToList();
             if (files.Count > 0)
             {
-                Flights.Add(new Flight
-                {
-                    Id = k.Id, DeviceId = offer.From.Id, Outgoing = false,
-                    Title = files.Count == 1 ? files[0].Name : $"{offer.Files.Count} files",
-                    Meta = Format.Bytes((long)offer.TotalBytes), Progress = 0, Reach = Reach.Lan, Folder = folder.Label,
-                });
+                // Answering already synced the core's new transfer into Flights.
+                NoteFolder(k.Id, offer, folder, files.Count == 1 ? files[0].Name : $"{offer.Files.Count} files");
                 OpenDetail(k.Id);
             }
         }
@@ -325,7 +349,7 @@ public sealed partial class Store
             Directory.CreateDirectory(Platform.DataFolder);
             File.WriteAllText(HistoryPath, JsonSerializer.Serialize(_history.Take(500).ToList()));
         }
-        catch (Exception e) { System.Diagnostics.Debug.WriteLine($"hopdrop: history: {e.Message}"); }
+        catch (Exception e) { Hopdrop.Model.Log.Write($"history: {e.Message}"); }
     }
 
     public static DeviceIcon IconOf(DeviceKind k) => k switch

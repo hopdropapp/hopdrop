@@ -90,14 +90,16 @@ public sealed class DockView : Grid
             var s = new Surface { Width = 50, Height = 64, Content = content };
             s.Look(Math.Min(th.Radius, 14), th.Card, _s.ShelfOpen ? new Stroke(2, false, th.Accent) : new Stroke(1, false, th.Line));
             var aria = $"Show all {_s.Shelf.Count} batches on the shelf";
-            row.Children.Add(Ui.Bare(s, () => _s.Do(() => { _s.ShelfOpen = !_s.ShelfOpen; _s.TextOpen = false; }), aria, aria));
+            var more = Ui.Bare(s, () => { Sound.Play(Cue.Tap); _s.Do(() => { _s.ShelfOpen = !_s.ShelfOpen; _s.TextOpen = false; }); }, aria, aria);
+            Ui.Hover(more, s, Ui.Tint(th, th.Card));
+            row.Children.Add(more);
         }
         return row;
     }
 
     private FrameworkElement Pocket(Theme th, Batch p)
     {
-        var g = new Grid { ColumnSpacing = 12, Padding = new Thickness(8, 0, 12, 0) };
+        var g = new Grid { ColumnSpacing = 12, Padding = new Thickness(8, 0, 10, 0) };
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -108,18 +110,20 @@ public sealed class DockView : Grid
             : $"Click bubbles to {th.VerbLower}";
         var name = Ui.Display(th, p.Name, 15, 13);
         ToolTipService.SetToolTip(name, p.Text ?? p.Name);
-        var text = Ui.Stack(2, name, Ui.Small(th, p.Meta), Ui.Text(to, 11.5, sent.Count > 0 ? th.OkFg : th.Ink, FontWeights.SemiBold));
+        var text = Ui.Stack(1, name, Ui.Small(th, p.Meta), Ui.Text(to, 11.5, sent.Count > 0 ? th.OkFg : th.Ink, FontWeights.SemiBold));
         text.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(text, 1);
         g.Children.Add(text);
-        var add = PocketBtn(th, "+", p.IsText ? "Edit or start new text" : "Add files", () => _s.ChooseFiles());
-        var fresh = PocketBtn(th, "New", "Start a new batch", () => _s.Do(_s.EmptyPocket));
-        var btns = Ui.Stack(4, add, fresh);
+        var add = Ui.Btn(th, "+", () => _s.ChooseFiles(), Ui.Kind.Small, tip: p.IsText ? "Edit or start new text" : "Add files");
+        var fresh = Ui.Btn(th, "New", () => _s.Do(_s.EmptyPocket), Ui.Kind.Small, tip: "Start a new batch");
+        add.HorizontalAlignment = fresh.HorizontalAlignment = HorizontalAlignment.Stretch;
+        var btns = Ui.Stack(6, add, fresh);
+        btns.Width = 52;
         btns.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(btns, 2);
         g.Children.Add(btns);
         var s = new Surface { Width = 290, Height = 64, Content = g };
-        s.Look(th.Radius, th.Card, th.SoftCardBorder, th.BtnShadow);
+        s.Look(th.Radius, Ui.CardFill(th), th.SoftCardBorder, th.BtnShadow);
         Draggable(s, "pocket");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(s,
             $"{p.Name}, {p.Meta}{(sent.Count > 0 ? $", sent to {sent.Count}" : "")}. Drag onto a device");
@@ -167,9 +171,18 @@ public sealed class DockView : Grid
             b.Translation = new Vector3(0, 0, 2);
             return Ui.At(b, x, y);
         }
-        c.Children.Add(Card(4, 8, -12, th.C1.Opaque(), Microsoft.UI.Colors.White, p.Ext(0), false));
-        c.Children.Add(Card(14, 5, -2, th.C2.Opaque(), th.C2Text, p.Ext(1), false));
-        c.Children.Add(Card(25, 7, 10, th.Card.Opaque(), th.Text, p.Ext(2), true));
+        // One card per file type (up to three), fanned like the macOS pocket.
+        var exts = p.Exts.Where(e => e.Length > 0).Take(3).ToList();
+        if (exts.Count == 0) exts.Add("FILE");
+        (Color Bg, Color Fg, bool Line)[] looks = [(th.C1.Opaque(), Microsoft.UI.Colors.White, false), (th.C2.Opaque(), th.C2Text, false), (th.Card.Opaque(), th.Text, true)];
+        var n = exts.Count;
+        for (int i = 0; i < n; i++)
+        {
+            // Spread around the middle: one card stands straight, three fan out.
+            var k = n == 1 ? 1 : n == 2 ? (i == 0 ? 0.5 : 1.5) : i;
+            var (bg, fg, line) = looks[i];
+            c.Children.Add(Card(14 + (k - 1) * 11, 6 + Math.Abs(k - 1) * 2, (k - 1) * 11, bg, fg, exts[i], line));
+        }
         c.VerticalAlignment = VerticalAlignment.Center;
         return c;
     }
@@ -188,14 +201,14 @@ public sealed class DockView : Grid
 
     private FrameworkElement EmptyPocket(Theme th)
     {
-        var title = Ui.HStack(8, Ui.Display(th, "Pocket is empty", 15, 13), Ui.Small(th, "drop files or"));
+        var title = Ui.HStack(8, Ui.Display(th, "Pocket is empty", 14, 12.5), Ui.Small(th, "drop files or"));
         var buttons = Ui.HStack(6,
-            AddBtn(th, "Files", "Choose files", () => _s.ChooseFiles()),
-            AddBtn(th, "Text", "Write text", () => _s.Do(_s.OpenText)),
-            AddBtn(th, "Paste", "Paste · Ctrl+V", () => _s.Paste()));
-        var content = Ui.Stack(6, title, buttons);
+            Ui.Btn(th, "Files", () => _s.ChooseFiles(), Ui.Kind.Small, tip: "Choose files · Ctrl+O"),
+            Ui.Btn(th, "Text", () => _s.Do(_s.OpenText), Ui.Kind.Small, tip: "Write text · Ctrl+T"),
+            Ui.Btn(th, "Paste", () => _s.Paste(), Ui.Kind.Small, tip: "Paste · Ctrl+V"));
+        var content = Ui.Stack(7, title, buttons);
         content.VerticalAlignment = VerticalAlignment.Center;
-        var s = new Surface { Width = 290, Height = 64, Padding = new Thickness(12, 0, 12, 0), Content = content };
+        var s = new Surface { Width = 290, Height = 64, Padding = new Thickness(14, 0, 14, 0), Content = content };
         s.Look(th.Radius, th.Field, new Stroke(2, true, th.Ink));
         return s;
     }
@@ -237,16 +250,17 @@ public sealed class DockView : Grid
         s.Look(Math.Min(th.Radius, 14), th.Card, new Stroke(1, false, th.Line));
         var tip = b.Name + (b.SentTo.Count > 0 ? ", sent to " + string.Join(", ", b.SentTo.Select(_s.NameOf)) : ", not sent yet") + ". Click to use, or drag onto a bubble";
         var btn = Ui.Bare(s, () => _s.Do(() => _s.PickFromShelf(b)), tip, tip);
+        Ui.Hover(btn, s, Ui.Tint(th, th.Card));
         Draggable(btn, "k:" + b.Id);
         var x = new Border
         {
-            Width = 20,
-            Height = 20,
-            CornerRadius = new CornerRadius(10),
-            Background = Ui.Brush(th.Text),
-            BorderBrush = Ui.Brush(th.Win.Opaque()),
-            BorderThickness = new Thickness(2),
-            Child = Ui.Center(Ui.Text("×", 12, th.Win.Opaque(), FontWeights.Bold)),
+            Width = 18,
+            Height = 18,
+            CornerRadius = new CornerRadius(Math.Min(th.Ctrl, 9)),
+            Background = Ui.Brush(th.Card.Opaque()),
+            BorderBrush = Ui.Brush(th.Line),
+            BorderThickness = new Thickness(1),
+            Child = Ui.Center(Ui.Icon("M8 8l8 8M16 8l-8 8", 9, th.Text, 3)),
         };
         var xb = Ui.Bare(x, () => _s.Do(() => _s.Confirm = new Confirmation.ShelfItem(b.Id, b.Name)), $"Remove {b.Name} from the shelf", "Remove from shelf");
         xb.HorizontalAlignment = HorizontalAlignment.Right;
@@ -269,10 +283,9 @@ public sealed class DockView : Grid
         var row = new Grid { ColumnSpacing = 10 };
         for (int i = 0; i < flights.Count; i++)
         {
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 220 });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var f = flights[i];
             var chip = Chip(r, th, f);
-            chip.MinWidth = 150;
             Grid.SetColumn(chip, i);
             row.Children.Add(chip);
         }
@@ -284,27 +297,27 @@ public sealed class DockView : Grid
     private Button Chip(Region r, Theme th, Flight f)
     {
         var sel = _s.ShownLane == Lane.Detail && _s.DetailId == f.Id && !_s.Flipped;
-        var name = Ui.Text((f.Outgoing ? "→ " : "← ") + _s.NameOf(f.DeviceId), 13, th.Text, FontWeights.SemiBold);
-        var pct = Ui.Text("", 12.5, th.Ink, FontWeights.Bold);
+        var name = Ui.Text((f.Outgoing ? "→ " : "← ") + _s.NameOf(f.DeviceId), 12.5, th.Text, FontWeights.SemiBold);
+        var pct = Ui.Text("", 12, th.Ink, FontWeights.Bold);
         var top = Ui.Spread(name, pct);
-        var line = Ui.Text("", 11.5, th.Muted);
+        var line = Ui.Text("", 11, th.Muted);
         var bar = new Border { Height = 4, HorizontalAlignment = HorizontalAlignment.Left, Background = Ui.Brush(th.Arc) };
         var track = new Grid { Height = 4, CornerRadius = new CornerRadius(3), Background = Ui.Brush(th.Track), Children = { bar } };
-        var text = Ui.Stack(5, top, line, track);
+        var text = Ui.Stack(4, top, line, track);
         text.VerticalAlignment = VerticalAlignment.Center;
-        var glyph = Ui.Glyph(th, 18, f.Done ? th.OkFg : th.Pkt);
+        var glyph = Ui.Glyph(th, 16, f.Done ? th.OkFg : th.Pkt);
         glyph.VerticalAlignment = VerticalAlignment.Center;
-        var g = new Grid { ColumnSpacing = 10, Padding = new Thickness(12, 0, 14, 0) };
+        var g = new Grid { ColumnSpacing = 10, Padding = new Thickness(12, 0, 12, 0) };
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         g.Children.Add(glyph);
         Grid.SetColumn(text, 1);
         g.Children.Add(text);
-        var s = new Surface { Height = 64, Content = g };
-        s.Look(th.Radius, sel ? th.Soft : th.Card, sel ? new Stroke(2, false, th.Accent) : new Stroke(1, false, th.Line));
+        var s = new Surface { Height = 58, Width = 224, Content = g };
+        s.Look(Math.Min(th.Radius, 14), sel ? Ui.Brush(th.Soft) : Ui.CardFill(th), sel ? new Stroke(2, false, th.Accent) : new Stroke(1, false, th.Line));
         var b = Ui.Bare(s, () => _s.Do(() => { _s.DetailId = f.Id; _s.Open(Lane.Detail); }), $"{f.Title}, {_s.NameOf(f.DeviceId)}",
             "Drag onto a bubble to send this batch there too");
-        b.HorizontalAlignment = HorizontalAlignment.Stretch;
+        if (!sel) Ui.Hover(b, s, Ui.Tint(th, th.Card));
         if (f.Batch is not null) Draggable(b, f.Id);
         r.Live(() =>
         {

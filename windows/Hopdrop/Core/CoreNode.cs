@@ -131,7 +131,7 @@ public sealed class CoreNode : IDisposable
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"hopdrop: bad core event: {ex}");
+            Hopdrop.Model.Log.Write($"bad core event: {ex}");
         }
     }
 }

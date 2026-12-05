@@ -69,7 +69,7 @@ public sealed class AppModel
     public async Task StartAsync()
     {
         if (_node is not null) return;
-        var dir = Path.Combine(Platform.DataFolder, _profile is null ? "core" : $"core-{_profile}");
+        var dir = Path.Combine(Platform.DataFolder, "core");
         Directory.CreateDirectory(dir);
         try
         {
@@ -85,7 +85,7 @@ public sealed class AppModel
         {
             Status = State.Failed;
             Failure = e is CoreException ce ? ce.Sentence : e.Message;
-            System.Diagnostics.Debug.WriteLine($"hopdrop: core did not start: {e}");
+            Hopdrop.Model.Log.Write($"core did not start: {e}");
         }
         Changed?.Invoke();
     }
@@ -113,7 +113,7 @@ public sealed class AppModel
         }
         catch (Exception e)
         {
-            System.Diagnostics.Debug.WriteLine($"hopdrop: send failed: {e.Message}");
+            Hopdrop.Model.Log.Write($"send failed: {e.Message}");
             return null;
         }
     }
@@ -272,6 +272,6 @@ public sealed class AppModel
     private static void Try(Action a)
     {
         try { a(); }
-        catch (Exception e) { System.Diagnostics.Debug.WriteLine($"hopdrop: {e.Message}"); }
+        catch (Exception e) { Hopdrop.Model.Log.Write($"{e.Message}"); }
     }
 }

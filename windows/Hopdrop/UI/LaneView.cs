@@ -101,7 +101,8 @@ public sealed class LaneView : Grid
         g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         g.Children.Add(top);
-        var sv = new ScrollViewer { Content = middle, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(-4, 0, -8, 0), Padding = new Thickness(4, 0, 8, 0) };
+        // macOS's rowHighlightRoom: row highlights reach past the text without being clipped.
+        var sv = new ScrollViewer { Content = middle, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(-10, 0, -10, 0), Padding = new Thickness(10, 0, 10, 0) };
         Grid.SetRow(sv, 1);
         g.Children.Add(sv);
         if (foot is not null)
@@ -127,7 +128,7 @@ public sealed class LaneView : Grid
     {
         var body = new StackPanel();
         body.Children.Add(Ui.CardHead(th, "Flight log"));
-        body.Children.Add(Ui.Display(th, th.Upper ? "Recent" : "What hopped lately", 21, 17));
+        body.Children.Add(Ui.Display(th, th.Upper ? "Recent" : "What hopped lately", 20, 17));
         var tips = new StackPanel { Spacing = 6 };
         TextBlock Tip(params (string Text, bool Bold)[] parts)
         {
@@ -150,8 +151,9 @@ public sealed class LaneView : Grid
             foreach (var h in _s.History.Take(3))
             {
                 var who = (h.Outgoing ? "to " : "from ") + h.DeviceName + " · " + h.How;
-                var text = Ui.Stack(0, Ui.Bold(th, h.Title), Ui.Small(th, who));
-                var g = new Grid { ColumnSpacing = 10, Padding = new Thickness(2, 9, 2, 9), BorderBrush = Ui.Brush(th.Line), BorderThickness = new Thickness(0, 0, 0, 1) };
+                var text = Ui.Stack(1, Ui.Bold(th, h.Title), Ui.Small(th, who));
+                text.VerticalAlignment = VerticalAlignment.Center;
+                var g = new Grid { ColumnSpacing = 12, Padding = new Thickness(0, 9, 0, 9) };
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -161,7 +163,11 @@ public sealed class LaneView : Grid
                 var when = Ui.Small(th, Format.When(h.Date));
                 Grid.SetColumn(when, 2);
                 g.Children.Add(when);
-                list.Children.Add(g);
+                var entry = h;
+                var row = Ui.Row(g, () => _s.Do(() => _s.OpenEntry(entry)), th.Field.Opaque(), 8, h.Title, bleed: true);
+                ToolTipService.SetToolTip(row, h.IsText ? "Click to copy" : h.Outgoing ? "Click to show in File Explorer" : "Click to open");
+                list.Children.Add(row);
+                list.Children.Add(new Border { Height = 1, Background = Ui.Brush(th.Line) });
             }
             if (_s.History.Count == 0) list.Children.Add(Ui.Muted(th, $"Nothing yet. Click a bubble to {th.VerbLower} something."));
             return list;
@@ -184,7 +190,7 @@ public sealed class LaneView : Grid
         r.Live(() =>
         {
             var n = _s.History.Count;
-            title.Render($"{n}", _ => Ui.Stack(2, Ui.Display(th, $"{n} {(n == 1 ? "transfer" : "transfers")}", 21, 17), Ui.Small(th, "Kept on this PC only")));
+            title.Render($"{n}", _ => Ui.Stack(2, Ui.Display(th, $"{n} {(n == 1 ? "transfer" : "transfers")}", 20, 17), Ui.Small(th, "Kept on this PC only")));
             tabs.Render($"{_s.HistoryTab}", _ => Ui.Seg(th, ["All", "Sent", "Received"], _s.HistoryTab, i => _s.Do(() => _s.HistoryTab = i), name: "Show"));
             var rows = _s.HistoryRows;
             list.Render($"{_s.HistoryTab}|{string.Join(",", rows.Select(h => h.Id + Format.When(h.Date)))}", _ => HistoryList(th, rows));
@@ -202,11 +208,12 @@ public sealed class LaneView : Grid
             var sub = (h.Outgoing ? "to " : "from ") + h.DeviceName + " · " + h.Detail + (h.Folder is { } f ? $" · in {f}" : "") + " · " + Format.When(h.Date);
             var text = Ui.Stack(0, Ui.Bold(th, h.Title), Ui.Small(th, sub));
             var main = Ui.HStack(10, Arrow(th, h.Outgoing), text);
-            main.Padding = new Thickness(2, 8, 2, 8);
-            var open = Ui.Row(main, () => _s.Do(() => _s.OpenEntry(h)), Microsoft.UI.Colors.Transparent, 6, h.Title);
+            main.Padding = new Thickness(0, 8, 0, 8);
+            var open = Ui.Row(main, () => _s.Do(() => _s.OpenEntry(h)), th.Field.Opaque(), 8, h.Title, bleed: true);
+            open.Margin = new Thickness(-10, 0, 0, 0);
             ToolTipService.SetToolTip(open, h.IsText ? "Click to copy" : h.Outgoing ? "Click to show in File Explorer" : "Click to open");
 
-            var more = Ui.Row(Ui.Center(Ui.Text("⋯", 16, th.Muted, FontWeights.ExtraBold)), () => { }, th.Track, 8, $"More for {h.Title}");
+            var more = Ui.Row(Ui.Center(Ui.Text("⋯", 15, th.Muted, FontWeights.Bold)), () => { }, th.Field.Opaque(), 8, $"More for {h.Title}");
             more.Width = 28;
             more.Height = 28;
             var menu = new StackPanel();
@@ -254,7 +261,7 @@ public sealed class LaneView : Grid
             var sub = f == "off" ? "They come back on their own" : "Pin one to keep it on the ring";
             head.Render($"{kicker}|{title}|{f}", _ =>
             {
-                var t = Ui.Stack(2, Ui.Display(th, title, 21, 17), Ui.Small(th, sub));
+                var t = Ui.Stack(2, Ui.Display(th, title, 20, 17), Ui.Small(th, sub));
                 var all = f is not null ? Ui.Btn(th, "Show all", () => _s.Do(() => _s.CrowdFilter = null), Ui.Kind.Small) : null;
                 if (all is not null) all.VerticalAlignment = VerticalAlignment.Bottom;
                 return Ui.Stack(11, Ui.CardHead(th, kicker, () => _s.Do(_s.CloseLane)), Ui.Spread(t, all));
@@ -286,28 +293,26 @@ public sealed class LaneView : Grid
     {
         var off = d.Reach == Reach.Offline;
         var pinned = _s.Pins.Contains(d.Id);
-        var icon = new Surface { Width = 36, Height = 36, Content = Ui.Center(Ui.Icon(Icons.Of(d.Icon), 20, th.BubIcon, 1.8)) };
-        icon.Look(th.BubbleCorner * 36 / 60, th.Bub, th.BubBorder, null, th.BubbleShape);
+        var icon = new Surface { Width = 34, Height = 34, Content = Ui.Center(Ui.Icon(Icons.Of(d.Icon), 17, th.BubIcon, 1.8)) };
+        icon.Look(th.BubbleCorner * 34 / 60, th.Bub, new Stroke(1, false, th.Line), null, th.BubbleShape);
         var text = Ui.Stack(0, Ui.Bold(th, d.Name), Ui.Small(th, d.Kind + (off ? "" : " · " + d.Reach.Label())));
+        text.VerticalAlignment = VerticalAlignment.Center;
         var main = Ui.HStack(10, icon, text);
-        main.Padding = new Thickness(2, 8, 2, 8);
+        main.Padding = new Thickness(0, 5, 0, 5);
         if (off) main.Opacity = 0.5;
         var send = Ui.Row(main, () => _s.Do(() =>
         {
             if (off) { _s.Say($"{d.Name} is offline"); return; }
             _s.Lane = Lane.Log;
             _s.Send(d.Id);
-        }), Microsoft.UI.Colors.Transparent, 6, off ? $"{d.Name}, offline" : $"{th.Verb} your pocket to {d.Name}");
-        var pinBorder = new Border
-        {
-            Width = 36,
-            Height = 36,
-            CornerRadius = new CornerRadius(th.Pill ? 18 : 8),
-            Background = pinned ? Ui.Brush(th.Soft) : Ui.Clear,
-            Child = Ui.Center(Ui.Icon(Icons.Pin, 18, pinned ? th.Accent : th.Muted, 2)),
-        };
+        }), th.Field.Opaque(), 8, off ? $"{d.Name}, offline" : $"{th.Verb} your pocket to {d.Name}", bleed: true);
+        send.Margin = new Thickness(-10, 0, 0, 0);
         var pinName = (pinned ? "Unpin " : "Keep on the ring: ") + d.Name;
-        var pin = Ui.Bare(pinBorder, () => _s.Do(() => _s.TogglePin(d.Id)), pinName, pinName);
+        var pin = Ui.Row(Ui.Center(Ui.Icon(Icons.Pin, 16, pinned ? th.Accent : th.Muted, 2, fill: pinned ? th.Accent : null)),
+            () => _s.Do(() => _s.TogglePin(d.Id)), th.Field.Opaque(), 8, pinName);
+        pin.Width = 30;
+        pin.Height = 30;
+        ToolTipService.SetToolTip(pin, pinName);
         var g = new Grid { ColumnSpacing = 4, BorderBrush = Ui.Brush(th.Line), BorderThickness = new Thickness(0, 0, 0, 1) };
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -324,7 +329,7 @@ public sealed class LaneView : Grid
     {
         var body = new StackPanel();
         body.Children.Add(Ui.CardHead(th, "Receive · this PC", () => _s.Do(_s.CloseLane)));
-        body.Children.Add(Ui.Display(th, _s.DeviceName, 21, 17));
+        body.Children.Add(Ui.Display(th, _s.DeviceName, 20, 17));
         var vis = _s.Settings.Visibility;
         body.Children.Add(Ui.Muted(th, $"Visible to {(vis == DeviceVisibility.Everyone ? "everyone nearby" : vis == DeviceVisibility.MyDevices ? "your devices only" : "no one")}. Your devices can always reach you."));
         var tabs = new Region();
@@ -337,7 +342,7 @@ public sealed class LaneView : Grid
         codeTab.Children.Add(Ui.Text("Paste or type what they sent you", 13, th.Text, FontWeights.SemiBold));
         _rx = Ui.Field(th, "maple river orbit, a link, or hd1:…", _s.RxInput, v => _s.Do(() => _s.RxInput = v), name: "Code, link or hd1 code");
         _rx.KeyDown += (_, e) => { if (e.Key == Windows.System.VirtualKey.Enter) { e.Handled = true; _s.Do(_s.ConnectCode); } };
-        var paste = Ui.Btn(th, "Paste", () => _s.PasteCode(), Ui.Kind.Small);
+        var paste = Ui.Btn(th, "Paste", () => _s.PasteCode(), Ui.Kind.Copy);
         paste.VerticalAlignment = VerticalAlignment.Center;
         codeTab.Children.Add(Ui.Spread(_rx, paste, 6));
         var rest = new Region();
@@ -410,7 +415,7 @@ public sealed class LaneView : Grid
 
     /// <summary>S.cardScroll: the card scrolls when it is taller than the lane.</summary>
     private static UIElement Scroll(UIElement card) =>
-        new ScrollViewer { Content = card, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 0, 10), Margin = new Thickness(0, 0, -8, 0) };
+        new ScrollViewer { Content = card, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 0, 10) };
 
     // ---- invite ----
 
@@ -418,7 +423,7 @@ public sealed class LaneView : Grid
     {
         var body = new StackPanel();
         body.Children.Add(Ui.CardHead(th, "Someone far away", () => _s.Do(_s.CloseLane)));
-        body.Children.Add(Ui.Display(th, "Send without a server", 21, 17));
+        body.Children.Add(Ui.Display(th, "Send without a server", 20, 17));
         var tabs = new Region();
         body.Children.Add(tabs);
         var codeTab = new Region();
@@ -436,7 +441,7 @@ public sealed class LaneView : Grid
         manualTab.Children.Add(Ui.Bold(th, "3 · Paste their reply"));
         _reply = Ui.Field(th, "hd1:…", _s.ReplyInput, v => _s.Do(() => _s.ReplyInput = v), name: "Their reply code");
         _reply.KeyDown += (_, e) => { if (e.Key == Windows.System.VirtualKey.Enter) { e.Handled = true; _s.Do(_s.SubmitReply); } };
-        var paste = Ui.Btn(th, "Paste", () => _s.PasteReply(), Ui.Kind.Small);
+        var paste = Ui.Btn(th, "Paste", () => _s.PasteReply(), Ui.Kind.Copy);
         paste.VerticalAlignment = VerticalAlignment.Center;
         manualTab.Children.Add(Ui.Spread(_reply, paste, 6));
         manualTab.Children.Add(Ui.Small(th, "No relay, no DHT. Both sides within 2 minutes.", wrap: true));
@@ -457,7 +462,8 @@ public sealed class LaneView : Grid
                 if (_s.InvTab != 0) return null;
                 var words = new Border
                 {
-                    Padding = new Thickness(12, 6, 12, 6),
+                    Height = 38,
+                    Padding = new Thickness(12, 0, 12, 0),
                     CornerRadius = new CornerRadius(Math.Min(th.Ctrl, 10)),
                     Background = Ui.Brush(th.Soft),
                     Child = Ui.Display(th, _s.InviteCode, 22, 18, th.SoftText),
@@ -547,7 +553,7 @@ public sealed class LaneView : Grid
         var k = _s.Knock!;
         var body = new StackPanel();
         body.Children.Add(Ui.CardHead(th, "Knock knock", warn: true));
-        body.Children.Add(Ui.Display(th, k.DeviceName, 21, 17));
+        body.Children.Add(Ui.Display(th, k.DeviceName, 20, 17));
         body.Children.Add(Ui.Muted(th, $"wants to send you {k.Summary}"));
         if (k.SafetyNumber is { } sn)
         {
@@ -603,7 +609,7 @@ public sealed class LaneView : Grid
         var dn = _s.NameOf(f.DeviceId);
         var body = new StackPanel();
         body.Children.Add(Ui.CardHead(th, f.Outgoing ? th.Verbing.Replace(" to", "") : "Receiving", () => _s.Do(_s.CloseLane)));
-        body.Children.Add(Ui.Display(th, f.Title, 21, 17));
+        body.Children.Add(Ui.Display(th, f.Title, 20, 17));
         body.Children.Add(Ui.Muted(th, $"{(f.Outgoing ? "to " : "from ")}{dn} · {f.Meta}"));
         var big = new TextBlock { FontFamily = th.DisplayFont, FontWeight = th.DisplayWeight, FontSize = 40, Foreground = Ui.Brush(th.Text), LineHeight = 40, IsTextScaleFactorEnabled = false };
         var speed = Ui.Text("", 17, th.Text, FontWeights.Bold);
@@ -626,6 +632,8 @@ public sealed class LaneView : Grid
             if (_s.DetailFlight is not { } t) return;
             var pct = (int)Math.Round(t.Progress);
             big.Text = t.Asking > 0 ? "Asking…" : t.Done ? t.Failure ?? "Done" : $"{pct}%";
+            big.FontSize = t.Asking > 0 || t.Done ? 30 : 44;
+            big.LineHeight = big.FontSize;
             speed.Text = t.Done || t.Asking > 0 || t.Paused ? "—" : _s.Demo
                 ? t.Reach switch { Reach.Lan => "112 MB/s", Reach.Direct => "38 MB/s", _ => "3.1 MB/s" }
                 : t.Rate is > 0 ? Format.Rate(t.Rate.Value) : "—";

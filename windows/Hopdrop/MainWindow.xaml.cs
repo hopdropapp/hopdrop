@@ -129,12 +129,40 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception e)
         {
-            System.Diagnostics.Debug.WriteLine($"hopdrop: no tray icon: {e.Message}");
+            Hopdrop.Model.Log.Write($"no tray icon: {e.Message}");
         }
         Notifications.Invoked += OnNotification;
 
         if (!_s.Demo) _ = _model.StartAsync();
+        ShellIntegration.Apply(_s.Settings.ExplorerMenu);
+        // The switch shows what Windows will really do; it is only written when flipped.
+        _s.Settings.StartWithWindows = Platform.StartsWithWindows();
         Render();
+    }
+
+    /// <summary>Files from "Send with Hopdrop", or a hopdrop:// invite link.</summary>
+    public void Handle(ShellIntegration.Request r, bool bringForward)
+    {
+        if (r.Send.Count > 0)
+        {
+            _s.AddFiles(r.Send);
+            _s.Do(() => { _s.Flipped = false; _s.Lane = Lane.Log; });
+            ShowWindow();
+            return;
+        }
+        if (r.Open is { } link)
+        {
+            ShowWindow();
+            _s.Do(() =>
+            {
+                _s.Open(Lane.Me);
+                _s.MeTab = 0;
+                _s.RxInput = link;
+                _s.ConnectCode();
+            });
+            return;
+        }
+        if (bringForward) ShowWindow();
     }
 
     private static void Stack(Grid g, params UIElement[] rows)
