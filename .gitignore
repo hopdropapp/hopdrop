@@ -31,3 +31,7 @@ obj/
 # Editors
 .idea/
 .vscode/
+
+# Built by scripts/build-core-apple.sh
+apple/Core/HopdropCoreFFI.xcframework/
+apple/Core/Generated/
