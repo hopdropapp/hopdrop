@@ -49,6 +49,9 @@ const PORT: u16 = 53317;
 const GROUP: Ipv4Addr = Ipv4Addr::new(224, 0, 0, 167);
 const VERSION: &str = "2.1";
 const API: &str = "/api/localsend/v2";
+/// Starts the fingerprint Hopdrop uses on LocalSend, so two Hopdrop devices
+/// skip each other there: they already meet through their own protocol.
+const HOPDROP_FINGERPRINT: &str = "hopdrop-";
 const ANNOUNCE_EVERY: Duration = Duration::from_secs(30);
 /// A LocalSend app unseen for this long is gone.
 const FORGET_AFTER: Duration = Duration::from_secs(100);
@@ -173,11 +176,12 @@ impl LocalSend {
         };
         let port = listener.local_addr()?.port();
         let udp = Arc::new(multicast_socket()?);
-        let fingerprint = blake3::derive_key("hopdrop localsend fingerprint v1", shared.endpoint.id().as_bytes())
+        let hex: String = blake3::derive_key("hopdrop localsend fingerprint v1", shared.endpoint.id().as_bytes())
             .iter()
             .take(16)
             .map(|b| format!("{b:02x}"))
             .collect();
+        let fingerprint = format!("{HOPDROP_FINGERPRINT}{hex}");
         let ls = Arc::new(LocalSend {
             shared: Arc::downgrade(shared),
             port,
@@ -251,7 +255,7 @@ impl LocalSend {
 
     /// Notes an app we heard from, and tells the app about it if it's new.
     fn remember(&self, info: &Info, ip: IpAddr) -> Option<Peer> {
-        if info.fingerprint == self.fingerprint {
+        if info.fingerprint.starts_with(HOPDROP_FINGERPRINT) {
             return None;
         }
         let shared = self.shared.upgrade()?;
