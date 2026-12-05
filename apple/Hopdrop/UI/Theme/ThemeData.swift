@@ -87,9 +87,9 @@ extension ThemeStyle {
                 bubFarBorder: nil,
                 cardBorder: Stroke(width: 2, dash: [], color: Color(hex: 0x17181C)),
                 btnBorder: Stroke(width: 2, dash: [], color: Color(hex: 0x17181C)),
-                bubShadow: [],
-                cardShadow: [],
-                btnShadow: [],
+                bubShadow: [Shadow(x: 0, y: 4, blur: 0, spread: 0, color: Color(hex: 0x17181C), inset: false)],
+                cardShadow: [Shadow(x: 4, y: 5, blur: 0, spread: 0, color: Color(hex: 0x17181C), inset: false)],
+                btnShadow: [Shadow(x: 0, y: 3, blur: 0, spread: 0, color: Color(hex: 0x17181C), inset: false)],
                 stageColors: [Color(hex: 0xDCD2C1), .clear, Color(hex: 0xF6F1E8)],
                 stripColors: [Color(hex: 0xFF5A1F), Color(hex: 0x17181C)]
             )
@@ -127,9 +127,9 @@ extension ThemeStyle {
                 bubFarBorder: nil,
                 cardBorder: Stroke(width: 2, dash: [], color: Color(hex: 0x000000)),
                 btnBorder: Stroke(width: 2, dash: [], color: Color(hex: 0x000000)),
-                bubShadow: [],
-                cardShadow: [],
-                btnShadow: [],
+                bubShadow: [Shadow(x: 0, y: 4, blur: 0, spread: 0, color: Color(hex: 0x000000), inset: false)],
+                cardShadow: [Shadow(x: 4, y: 5, blur: 0, spread: 0, color: Color(hex: 0x000000), inset: false)],
+                btnShadow: [Shadow(x: 0, y: 3, blur: 0, spread: 0, color: Color(hex: 0x000000), inset: false)],
                 stageColors: [Color(hex: 0x34322F), .clear, Color(hex: 0x17171A)],
                 stripColors: [Color(hex: 0xFF6A33), Color(hex: 0x000000)]
             )
@@ -167,8 +167,8 @@ extension ThemeStyle {
                 bubFarBorder: nil,
                 cardBorder: Stroke(width: 1, dash: [], color: Color(hex: 0xDCCDB2)),
                 btnBorder: Stroke(width: 1, dash: [], color: Color(hex: 0xCDBB9C)),
-                bubShadow: [],
-                cardShadow: [],
+                bubShadow: [Shadow(x: 2, y: 3, blur: 0, spread: 0, color: Color(r: 36, g: 36, b: 63, a: 0.18), inset: false)],
+                cardShadow: [Shadow(x: 3, y: 4, blur: 0, spread: 0, color: Color(r: 36, g: 36, b: 63, a: 0.12), inset: false)],
                 btnShadow: [],
                 stageColors: [.clear, Color(r: 36, g: 36, b: 63, a: 0.07), Color(hex: 0xF6ECD8)],
                 stripColors: [Color(hex: 0xB5122B), Color(hex: 0xFFFBF2), Color(hex: 0x2A2D4A), Color(hex: 0xFFFBF2)]
@@ -207,8 +207,8 @@ extension ThemeStyle {
                 bubFarBorder: nil,
                 cardBorder: Stroke(width: 1, dash: [], color: Color(hex: 0x343B53)),
                 btnBorder: Stroke(width: 1, dash: [], color: Color(hex: 0x3B4361)),
-                bubShadow: [],
-                cardShadow: [],
+                bubShadow: [Shadow(x: 2, y: 3, blur: 0, spread: 0, color: Color(r: 0, g: 0, b: 0, a: 0.35), inset: false)],
+                cardShadow: [Shadow(x: 3, y: 4, blur: 0, spread: 0, color: Color(r: 0, g: 0, b: 0, a: 0.3), inset: false)],
                 btnShadow: [],
                 stageColors: [.clear, Color(r: 239, g: 230, b: 210, a: 0.05), Color(hex: 0x141927)],
                 stripColors: [Color(hex: 0xE2475E), Color(hex: 0x171C2B), Color(hex: 0x8FA2D8), Color(hex: 0x171C2B)]
@@ -248,7 +248,7 @@ extension ThemeStyle {
                 cardBorder: Stroke(width: 1, dash: [], color: Color(hex: 0xCBD3DB)),
                 btnBorder: Stroke(width: 1, dash: [], color: Color(hex: 0xAEB9C4)),
                 bubShadow: [Shadow(x: 0, y: 0, blur: 0, spread: 5, color: Color(r: 47, g: 143, b: 255, a: 0.12), inset: false)],
-                cardShadow: [],
+                cardShadow: [Shadow(x: 0, y: 1, blur: 0, spread: 0, color: Color(hex: 0xCBD3DB), inset: false)],
                 btnShadow: [],
                 stageColors: [Color(r: 20, g: 24, b: 29, a: 0.07), .clear, Color(r: 20, g: 24, b: 29, a: 0.07), .clear, Color(hex: 0xEEF1F4)],
                 stripColors: [Color(hex: 0x2F8FFF), Color(hex: 0xFF7A00)]
@@ -288,7 +288,7 @@ extension ThemeStyle {
                 cardBorder: Stroke(width: 1, dash: [], color: Color(hex: 0x2E3741)),
                 btnBorder: Stroke(width: 1, dash: [], color: Color(hex: 0x3A4450)),
                 bubShadow: [Shadow(x: 0, y: 0, blur: 0, spread: 5, color: Color(r: 61, g: 139, b: 255, a: 0.18), inset: false)],
-                cardShadow: [],
+                cardShadow: [Shadow(x: 0, y: 1, blur: 0, spread: 0, color: Color(hex: 0x2E3741), inset: false)],
                 btnShadow: [],
                 stageColors: [Color(r: 232, g: 237, b: 242, a: 0.06), .clear, Color(r: 232, g: 237, b: 242, a: 0.06), .clear, Color(hex: 0x12161A)],
                 stripColors: [Color(hex: 0x3D8BFF), Color(hex: 0xFF8A1F)]
@@ -407,8 +407,8 @@ extension ThemeStyle {
                 bubFarBorder: nil,
                 cardBorder: Stroke(width: 1.5, dash: [], color: Color(hex: 0x1F4FBF)),
                 btnBorder: Stroke(width: 1.5, dash: [], color: Color(hex: 0x1F4FBF)),
-                bubShadow: [],
-                cardShadow: [],
+                bubShadow: [Shadow(x: 3, y: 3, blur: 0, spread: 0, color: Color(r: 31, g: 79, b: 191, a: 0.18), inset: false)],
+                cardShadow: [Shadow(x: 4, y: 4, blur: 0, spread: 0, color: Color(r: 31, g: 79, b: 191, a: 0.15), inset: false)],
                 btnShadow: [],
                 stageColors: [Color(r: 31, g: 79, b: 191, a: 0.16), .clear, Color(r: 31, g: 79, b: 191, a: 0.16), .clear, Color(r: 31, g: 79, b: 191, a: 0.07), .clear, Color(r: 31, g: 79, b: 191, a: 0.07), .clear, Color(hex: 0xF7F8F4)],
                 stripColors: [Color(hex: 0x1F4FBF), .clear, Color(hex: 0xFBFBF8), Color(hex: 0xFBFBF8)]
@@ -487,9 +487,9 @@ extension ThemeStyle {
                 bubFarBorder: nil,
                 cardBorder: Stroke.none,
                 btnBorder: Stroke.none,
-                bubShadow: [Shadow(x: 0, y: 0, blur: 0, spread: 2, color: Color(r: 255, g: 79, b: 154, a: 0.85), inset: false)],
-                cardShadow: [Shadow(x: 0, y: 0, blur: 0, spread: 2, color: Color(r: 255, g: 79, b: 154, a: 0.55), inset: false)],
-                btnShadow: [Shadow(x: 0, y: 0, blur: 0, spread: 1, color: Color(r: 31, g: 181, b: 201, a: 0.7), inset: false)],
+                bubShadow: [Shadow(x: 5, y: 4, blur: 0, spread: 0, color: Color(r: 255, g: 79, b: 154, a: 0.85), inset: false)],
+                cardShadow: [Shadow(x: 6, y: 6, blur: 0, spread: 0, color: Color(r: 255, g: 79, b: 154, a: 0.55), inset: false)],
+                btnShadow: [Shadow(x: 3, y: 3, blur: 0, spread: 0, color: Color(r: 31, g: 181, b: 201, a: 0.7), inset: false)],
                 stageColors: [Color(r: 30, g: 27, b: 46, a: 0.07), .clear, Color(r: 31, g: 181, b: 201, a: 0.18), .clear, Color(r: 255, g: 79, b: 154, a: 0.16), .clear, Color(hex: 0xFBF5EA)],
                 stripColors: [Color(hex: 0xFF4F9A), Color(hex: 0xFFD84D), Color(hex: 0x1FB5C9)]
             )
@@ -527,9 +527,9 @@ extension ThemeStyle {
                 bubFarBorder: nil,
                 cardBorder: Stroke(width: 1, dash: [], color: Color(hex: 0x2C2836)),
                 btnBorder: Stroke.none,
-                bubShadow: [Shadow(x: 0, y: 0, blur: 0, spread: 2, color: Color(r: 255, g: 95, b: 164, a: 0.85), inset: false)],
-                cardShadow: [Shadow(x: 0, y: 0, blur: 0, spread: 2, color: Color(r: 255, g: 95, b: 164, a: 0.4), inset: false)],
-                btnShadow: [Shadow(x: 0, y: 0, blur: 0, spread: 1, color: Color(r: 44, g: 203, b: 223, a: 0.6), inset: false)],
+                bubShadow: [Shadow(x: 5, y: 4, blur: 0, spread: 0, color: Color(r: 255, g: 95, b: 164, a: 0.85), inset: false)],
+                cardShadow: [Shadow(x: 6, y: 6, blur: 0, spread: 0, color: Color(r: 255, g: 95, b: 164, a: 0.4), inset: false)],
+                btnShadow: [Shadow(x: 3, y: 3, blur: 0, spread: 0, color: Color(r: 44, g: 203, b: 223, a: 0.6), inset: false)],
                 stageColors: [Color(r: 244, g: 239, b: 230, a: 0.07), .clear, Color(r: 44, g: 203, b: 223, a: 0.14), .clear, Color(r: 255, g: 95, b: 164, a: 0.14), .clear, Color(hex: 0x141219)],
                 stripColors: [Color(hex: 0xFF5FA4), Color(hex: 0xFFE066), Color(hex: 0x2CCBDF)]
             )
