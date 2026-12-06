@@ -3,6 +3,11 @@
 macOS versions and tags (`macos-v<version>`) are separate from the other
 platforms'. A release takes its notes from the section named after its version.
 
+## 0.1.5
+
+- Buttons take clicks anywhere on them, not just on their icon: the light/dark, History and Settings buttons and the device bubbles no longer ignore a click near their edge.
+- Entering the code or link of a device you've paired already says so, instead of pairing again.
+
 ## 0.1.4
 
 - Devices side by side find each other with a VPN on, or a proxy in TUN mode.
