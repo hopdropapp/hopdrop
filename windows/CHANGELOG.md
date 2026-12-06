@@ -3,6 +3,11 @@
 Windows versions and tags (`windows-v<version>`) are separate from the other
 platforms'. A release takes its notes from the section named after its version.
 
+## 0.1.4
+
+- Runs on .NET 11.
+- The installer's Simplified and Traditional Chinese now come with Inno Setup itself.
+
 ## 0.1.3
 
 - Updates have their own row in Settings › About, as on macOS: where they stand, with the button to act on it.
