@@ -368,8 +368,7 @@ public sealed class LaneView : Grid
                     var ok = Ui.Btn(th, L.T("Done"), () => _s.Do(_s.DismissAlreadyPaired), Ui.Kind.Primary);
                     ok.HorizontalAlignment = HorizontalAlignment.Right;
                     st.Children.Add(Ui.SoftBox(th, Ui.Stack(6,
-                        Ui.Bold(th, L.F("Already paired with %@", known)),
-                        Ui.Muted(th, L.T("Names stay up to date on their own, so there’s nothing to do.")), ok)));
+                        Ui.Bold(th, L.F("Already paired with %@", known)), ok)));
                     return st;
                 }
                 if (_s.Redeeming)

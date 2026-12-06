@@ -2613,52 +2613,6 @@
         }
       }
     },
-    "Names stay up to date on their own, so there’s nothing to do." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名称会自动保持同步，无需任何操作。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名稱會自動保持同步，無需任何操作。"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名前は自動で最新に保たれるので、何もする必要はありません。"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los nombres se mantienen al día solos, así que no hay nada que hacer."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les noms restent à jour d’eux-mêmes : rien à faire."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Namen bleiben von selbst aktuell, es gibt nichts zu tun."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os nomes se atualizam sozinhos, então não há nada a fazer."
-          }
-        }
-      }
-    },
     "No one can find this PC" : {
       "localizations" : {
         "zh-Hans" : {
