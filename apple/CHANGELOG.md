@@ -3,6 +3,15 @@
 macOS versions and tags (`macos-v<version>`) are separate from the other
 platforms'. A release takes its notes from the section named after its version.
 
+## 0.1.4
+
+- Devices side by side find each other with a VPN on, or a proxy in TUN mode.
+- Pairing stays in step on both sides: forgetting a device tells it, so it forgets this Mac too, and a new device name reaches paired devices on its own.
+- The disk image shows where to drag Hopdrop.
+- Clicking a suggestion under the search field closes the list.
+- Placeholders in text fields no longer jump when the cursor goes in.
+- The pointer no longer flickers over codes and links to copy.
+
 ## 0.1.3
 
 - Closing the window no longer minimizes it: Hopdrop keeps running in the Dock, and clicking its icon opens the window again.
