@@ -3,6 +3,11 @@
 Windows versions and tags (`windows-v<version>`) are separate from the other
 platforms'. A release takes its notes from the section named after its version.
 
+## 0.1.6
+
+- The tray icon works as on macOS: click to open Hopdrop, right-click for a menu in Hopdrop's own style, with who can see this PC to the side.
+- The progress ring around a bubble is no longer hidden by its shadow.
+
 ## 0.1.5
 
 - The pocket can be removed: hover it for ×, as on shelf tiles.
