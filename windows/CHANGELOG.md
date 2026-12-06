@@ -3,6 +3,11 @@
 Windows versions and tags (`windows-v<version>`) are separate from the other
 platforms'. A release takes its notes from the section named after its version.
 
+## 0.1.2
+
+- Cards of things you sent can be dragged onto a bubble.
+- History keeps sent notes as text.
+
 ## 0.1.1
 
 - Updates from inside the app: Settings › About, with automatic updates on by default.
