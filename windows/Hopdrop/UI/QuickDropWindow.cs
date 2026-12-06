@@ -136,9 +136,7 @@ public sealed class QuickDropWindow : Window
             }
             st.Children.Add(grid);
         }
-        st.Children.Add(Ui.HStack(8,
-            Ui.Btn(th, L.T("Receive with code…"), () => { _main.ShowWindow(); _s.Do(() => { _s.Open(Lane.Me); _s.MeTab = 0; }); Hide(); }),
-            Ui.Btn(th, L.T("Open Hopdrop"), () => { _main.ShowWindow(); Hide(); })));
+        st.Children.Add(Buttons(th, W - 30));
         st.Children.Add(new Border { Height = 1, Background = Ui.Brush(th.Line), Margin = new Thickness(-8, 0, -8, 0) });
         var live = _s.LiveFlights.Count;
         var quit = Ui.Spread(Ui.HStack(12, Ui.Icon(Icons.Power, 16, th.Text, 1.8), Ui.Text(L.T("Quit Hopdrop"), 13, th.Text)), Ui.Small(th, live > 0 ? L.F("%lld in flight", live) : ""));
@@ -173,6 +171,32 @@ public sealed class QuickDropWindow : Window
             Ui.Text(body, 13.5, th.Text, wrap: true), buttons);
         st.Padding = new Thickness(20, 14, 20, 18);
         return Frame(th, st);
+    }
+
+    /// <summary>
+    /// As on macOS: side by side, the first at its own width and the second taking the rest,
+    /// so both outer edges line up with the panel; each on a row of its own when the words
+    /// don't fit on one.
+    /// </summary>
+    private UIElement Buttons(Theme th, double width)
+    {
+        var receive = Ui.Btn(th, L.T("Receive with code…"), () => { _main.ShowWindow(); _s.Do(() => { _s.Open(Lane.Me); _s.MeTab = 0; }); Hide(); });
+        var open = Ui.Btn(th, L.T("Open Hopdrop"), () => { _main.ShowWindow(); Hide(); });
+        open.HorizontalAlignment = HorizontalAlignment.Stretch;
+        receive.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+        open.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+        if (receive.DesiredSize.Width + 8 + open.DesiredSize.Width > width)
+        {
+            receive.HorizontalAlignment = HorizontalAlignment.Stretch;
+            return Ui.Stack(8, receive, open);
+        }
+        var row = new Grid { ColumnSpacing = 8 };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.Children.Add(receive);
+        Grid.SetColumn(open, 1);
+        row.Children.Add(open);
+        return row;
     }
 
     private static UIElement Frame(Theme th, UIElement content)
