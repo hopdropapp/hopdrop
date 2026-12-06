@@ -21,11 +21,12 @@ $root = Split-Path -Parent $PSScriptRoot
 $tag = "windows-v$Version"
 $changelog = 'windows/CHANGELOG.md'
 
-function Git { git -C $root @args; if ($LASTEXITCODE -ne 0) { throw "git $args failed" } }
+# Not named "Git": PowerShell names ignore case, so a function Git would call itself.
+function Invoke-Git { $ErrorActionPreference = 'Continue'; & git.exe -C $root @args; if ($LASTEXITCODE -ne 0) { throw "git $args failed" } }
 
-if ((Git rev-parse --abbrev-ref HEAD) -ne 'main') { throw 'Release from main.' }
-Git fetch --quiet origin main --tags
-if ((Git rev-list --count HEAD..origin/main) -ne '0') { throw 'main is behind origin/main: pull first.' }
+if ((Invoke-Git rev-parse --abbrev-ref HEAD) -ne 'main') { throw 'Release from main.' }
+Invoke-Git fetch --quiet origin main --tags
+if ((Invoke-Git rev-list --count HEAD..origin/main) -ne '0') { throw 'main is behind origin/main: pull first.' }
 if (git -C $root tag -l $tag) { throw "$tag already exists." }
 
 $notes = Get-Content (Join-Path $root $changelog) -Raw
@@ -36,9 +37,9 @@ if ($notes -notmatch "(?m)^## \[?$([regex]::Escape($Version))\]?\s*$") {
 $other = git -C $root status --porcelain | Where-Object { $_ -notmatch [regex]::Escape($changelog) -and $_ -notmatch '^\?\?' -and $_ -match '^.[^ ]' }
 if ($other) { throw "Uncommitted changes besides the changelog:`n$($other -join "`n")" }
 
-Git add $changelog
-Git commit --allow-empty -m "chore(release): $tag"
-Git tag $tag
-Git push origin main
-Git push origin $tag
+Invoke-Git add $changelog
+Invoke-Git commit --allow-empty -m "chore(release): $tag"
+Invoke-Git tag $tag
+Invoke-Git push origin main
+Invoke-Git push origin $tag
 Write-Host "Pushed $tag. Building: https://github.com/hopdropapp/hopdrop/actions/workflows/release-windows.yml"
