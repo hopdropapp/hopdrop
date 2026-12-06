@@ -43,8 +43,11 @@ public sealed class HeaderView : Grid
         Height = 48;
         Padding = new Thickness(14, 0, 0, 0);
         ColumnSpacing = 16;
+        // The search field takes up to 400 px in the middle; the sides are kept
+        // as wide as what's on them (see FitSides), so in a narrow window the
+        // field gives way instead of the right side running under the caption buttons.
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(400) });
+        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1000, GridUnitType.Star), MaxWidth = 400 });
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         Children.Add(_left);
         _left.VerticalAlignment = VerticalAlignment.Center;
@@ -248,6 +251,19 @@ public sealed class HeaderView : Grid
         }
 
         _right.Render($"{th.GetHashCode()}|{_s.Settings.Visibility}|{th.Dark}|{_s.ShownLane == Lane.History}", _ => Right(th));
+        FitSides();
+    }
+
+    /// <summary>Keeps both sides as wide as the wider of them, so the field stays centred.</summary>
+    private void FitSides()
+    {
+        var room = new Windows.Foundation.Size(double.PositiveInfinity, Height);
+        _left.Measure(room);
+        _right.Measure(room);
+        var side = Math.Ceiling(Math.Max(_left.DesiredSize.Width, _right.DesiredSize.Width));
+        if (side == ColumnDefinitions[0].MinWidth) return;
+        ColumnDefinitions[0].MinWidth = side;
+        ColumnDefinitions[2].MinWidth = side;
     }
 
     private UIElement Right(Theme th)

@@ -16,6 +16,10 @@ public sealed class SettingsView : Grid
     private readonly Region _tabs = new();
     private readonly Region _page = new();
     private readonly ScrollViewer _scroll;
+    /// <summary>The Transparency slider is held: the page waits, as rebuilding it would drop the slider mid-drag.</summary>
+    private bool _holding;
+    /// <summary>Focus to give the Transparency slider when the page is rebuilt under it.</summary>
+    private FocusState _transFocus = FocusState.Unfocused;
 
     private static readonly (string Label, string Icon)[] Tabs =
     [
@@ -39,6 +43,9 @@ public sealed class SettingsView : Grid
     {
         var th = _s.Theme;
         Background = Ui.Brush(th.Field);
+        // Transparency changes the theme, and the theme rebuilds the page. The
+        // rest of the window shows each step; the page catches up on release.
+        if (_holding) return;
         _tabs.Render($"{th.GetHashCode()}|{_s.SettingsTab}", _ =>
         {
             var row = Ui.HStack(6);
@@ -245,14 +252,32 @@ public sealed class SettingsView : Grid
         var bText = Ui.Text(L.F("%lld px", (int)st.GlassBlur), 11.5, th.Muted);
         bText.Width = 52;
         bText.TextAlignment = TextAlignment.Right;
-        var trans = Ui.Range(th, 0, 100, st.GlassTransparency, v =>
+        Slider? trans = null;
+        trans = Ui.Range(th, 0, 100, st.GlassTransparency, v =>
         {
             st.GlassTransparency = v;
             tText.Text = $"{(int)v}%";
             st.Save();
+            // Arrow keys rebuild the page at once: the new slider takes over the focus.
+            _transFocus = trans!.FocusState;
             _s.RefreshTheme();
             _s.Touch();
         }, 200, L.T("Transparency"), !glassOff);
+        trans.AddHandler(PointerPressedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler((_, _) => _holding = true), true);
+        void Let()
+        {
+            if (!_holding) return;
+            _holding = false;
+            _s.Touch();
+        }
+        trans.AddHandler(PointerReleasedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler((_, _) => Let()), true);
+        trans.AddHandler(PointerCaptureLostEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler((_, _) => Let()), true);
+        if (_transFocus != FocusState.Unfocused)
+        {
+            var focus = _transFocus;
+            _transFocus = FocusState.Unfocused;
+            trans.Loaded += (_, _) => trans.Focus(focus == FocusState.Keyboard ? FocusState.Keyboard : FocusState.Programmatic);
+        }
         var blur = Ui.Range(th, 0, 40, st.GlassBlur, v => { st.GlassBlur = v; bText.Text = L.F("%lld px", (int)v); st.Save(); }, 200, L.T("Blur"), !glassOff);
         var tRow = Row(th, L.T("Transparency"), L.T("How much shows through"), Ui.HStack(10, trans, tText));
         var bRow = Row(th, L.T("Blur"), L.T("How soft the background gets"), Ui.HStack(10, blur, bText));
