@@ -2,6 +2,8 @@
 
 Send files and text to anyone, on the same Wi‑Fi or across the internet. No account, and no server to run.
 
+<a href="https://github.com/sponsors/0xnoahzhu"><img src=".github/assets/sponsor-button.svg" alt="Sponsor Hopdrop" height="32"></a>
+
 Website: https://hopdropapp.github.io
 
 ## Download
@@ -81,7 +83,12 @@ UniFFI bindings, the Windows app through a C ABI.
 
 ## Support
 
-If Hopdrop is useful to you, you can [sponsor its development](https://github.com/sponsors/0xnoahzhu).
+<a href="https://github.com/sponsors/0xnoahzhu">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/sponsor-banner-dark.svg">
+    <img src=".github/assets/sponsor-banner-light.svg" width="720" alt="Keep Hopdrop free: no ads, no account, no server of ours. Sponsor its development on GitHub.">
+  </picture>
+</a>
 
 ## License
 
