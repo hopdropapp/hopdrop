@@ -1,7 +1,7 @@
 import AppKit
 
 /// AppKit's side of the app: files opened in Hopdrop from the Share menu or
-/// the Dock icon, and a main window that goes to the Dock when closed.
+/// the Dock icon, and a main window that closes without quitting the app.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Takes opened files; set as soon as the store exists.
     static var receive: (([URL]) -> Void)? {
@@ -22,6 +22,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let store = Self.store { menuBar = MenuBarItem(store: store) }
     }
 
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
+
+    /// The Dock icon, clicked while the window is closed, opens it again.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if !hasVisibleWindows { Self.showMainWindow() }
+        return false
+    }
+
     /// All the files of one open, at launch too (SwiftUI's onOpenURL passes
     /// only the first, and misses the one that launched the app).
     func application(_ application: NSApplication, open urls: [URL]) {
@@ -31,7 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Self.showMainWindow()
     }
 
-    /// Brings the main window back from the Dock, or forward.
+    /// Opens the main window again after it was closed, or brings it forward.
     static func showMainWindow() {
         if let window = NSApp.windows.first(where: { DockOnClose.isMain($0) }) {
             if window.isMiniaturized { window.deminiaturize(nil) }
@@ -43,10 +53,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// Closing the main window sends it to the Dock, as minimizing does:
-/// Hopdrop keeps running and receiving, and quits from the Dock icon's menu
-/// or with ⌘Q. It stands in front of SwiftUI's window delegate and passes
-/// everything else on to it.
+/// Closing the main window only hides it: Hopdrop keeps running and
+/// receiving, stays in the Dock, and quits from the Dock icon's menu, the
+/// menu bar or ⌘Q. Hiding keeps the window, so it opens again as it was.
+/// It stands in front of SwiftUI's window delegate and passes everything
+/// else on to it.
 final class DockOnClose: NSObject, NSWindowDelegate {
     // Set once; AppKit asks about it on the main thread.
     private nonisolated(unsafe) weak var inner: NSWindowDelegate?
@@ -71,7 +82,7 @@ final class DockOnClose: NSObject, NSWindowDelegate {
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        sender.miniaturize(nil)
+        sender.orderOut(nil)
         return false
     }
 
