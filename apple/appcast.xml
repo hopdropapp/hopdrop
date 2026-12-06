@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hopdrop for macOS updates, read by Sparkle in the app. Written by
+     .github/workflows/release-macos.yml through scripts/appcast.py: don't edit by hand. -->
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Hopdrop for macOS</title>
+    <link>https://github.com/hopdropapp/hopdrop/releases</link>
+    <language>en</language>
+  </channel>
+</rss>

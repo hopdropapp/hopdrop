@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		5EED00000000000000000032 /* HopdropCoreFFI.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5EED0000000000000000000C /* HopdropCoreFFI.xcframework */; };
 		5EED00000000000000000034 /* HopdropCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5EED0000000000000000000B /* HopdropCore.framework */; };
+		5EED00000000000000000070 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 5EED00000000000000000072 /* Sparkle */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -38,6 +39,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5EED00000000000000000034 /* HopdropCore.framework in Frameworks */,
+				5EED00000000000000000070 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -109,6 +111,9 @@
 				5EED00000000000000000014 /* Hopdrop */,
 			);
 			name = Hopdrop;
+			packageProductDependencies = (
+				5EED00000000000000000072 /* Sparkle */,
+			);
 			productName = Hopdrop;
 			productReference = 5EED0000000000000000000A /* Hopdrop.app */;
 			productType = "com.apple.product-type.application";
@@ -168,6 +173,9 @@
 			);
 			mainGroup = 5EED0000000000000000001E;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				5EED00000000000000000071 /* XCRemoteSwiftPackageReference "Sparkle" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 5EED0000000000000000001F /* Products */;
 			projectDirPath = "";
@@ -303,6 +311,10 @@
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Support/Info.plist;
+				SPARKLE_FEED_URL = "https://raw.githubusercontent.com/hopdropapp/hopdrop/main/apple/appcast.xml";
+				SPARKLE_PUBLIC_ED_KEY = "";
+				CODE_SIGN_ENTITLEMENTS = Support/Hopdrop.entitlements;
 				INFOPLIST_KEY_CFBundleDisplayName = Hopdrop;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "© The Hopdrop Authors";
@@ -339,6 +351,10 @@
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Support/Info.plist;
+				SPARKLE_FEED_URL = "https://raw.githubusercontent.com/hopdropapp/hopdrop/main/apple/appcast.xml";
+				SPARKLE_PUBLIC_ED_KEY = "";
+				CODE_SIGN_ENTITLEMENTS = Support/Hopdrop.entitlements;
 				INFOPLIST_KEY_CFBundleDisplayName = Hopdrop;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "© The Hopdrop Authors";
@@ -422,6 +438,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		5EED00000000000000000071 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.10.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5EED00000000000000000072 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5EED00000000000000000071 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 5EED00000000000000000046 /* Project object */;
 }

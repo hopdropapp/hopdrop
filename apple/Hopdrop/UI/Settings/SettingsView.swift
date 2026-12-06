@@ -497,19 +497,61 @@ private struct AboutSettings: View {
     @Environment(\.theme) private var theme
     @Environment(Store.self) private var store
 
+    private var updates: Updates { store.updates }
+
+    /// What the row says: the action when idle, where an update stands otherwise.
+    private var headline: LocalizedStringResource {
+        let next = updates.newVersion ?? ""
+        switch updates.state {
+        case .idle: return updates.note.map { .verbatim($0) } ?? "Check for updates"
+        case .checking: return "Checking for updates…"
+        case .available: return "Hopdrop \(next) is available"
+        case .downloading: return "Downloading Hopdrop \(next) · \(Int(updates.progress * 100))%"
+        case .ready: return "Hopdrop \(next) is ready to install"
+        case .installing: return "Installing Hopdrop \(next)…"
+        }
+    }
+
+    @ViewBuilder private var updateControls: some View {
+        HStack(spacing: 6) {
+            if (updates.state == .available || updates.state == .ready), updates.releasePage != nil {
+                Button("What’s New") { updates.showReleasePage() }.buttonStyle(.small())
+            }
+            switch updates.state {
+            case .idle, .checking:
+                Button("Check Now") { updates.check() }
+                    .buttonStyle(.small())
+                    .disabled(updates.state == .checking)
+            case .available, .downloading:
+                Button("Update") { updates.install() }
+                    .buttonStyle(.small(.primary))
+                    .disabled(updates.state == .downloading)
+            case .ready, .installing:
+                Button("Restart to Update") { updates.install() }
+                    .buttonStyle(.small(.primary))
+                    .disabled(updates.state == .installing)
+            }
+        }
+    }
+
     var body: some View {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
         VStack(spacing: 6) {
             LogoTile(size: 72)
             Text(theme.title("Hopdrop")).font(theme.display(22)).padding(.top, 4)
             Small("Version \(version) · macOS 26 or later")
-            Button("Check for updates") { store.say("Update checks arrive with the first public release") }
-                .buttonStyle(.secondary)
-                .padding(.top, 4)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 8)
         .padding(.bottom, 14)
+        SettingsGroup {
+            SettingsRow(label: headline) { updateControls }
+            SettingsRow(label: "Check for updates automatically", detail: "Downloads in the background and installs when you quit",
+                        dimmed: !updates.enabled) {
+                ThemedSwitch(label: "Check for updates automatically", isOn: Bindable(updates).automatic)
+                    .disabled(!updates.enabled)
+            }
+        }
         SettingsGroup {
             SettingsRow(label: "Website", detail: .verbatim("hopdropapp.github.io")) {
                 Button("Open") { Platform.browse("https://hopdropapp.github.io") }.buttonStyle(.small())

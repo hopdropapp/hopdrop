@@ -322,6 +322,9 @@ final class Store {
     var history: [HistoryEntry] = [] { didSet { if !demo { saveHistory() } } }
     var historyTab = 0
 
+    /// Updates from GitHub releases (Settings › About).
+    let updates = Updates()
+
     // Flights
     var flights: [Flight] = []
     /// Finished transfers taken out of the dock; History still has them.
@@ -381,6 +384,7 @@ final class Store {
         self.model = model
         self.demo = demo
         if demo { seedDemo() } else { loadHistory() }
+        updates.say = { [weak self] in self?.say($0) }
         sweepTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(5))

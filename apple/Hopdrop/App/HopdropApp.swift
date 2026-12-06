@@ -67,6 +67,13 @@ struct AppCommands: Commands {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            Button("Check for Updates…") {
+                store.settingsTab = 5
+                withAnimation(.easeInOut(duration: 0.28)) { store.flipped = true }
+                store.updates.check()
+            }
+        }
         CommandGroup(replacing: .appSettings) {
             Button("Settings…") {
                 withAnimation(.easeInOut(duration: 0.28)) { store.flipped = true }

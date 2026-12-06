@@ -1,0 +1,325 @@
+# Releases Hopdrop for macOS when a macos-v* tag is pushed, which
+# scripts/release-macos.sh does:
+#
+#   scripts/release-macos.sh 0.1.2
+#
+# Each platform has its own version and its own tags (windows-v*, macos-v*, …),
+# so releasing macOS leaves the other platforms' releases as they are.
+# A version with a suffix (macos-v0.2.0-beta.1) is marked as a pre-release and
+# left out of the update feed.
+#
+# The app is signed with Developer ID, notarized, and published as a zip.
+# Then the release is added to apple/appcast.xml on main, the feed the app's
+# updater (Sparkle) reads, signed with the Sparkle key.
+#
+# Secrets a release needs:
+#   MACOS_CERTIFICATE           the "Developer ID Application" certificate, a base64 .p12
+#   MACOS_CERTIFICATE_PASSWORD  its password
+#   APPLE_API_KEY               an App Store Connect API key (.p8 contents), for notarizing
+#   APPLE_API_KEY_ID            its key ID
+#   APPLE_API_ISSUER_ID         its issuer ID
+#   SPARKLE_PRIVATE_KEY         the private EdDSA key (generate_keys -x), for the update feed
+#
+# "Run workflow" by hand builds the app without releasing anything; without
+# the certificate it is signed ad hoc and not notarized.
+
+name: Release macOS
+# Named like the release commit scripts/release-macos.sh makes: "chore(release): macos-v0.1.2".
+run-name: "${{ github.event_name == 'push' && format('chore(release): {0}', github.ref_name) || format('build macos {0} (not released)', inputs.version) }}"
+
+on:
+  push:
+    tags: ['macos-v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build (nothing is released)
+        required: true
+        default: 0.0.0-dev
+
+permissions:
+  contents: write
+
+# One at a time: each release commits to the update feed on main.
+concurrency:
+  group: release-macos
+  cancel-in-progress: false
+
+env:
+  TEAM_ID: 7939U549K7
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: v
+        name: Read the version from the tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            version="${GITHUB_REF_NAME#macos-v}"
+            release=true
+          else
+            version="${{ inputs.version }}"
+            release=false
+          fi
+          re='^([0-9]+\.[0-9]+\.[0-9]+)(-([0-9A-Za-z.-]+))?$'
+          if [[ ! "$version" =~ $re ]]; then
+            echo "::error::'$version' isn't a version like 1.2.3 or 1.2.3-beta.1"
+            exit 1
+          fi
+          suffix="${BASH_REMATCH[3]:-}"
+          if [[ "$release" == true ]]; then
+            # Only what is on main gets released.
+            git fetch --quiet origin main
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+              echo "::error::$GITHUB_REF_NAME isn't on main"
+              exit 1
+            fi
+            # Versions only go up.
+            previous=$(git tag -l 'macos-v*' | sed 's/^macos-v//' | grep -vx "$version" | sort -V | tail -n1 || true)
+            if [[ -n "$previous" && "$(printf '%s\n%s\n' "$previous" "$version" | sort -V | tail -n1)" != "$version" ]]; then
+              echo "::error::$version is older than the last macOS release, $previous"
+              exit 1
+            fi
+          fi
+          {
+            echo "version=$version"
+            echo "prerelease=$([[ -n "$suffix" ]] && echo true || echo false)"
+            echo "release=$release"
+          } >> "$GITHUB_OUTPUT"
+          echo "Hopdrop for macOS $version (release: $release)"
+
+  build:
+    name: Build, sign and notarize
+    needs: version
+    runs-on: macos-26
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      RELEASE: ${{ needs.version.outputs.release }}
+      # CFBundleVersion, which Sparkle compares: it only goes up.
+      BUILD: ${{ github.run_number }}
+      SPM: ${{ runner.temp }}/spm
+      ARCHIVE: ${{ runner.temp }}/Hopdrop.xcarchive
+      EXPORT: ${{ runner.temp }}/export
+      DIST: ${{ github.workspace }}/dist
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check the secrets
+        id: secrets
+        shell: bash
+        env:
+          CERT: ${{ secrets.MACOS_CERTIFICATE }}
+          API_KEY: ${{ secrets.APPLE_API_KEY }}
+          SPARKLE: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          sign=$([[ -n "$CERT" ]] && echo true || echo false)
+          if [[ "$RELEASE" == true ]]; then
+            missing=()
+            [[ -n "$CERT" ]] || missing+=(MACOS_CERTIFICATE)
+            [[ -n "$API_KEY" ]] || missing+=(APPLE_API_KEY)
+            [[ -n "$SPARKLE" ]] || missing+=(SPARKLE_PRIVATE_KEY)
+            if (( ${#missing[@]} )); then
+              echo "::error::A release needs these secrets: ${missing[*]}"
+              exit 1
+            fi
+          fi
+          echo "sign=$sign" >> "$GITHUB_OUTPUT"
+
+      - name: Put the certificate in a keychain
+        if: steps.secrets.outputs.sign == 'true'
+        shell: bash
+        env:
+          CERT: ${{ secrets.MACOS_CERTIFICATE }}
+          CERT_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(uuidgen)"
+          echo "$CERT" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$CERT_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+
+      - name: Archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ steps.secrets.outputs.sign }}" == true ]]; then
+            signing=(CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=Developer ID Application" DEVELOPMENT_TEAM="$TEAM_ID" OTHER_CODE_SIGN_FLAGS=--timestamp)
+          else
+            signing=(CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=)
+          fi
+          xcodebuild archive \
+            -project apple/Hopdrop.xcodeproj -scheme Hopdrop -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -archivePath "$ARCHIVE" -clonedSourcePackagesDirPath "$SPM" \
+            MARKETING_VERSION="${VERSION%%-*}" CURRENT_PROJECT_VERSION="$BUILD" \
+            "${signing[@]}"
+
+      - name: Export the app
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$EXPORT"
+          if [[ "${{ steps.secrets.outputs.sign }}" == true ]]; then
+            cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>developer-id</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Developer ID Application</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+          </dict>
+          </plist>
+          PLIST
+            xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$EXPORT" \
+              -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+          else
+            cp -R "$ARCHIVE/Products/Applications/Hopdrop.app" "$EXPORT/"
+          fi
+          app="$EXPORT/Hopdrop.app"
+          plist="$app/Contents/Info.plist"
+          echo "Built $(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist") ($(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$plist"))"
+          lipo -archs "$app/Contents/MacOS/Hopdrop"
+          if [[ "$RELEASE" == true && -z "$(/usr/libexec/PlistBuddy -c 'Print SUPublicEDKey' "$plist" 2>/dev/null)" ]]; then
+            echo "::error::SPARKLE_PUBLIC_ED_KEY is empty in apple/Hopdrop.xcodeproj: the app couldn't check updates"
+            exit 1
+          fi
+
+      - name: Notarize
+        if: steps.secrets.outputs.sign == 'true'
+        shell: bash
+        env:
+          API_KEY: ${{ secrets.APPLE_API_KEY }}
+          API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          key="$RUNNER_TEMP/AuthKey.p8"
+          printf '%s' "$API_KEY" > "$key"
+          ditto -c -k --keepParent "$EXPORT/Hopdrop.app" "$RUNNER_TEMP/notarize.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" \
+            --key "$key" --key-id "$API_KEY_ID" --issuer "$API_ISSUER_ID" --wait --timeout 30m
+          rm "$key"
+          xcrun stapler staple "$EXPORT/Hopdrop.app"
+          spctl --assess --type execute --verbose=2 "$EXPORT/Hopdrop.app"
+
+      - name: Zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$DIST"
+          ditto -c -k --sequesterRsrc --keepParent "$EXPORT/Hopdrop.app" "$DIST/Hopdrop-$VERSION-macos.zip"
+
+      - name: Sign the zip for the updater
+        if: needs.version.outputs.release == 'true'
+        shell: bash
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          zip="$DIST/Hopdrop-$VERSION-macos.zip"
+          printf '%s' "$SPARKLE_PRIVATE_KEY" | "$SPM/artifacts/sparkle/Sparkle/bin/sign_update" --ed-key-file - -p "$zip" > "$RUNNER_TEMP/edsig"
+          {
+            echo "build=$BUILD"
+            echo "length=$(stat -f%z "$zip")"
+            echo "signature=$(cat "$RUNNER_TEMP/edsig")"
+          } > "$DIST/update.env"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hopdrop-macos
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Release
+    needs: [version, build]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: hopdrop-macos
+          path: dist
+      - name: Write the release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The "## <version>" section of apple/CHANGELOG.md, without its heading.
+          awk -v v="$VERSION" '
+            /^## / { if (found) exit; if ($2 == v || $2 == "[" v "]") { found = 1; next } }
+            found { print }
+          ' apple/CHANGELOG.md > notes.md
+          if [[ ! -s notes.md ]]; then
+            echo "::warning::apple/CHANGELOG.md has no '## $VERSION' section"
+            echo "Hopdrop for macOS $VERSION." > notes.md
+          fi
+          printf '\nmacOS 26 or later. Unzip and move Hopdrop to Applications.\n' >> notes.md
+          (cd dist && shasum -a 256 *.zip > SHA256SUMS.txt)
+      - name: Publish the release
+        shell: bash
+        run: |
+          set -euo pipefail
+          flags=()
+          if [[ "${{ needs.version.outputs.prerelease }}" == "true" ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS.txt \
+            --verify-tag \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file notes.md \
+            "${flags[@]}"
+      - name: Add it to the update feed
+        if: needs.version.outputs.prerelease != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          source dist/update.env
+          zip="Hopdrop-$VERSION-macos.zip"
+          page="$(gh release view "$GITHUB_REF_NAME" --json url --jq .url)"
+          python3 scripts/appcast.py "$VERSION" "$build" \
+            "https://github.com/${GITHUB_REPOSITORY}/releases/download/$GITHUB_REF_NAME/$zip" \
+            "$length" "$signature" "$page"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add apple/appcast.xml
+          git commit -m "chore(release): add $GITHUB_REF_NAME to the macOS update feed"
+          # main may have moved while this ran.
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:main; then exit 0; fi
+            git pull --rebase origin main
+          done
+          echo "::error::Couldn't push the update feed"
+          exit 1
