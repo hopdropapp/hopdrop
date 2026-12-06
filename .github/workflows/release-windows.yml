@@ -12,6 +12,8 @@
 # WINDOWS_CERTIFICATE_PASSWORD as secrets; without them the files are unsigned.
 
 name: Release Windows
+# Each run is named after what it releases: "release windows-v0.1.2".
+run-name: ${{ github.event_name == 'push' && format('release {0}', github.ref_name) || format('build windows {0} (not released)', inputs.version) }}
 
 on:
   push:
