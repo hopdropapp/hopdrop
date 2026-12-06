@@ -26,6 +26,7 @@ public sealed class HeaderView : Grid
     private readonly Region _right = new();
     private readonly Grid _searchBox = new() { MaxWidth = 400, Height = 32 };
     private readonly TextBox _search;
+    private bool _clearing;
     private readonly Popup _cmdPopup = new() { IsLightDismissEnabled = false, ShouldConstrainToRootBounds = false };
     private readonly Region _cmdList = new();
     private readonly Region _searchLook = new();
@@ -61,7 +62,11 @@ public sealed class HeaderView : Grid
         _search.TextChanged += (_, _) =>
         {
             _kbdTag.Visibility = _search.Text.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
-            _s.Do(() => { _s.Query = _search.Text; _s.CmdOpen = true; });
+            // Typing opens the list; emptying the field after a command
+            // mustn't open it again.
+            var typed = !_clearing;
+            _clearing = false;
+            _s.Do(() => { _s.Query = _search.Text; if (typed) _s.CmdOpen = true; });
         };
         // Windows focuses the field whenever the window comes to the front, so
         // focus alone mustn't open the list: a click in it, Ctrl+K or typing does.
@@ -122,16 +127,24 @@ public sealed class HeaderView : Grid
             case VirtualKey.Enter:
                 e.Handled = true;
                 _s.Do(() => _s.RunCommand());
-                _search.Text = "";
+                ClearSearch();
                 Unfocus();
                 break;
             case VirtualKey.Escape:
                 e.Handled = true;
                 _s.Do(_s.CloseCommand);
-                _search.Text = "";
+                ClearSearch();
                 Unfocus();
                 break;
         }
+    }
+
+    /// <summary>Empties the field without opening the list again.</summary>
+    private void ClearSearch()
+    {
+        if (_search.Text.Length == 0) return;
+        _clearing = true;
+        _search.Text = "";
     }
 
     private void Unfocus()
@@ -175,7 +188,7 @@ public sealed class HeaderView : Grid
             return icon;
         });
         _searchLook.IsHitTestVisible = false;
-        if (!_s.CmdOpen && _search.Text.Length > 0 && FocusManager.GetFocusedElement(XamlRoot) != _search) _search.Text = "";
+        if (!_s.CmdOpen && _search.Text.Length > 0 && FocusManager.GetFocusedElement(XamlRoot) != _search) ClearSearch();
 
         // The suggestions under the field.
         var results = _s.CmdOpen ? _s.CommandResults : [];
@@ -219,7 +232,7 @@ public sealed class HeaderView : Grid
                         e.Handled = true;
                         _blur?.Stop();
                         _s.Do(() => _s.RunCommand(r.Index));
-                        _search.Text = "";
+                        ClearSearch();
                         Unfocus();
                     };
                     // Hovering a row selects it, as on macOS.
