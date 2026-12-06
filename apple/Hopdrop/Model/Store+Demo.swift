@@ -114,6 +114,7 @@ extension Store {
             t.progress = min(100, t.progress + step)
             if t.progress >= 100 {
                 t.done = true
+                chime(t.outgoing ? .land : .received)
                 message = t.outgoing ? "\(t.title) landed on \(name(of: t.deviceID))" : "\(t.title) arrived from \(name(of: t.deviceID))"
                 record(t)
             }
@@ -138,6 +139,7 @@ extension Store {
                       summary: "2 items · first time · direct P2P", safetyNumber: "482 913")
         keepVisitor = true
         lane = .incoming
+        chime(.knock)
     }
 
     /// Sends to the PC behind two NATs: starts on the relay, then punches through.

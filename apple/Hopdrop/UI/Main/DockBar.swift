@@ -19,18 +19,24 @@ struct DockBar: View {
                 if !store.shelf.isEmpty { MoreTile() }
             }
             .fixedSize()
-            HStack(spacing: 10) {
-                let chips = Array(store.flights.suffix(5))
-                ForEach(chips) { FlightChip(flight: $0) }
-                if chips.isEmpty {
-                    Text("Nothing in flight. Click a bubble to \(store.verbLower) your pocket there.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(theme.palette.muted)
-                        .lineLimit(1)
+            if store.flights.isEmpty {
+                Text("Nothing in flight. Click a bubble to \(store.verbLower) your pocket there.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(theme.palette.muted)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                // More than fit scroll sideways; the newest, on the right, stays in view.
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(store.flights) { FlightChip(flight: $0) }
+                    }
+                    .padding(.vertical, 4)
                 }
+                .defaultScrollAnchor(.trailing, for: .sizeChanges)
+                .defaultScrollAnchor(.trailing, for: .initialOffset)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .clipped()
         }
         .padding(.horizontal, 16)
         .frame(height: 92)
@@ -274,12 +280,14 @@ private struct FlightChip: View {
     @Environment(\.theme) private var theme
     @Environment(Store.self) private var store
     var flight: Flight
+    @State private var hovering = false
 
     var body: some View {
         let p = theme.palette
         let f = flight
         let selected = store.lane == .detail && store.detailID == f.id && !store.flipped
-        let pct = f.done ? "✓" : f.asking > 0 ? "…" : "\(Int(f.progress))%"
+        let failed = f.failure != nil
+        let pct = f.done ? (failed ? "×" : "✓") : f.asking > 0 ? "…" : "\(Int(f.progress))%"
         Button {
             withAnimation(.spring(duration: 0.3)) {
                 store.flipped = false
@@ -287,13 +295,16 @@ private struct FlightChip: View {
             }
         } label: {
             HStack(spacing: 10) {
-                PacketGlyph(glyph: theme.traits.glyph, size: 16, fill: f.done ? p.okFg : p.pkt)
+                PacketGlyph(glyph: theme.traits.glyph, size: 16, fill: failed ? p.warnFg : f.done ? p.okFg : p.pkt)
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text((f.outgoing ? "→ " : "← ") + store.name(of: f.deviceID))
                             .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(p.text)
                         Spacer(minLength: 0)
-                        Text(pct).font(.system(size: 12, weight: .bold)).foregroundStyle(f.done ? p.okFg : p.ink).monospacedDigit()
+                        Text(pct).font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(failed ? p.warnFg : f.done ? p.okFg : p.ink).monospacedDigit()
+                            // A finished one shows × here on hover, to clear it.
+                            .opacity(f.done && hovering ? 0 : 1)
                     }
                     Text(f.title + " · " + Self.sub(f, store: store))
                         .font(.system(size: 11)).foregroundStyle(p.muted)
@@ -316,14 +327,40 @@ private struct FlightChip: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Drag onto a bubble to send this batch there too")
+        .overlay(alignment: .topTrailing) {
+            if f.done && hovering {
+                Button { withAnimation(.spring(duration: 0.3)) { store.clearFlight(f.id) } } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 8, weight: .heavy))
+                        .foregroundStyle(p.text)
+                        .frame(width: 18, height: 18)
+                        .background(p.card, in: theme.controlShape)
+                        .overlay(theme.controlShape.strokeBorder(p.line))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 8)
+                .padding(.trailing, 8)
+                .help("Remove")
+                .accessibilityLabel("Remove \(f.title) from the dock")
+            }
+        }
+        .onHover { hovering = $0 }
+        .contextMenu {
+            if f.done {
+                Button("Remove") { withAnimation(.spring(duration: 0.3)) { store.clearFlight(f.id) } }
+            }
+            if store.anyFinished {
+                Button("Clear finished") { withAnimation(.spring(duration: 0.3)) { store.clearFinished() } }
+            }
+        }
+        .help(f.batch == nil ? "" : "Drag onto a bubble to send this batch there too")
         .onDrag { f.batch.map { batchDrag($0.id) } ?? NSItemProvider() }
         .transition(.scale(scale: 0.8).combined(with: .opacity))
     }
 
     static func sub(_ f: Flight, store: Store) -> String {
         if f.done {
-            if let failure = f.failure { return failure }
+            if let failure = f.failureTitle { return failure }
             if f.outgoing { return String(localized: "Landed", comment: "Transfer status: the files reached the other device") }
             return f.folder.map { String(localized: "Saved to \($0)") } ?? String(localized: "Saved to Downloads")
         }

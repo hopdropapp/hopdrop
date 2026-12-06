@@ -195,9 +195,9 @@ struct ConfirmDialog: View {
             VStack(spacing: 8) {
                 Image(systemName: confirmation.symbol)
                     .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(p.warnFg)
+                    .foregroundStyle(confirmation.destructive ? p.warnFg : p.softText)
                     .frame(width: 44, height: 44)
-                    .background(p.warnBg, in: theme.traits.bubbleShape.shape)
+                    .background(confirmation.destructive ? p.warnBg : p.soft, in: theme.traits.bubbleShape.shape)
                 Text(theme.title(confirmation.title))
                     .font(theme.display(theme.traits.uppercase ? 14 : 16))
                     .multilineTextAlignment(.center)
@@ -218,8 +218,9 @@ struct ConfirmDialog: View {
                     .keyboardShortcut(.cancelAction)
                     Button { store.confirmed() } label: {
                         Text(confirmation.action).font(.system(size: 13, weight: .bold)).frame(maxWidth: .infinity, minHeight: 32)
-                            .foregroundStyle(.white)
-                            .background(Color(hex: 0xD93A2B), in: .rect(cornerRadius: theme.smallRadius))
+                            .foregroundStyle(confirmation.destructive ? .white : p.onAccent)
+                            .background(confirmation.destructive ? Color(hex: 0xD93A2B) : p.accent,
+                                        in: .rect(cornerRadius: theme.smallRadius))
                     }
                     .buttonStyle(.plain)
                     .keyboardShortcut(.defaultAction)

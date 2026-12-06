@@ -42,12 +42,13 @@ extension Store {
         // Flights.
         var seen = Set(flights.map(\.id))
         var updated: [Flight] = []
-        for t in model.transfers.reversed() {
+        for t in model.transfers.reversed() where !clearedFlights.contains(t.id) {
             var f = flights.first { $0.id == t.id } ?? Flight(
                 id: t.id, deviceID: t.peerID, outgoing: t.direction == .outgoing, title: t.title,
                 meta: t.total > 0 ? Format.bytes(Int64(t.total)) : "", batch: nil, progress: 0, reach: .lan
             )
-            f.progress = t.fraction * 100
+            // Once landed it stays full: a note has no bytes, so the core keeps reporting 0.
+            f.progress = f.done && f.failure == nil ? 100 : t.fraction * 100
             f.rate = t.rate
             switch t.route {
             case .relay: f.reach = .relay
@@ -67,9 +68,12 @@ extension Store {
                         f.batch = b
                     }
                     record(f)
+                    chime(f.outgoing ? .land : .received)
                     say(f.outgoing ? "\(f.title) landed on \(name(of: f.deviceID))" : "\(f.title) arrived from \(name(of: f.deviceID))")
                 case .declined:
                     f.failure = String(localized: "Declined", comment: "A transfer the other side said no to")
+                    unmark(f)
+                    chime(.fail)
                     say("\(name(of: f.deviceID)) declined \(f.title)")
                 case .cancelled:
                     f.failure = String(localized: "Cancelled", comment: "A transfer that was stopped")
@@ -77,6 +81,8 @@ extension Store {
                 case .failed(let message):
                     // The core's sentences have translations in the catalog.
                     f.failure = Bundle.main.localizedString(forKey: message, value: message, table: nil)
+                    unmark(f)
+                    chime(.fail)
                     say("\(f.title) failed: \(message)")
                 }
             }
@@ -92,6 +98,7 @@ extension Store {
             for offer in model.offers where offer.from.paired && offer.transferId != knock?.id {
                 let folder = settings.defaultFolder
                 liveAnswer(knock(for: offer), accept: true, folder: folder, open: false)
+                chime(.accept)
                 if !offer.files.isEmpty { say("Receiving from \(offer.from.name) into \(folder.label)") }
             }
         }
@@ -100,12 +107,19 @@ extension Store {
                 knock = knock(for: offer)
                 keepVisitor = true
                 lane = .incoming
+                chime(.knock)
             }
         } else if knock != nil {
             knock = nil
         }
 
         syncPairing()
+
+        // The invite card opened before the core was up: ask for the code now.
+        if case .running = model.status, liveInvite == nil, !inviteBusy, lane == .invite || lane == .me,
+           inviteFailedAt.timeIntervalSinceNow < -30 {
+            refreshInvite()
+        }
 
         // Texts that arrived.
         for text in model.receivedTexts where !history.contains(where: { $0.id == text.id.uuidString }) {
@@ -119,13 +133,20 @@ extension Store {
 
     /// The request card for an offer.
     private func knock(for offer: IncomingOffer) -> Knock {
-        let items = offer.files.prefix(5).map { Knock.Item(name: $0.path, detail: Format.bytes(Int64($0.size))) }
-            + (offer.texts.isEmpty ? [] : [Knock.Item(name: String(localized: "\(offer.texts.count) notes"),
-                                                      detail: String(localized: "text", comment: "Size column of a text item"),
-                                                      isText: true)])
+        // Notes show what they say, so you know what you're accepting.
+        let notes = offer.texts.prefix(3).map { text in
+            let line = text.split(whereSeparator: \.isNewline).joined(separator: " ")
+            return Knock.Item(name: "“" + (line.count > 60 ? line.prefix(60) + "…" : line) + "”",
+                              detail: String(localized: "text", comment: "Size column of a text item"), isText: true)
+        }
+        let items = offer.files.prefix(5).map { Knock.Item(name: $0.path, detail: Format.bytes(Int64($0.size))) } + notes
         let count = offer.files.count + offer.texts.count
+        let summary = !offer.files.isEmpty
+            ? String(localized: "\(count) items · \(Format.bytes(Int64(offer.totalBytes)))")
+            : offer.texts.count == 1 ? String(localized: "a note", comment: "Request card: what someone is sending")
+            : String(localized: "\(offer.texts.count) notes")
         return Knock(id: offer.transferId, deviceName: offer.from.name, owner: nil, icon: offer.from.kind.icon,
-                     items: items, summary: String(localized: "\(count) items · \(Format.bytes(Int64(offer.totalBytes)))"),
+                     items: items, summary: summary,
                      // Only worth checking with someone not paired yet.
                      safetyNumber: offer.from.paired ? nil : offer.safetyNumber, texts: offer.texts)
     }

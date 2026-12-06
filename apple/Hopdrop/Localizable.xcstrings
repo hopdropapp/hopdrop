@@ -4,52 +4,6 @@
     "%@": {
       "shouldTranslate": false
     },
-    "%@ already has %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ hat %@ schon"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ya tiene %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ a déjà %@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@にはすでに%@があります"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ já tem %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 已有 %@"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 已有 %@"
-          }
-        }
-      }
-    },
     "%@ already has this batch": {
       "localizations": {
         "de": {
@@ -138,52 +92,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 已從 %@ 送達"
-          }
-        }
-      }
-    },
-    "%@ can only be reached through a relay. Turn on Public relay fallback.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ist nur über ein Relay erreichbar. Schalte „Öffentliches Ersatz-Relay“ ein."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo se puede llegar a %@ mediante un relé. Activa Relé público de respaldo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ n’est joignable que via un relais. Activez Relais public de secours."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@にはリレー経由でしか届きません。「公開リレーへのフォールバック」をオンにしてください。"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ só é alcançável via retransmissão. Ative Retransmissão pública de reserva."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 只能通过中继连接。请打开“公共中继后备”。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 只能透過中繼連線。請打開「公共中繼備援」。"
           }
         }
       }
@@ -368,6 +276,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 恢復自動"
+          }
+        }
+      }
+    },
+    "%@ is already on its way to %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist schon unterwegs zu %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ya va de camino a %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est déjà en route vers %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@はすでに%@へ送信中です"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ já está a caminho de %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已在发往 %@ 的路上"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已在傳往 %@ 的路上"
           }
         }
       }
@@ -1881,52 +1835,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · 已傳給 %@"
-          }
-        }
-      }
-    },
-    "%@ · trying to go direct…": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · versuche direkt…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · intentando conectar directo…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · tentative de connexion directe…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · 直接接続を試行中…"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · tentando conexão direta…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · 正在尝试直连…"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · 正在嘗試直連…"
           }
         }
       }
@@ -7362,6 +7270,52 @@
         }
       }
     },
+    "Clear finished": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertige entfernen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar las terminadas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer les terminés"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了したものを消去"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpar concluídas"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除已完成"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除已完成"
+          }
+        }
+      }
+    },
     "Clear history": {
       "localizations": {
         "de": {
@@ -9575,6 +9529,53 @@
         }
       }
     },
+    "Failed": {
+      "comment": "A transfer that ended with an error",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehlgeschlagen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falló"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失敗"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falhou"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失败"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失敗"
+          }
+        }
+      }
+    },
     "Far away": {
       "comment": "Glide style: the outer ring, devices elsewhere",
       "localizations": {
@@ -9896,6 +9897,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "尋找、釘選"
+          }
+        }
+      }
+    },
+    "Finding them…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche läuft…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscándolos…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche en cours…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相手を検索中…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procurando…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在查找对方…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在尋找對方…"
           }
         }
       }
@@ -11601,6 +11648,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "邀請遠方的人"
+          }
+        }
+      }
+    },
+    "It already went there. Sending again makes a second copy on their side.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist schon dort. Erneutes Senden legt dort eine zweite Kopie an."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya llegó allí. Enviarlo otra vez crea una segunda copia en su lado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est déjà arrivé. Le renvoyer crée une deuxième copie de leur côté."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すでに送信済みです。もう一度送ると相手側に2つ目のコピーができます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já chegou lá. Enviar de novo cria uma segunda cópia do lado deles."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它已经发送过去了。再次发送会在对方那边多出一份副本。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它已經傳送過去了。再次傳送會在對方那邊多出一份副本。"
           }
         }
       }
@@ -14083,52 +14176,6 @@
         }
       }
     },
-    "No relay": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kein Relay"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin relé"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sans relais"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "リレーなし"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sem retransmissão"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无中继"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無中繼"
-          }
-        }
-      }
-    },
     "No relay, no DHT": {
       "localizations": {
         "de": {
@@ -14263,52 +14310,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "無需執行任何伺服器，無論是我們的還是你的。裝置透過 mDNS 和公共 Mainline DHT 互相發現。中繼告訴每台裝置它的公網位址，並協助穿透 NAT；關閉「中繼備援」後，它絕不會轉送你的檔案。"
-          }
-        }
-      }
-    },
-    "No servers to run, ours or yours. Discovery uses mDNS and the public Mainline DHT, NAT checks use public STUN, and the only relays are n0’s free public ones.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keine Server zu betreiben, weder unsere noch deine. Die Suche nutzt mDNS und das öffentliche Mainline-DHT, NAT-Prüfungen nutzen öffentliches STUN, und die einzigen Relays sind die kostenlosen öffentlichen von n0."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin servidores que mantener, ni nuestros ni tuyos. El descubrimiento usa mDNS y la DHT pública Mainline, las comprobaciones de NAT usan STUN público y los únicos relés son los públicos y gratuitos de n0."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun serveur à faire tourner, ni chez nous ni chez vous. La découverte utilise mDNS et la DHT publique Mainline, les tests NAT un STUN public, et les seuls relais sont ceux, gratuits et publics, de n0."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "私たちのものも、あなたのものも、運用するサーバーはありません。検出にはmDNSと公開Mainline DHT、NATの確認には公開STUNを使い、リレーはn0の無料公開リレーだけです。"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nenhum servidor para manter, nosso ou seu. A descoberta usa mDNS e a DHT pública Mainline, as verificações de NAT usam STUN público, e as únicas retransmissões são as públicas e gratuitas da n0."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无需运行任何服务器，无论是我们的还是你的。设备发现使用 mDNS 和公共 Mainline DHT，NAT 检测使用公共 STUN，唯一的中继是 n0 的免费公共中继。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無需執行任何伺服器，無論是我們的還是你的。裝置探索使用 mDNS 和公共 Mainline DHT，NAT 檢測使用公共 STUN，唯一的中繼是 n0 的免費公共中繼。"
           }
         }
       }
@@ -17118,52 +17119,6 @@
         }
       }
     },
-    "Public relay fallback": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öffentliches Ersatz-Relay"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Relé público de respaldo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Relais public de secours"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "公開リレーへのフォールバック"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retransmissão pública de reserva"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "公共中继后备"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "公共中繼備援"
-          }
-        }
-      }
-    },
     "Put in pocket": {
       "localizations": {
         "de": {
@@ -18455,6 +18410,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "移除"
+          }
+        }
+      }
+    },
+    "Remove %@ from the dock": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ aus der Leiste entfernen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar %@ de la barra"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer %@ de la barre"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@をドックから削除"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover %@ da barra"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从底栏移除 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從底欄移除 %@"
           }
         }
       }
@@ -19940,6 +19941,52 @@
     },
     "Send Files…": {},
     "Send Text": {},
+    "Send again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut senden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar otra vez"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renvoyer"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一度送信"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar de novo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次发送"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次傳送"
+          }
+        }
+      }
+    },
     "Send data through the relay when there’s no direct path": {
       "localizations": {
         "de": {
@@ -20258,6 +20305,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "無需伺服器即可傳送"
+          }
+        }
+      }
+    },
+    "Send “%@” to %@ again?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ noch einmal an %@ senden?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Enviar “%@” a %@ otra vez?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renvoyer « %@ » à %@ ?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を%@にもう一度送信しますか？"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar “%@” para %@ de novo?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次把“%@”发送给 %@？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次把「%@」傳送給 %@？"
           }
         }
       }
@@ -24275,6 +24368,52 @@
         }
       }
     },
+    "Waiting for them to say yes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warte auf ihr Ja"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando a que acepten"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En attente de leur accord"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相手の承認を待っています"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aguardando eles aceitarem"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待对方确认"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待對方確認"
+          }
+        }
+      }
+    },
     "Waiting for them…": {
       "localizations": {
         "de": {
@@ -24966,48 +25105,49 @@
         }
       }
     },
-    "Yours. Each device uses the closest one.": {
+    "a note": {
+      "comment": "Request card: what someone is sending",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine. Jedes Gerät nutzt das nächste."
+            "value": "eine Notiz"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tuyos. Cada dispositivo usa el más cercano."
+            "value": "una nota"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les vôtres. Chaque appareil utilise le plus proche."
+            "value": "une note"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "あなたのもの。各デバイスが最も近いものを使います。"
+            "value": "メモ1件"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seus. Cada dispositivo usa o mais próximo."
+            "value": "uma nota"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你自己的。每台设备会使用最近的那台。"
+            "value": "一段文本"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "你自己的。每台裝置會使用最近的那台。"
+            "value": "一段文字"
           }
         }
       }
@@ -25105,7 +25245,52 @@
         }
       }
     },
-    "from %@": {},
+    "from %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "von %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@から"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "來自 %@"
+          }
+        }
+      }
+    },
     "from %@ · %@": {
       "localizations": {
         "de": {
@@ -25569,52 +25754,6 @@
         }
       }
     },
-    "n0’s free relay, only if direct fails": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kostenloses Relay von n0, nur wenn direkt scheitert"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Relé gratuito de n0, solo si falla la conexión directa"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "relais gratuit de n0, seulement si le direct échoue"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "直接接続できない場合のみn0の無料リレーを使用"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retransmissão gratuita da n0, só se a direta falhar"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "n0 的免费中继，仅在直连失败时使用"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "n0 的免費中繼，僅在直連失敗時使用"
-          }
-        }
-      }
-    },
     "new": {
       "localizations": {
         "de": {
@@ -25845,6 +25984,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "文字"
+          }
+        }
+      }
+    },
+    "to %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "an %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "à %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@へ"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "para %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发给 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "傳給 %@"
           }
         }
       }

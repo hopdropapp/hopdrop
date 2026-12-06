@@ -39,6 +39,7 @@ extension Store {
                 liveInvite = invite
                 inviteExpiry = Date(timeIntervalSince1970: Double(invite.expiresAtMs) / 1000)
             } catch {
+                inviteFailedAt = .now
                 say(.verbatim(Self.describe(error)))
             }
             inviteBusy = false
@@ -49,17 +50,32 @@ extension Store {
     func redeemLive(_ code: String) {
         guard !redeeming else { return }
         redeeming = true
+        let trimmed = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        redeemSafetyNumber = model.codeSafetyNumber(for: trimmed)
+        // Words need a lookup before the other device is known: ask until it is.
+        let poll = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(400))
+                guard let self, self.redeeming else { return }
+                let n = self.model.codeSafetyNumber(for: trimmed)
+                if n != self.redeemSafetyNumber { self.redeemSafetyNumber = n }
+            }
+        }
         Task { [weak self] in
+            defer { poll.cancel() }
             guard let self else { return }
             do {
                 let peer = try await model.redeem(code)
                 rxInput = ""
                 liveReply = nil
+                chime(.paired)
                 say("Paired with \(peer.name). Files can now go both ways.")
             } catch {
+                chime(.fail)
                 say(.verbatim(Self.describe(error)))
             }
             redeeming = false
+            redeemSafetyNumber = nil
         }
     }
 
@@ -94,6 +110,7 @@ extension Store {
         if accept {
             lane = .log
             if pocket != nil { sendAfterPairing = request.peer.id }
+            chime(.paired)
             say("\(request.peer.name) joined your orbit")
         } else {
             say("Not paired. The code is now void.")

@@ -389,6 +389,24 @@ struct ReceiveCard: View {
                     Small(store.redeeming ? "Looking them up. Then they check the safety number and say yes on their side."
                                           : "One box for all three: pickup codes, invite links and manual codes. No account, no server of ours.")
                 }
+                if store.redeeming {
+                    // The person who made the code sees these digits with your request.
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Waiting for them to say yes").font(.system(size: 13, weight: .semibold))
+                        Small("Check their screen shows the same safety number.")
+                        if let n = store.redeemSafetyNumber {
+                            Text(n)
+                                .font(.system(size: n.count > 8 ? 20 : 26, weight: .bold, design: .monospaced))
+                                .foregroundStyle(p.softText)
+                                .textSelection(.enabled)
+                        } else {
+                            Text("Finding them…").font(.system(size: 13, weight: .semibold)).foregroundStyle(p.muted)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(p.soft, in: .rect(cornerRadius: min(theme.traits.radius, 12)))
+                }
             } else {
                 HStack(spacing: 14) {
                     QRImage(text: store.myLink)
@@ -672,13 +690,14 @@ struct TransferCard: View {
             let pct = Int(f.progress.rounded())
             let name = store.name(of: f.deviceID)
             VStack(alignment: .leading, spacing: 11) {
-                CardHeader(kicker: .verbatim(f.failure ?? (f.outgoing ? store.traits.verbing : String(localized: "Receiving"))),
+                CardHeader(kicker: .verbatim(f.failureTitle ?? (f.outgoing ? store.traits.verbing : String(localized: "Receiving"))),
                            warn: f.failure != nil) { store.closeLane() }
                 CardTitle(text: .verbatim(f.title))
-                Small(f.outgoing ? "to \(name) · \(f.meta)" : "from \(name) · \(f.meta)")
+                Small(f.meta.isEmpty ? (f.outgoing ? "to \(name)" : "from \(name)")
+                      : (f.outgoing ? "to \(name) · \(f.meta)" : "from \(name) · \(f.meta)"))
                 HStack(alignment: .bottom) {
                     Text(f.asking > 0 ? String(localized: "Asking…")
-                         : f.done ? (f.failure ?? String(localized: "Done", comment: "Transfer card: the transfer finished"))
+                         : f.done ? (f.failureTitle ?? String(localized: "Done", comment: "Transfer card: the transfer finished"))
                          : "\(pct)%")
                         .font(theme.display(f.asking > 0 || f.done ? 30 : 44))
                         .foregroundStyle(p.text)
@@ -713,9 +732,17 @@ struct TransferCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(p.soft, in: .rect(cornerRadius: min(theme.traits.radius, 12)))
                 }
-                Text(path(f, name))
-                    .font(.system(size: 11.5, design: .monospaced))
-                    .foregroundStyle(p.muted)
+                if let why = f.failureDetail {
+                    Text(why)
+                        .font(.system(size: 12))
+                        .foregroundStyle(p.warnFg)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                } else {
+                    Text(path(f, name))
+                        .font(.system(size: 11.5, design: .monospaced))
+                        .foregroundStyle(p.muted)
+                }
                 if !f.done {
                     HStack(spacing: 8) {
                         // Nothing to hold yet while they haven't said yes.
@@ -767,7 +794,14 @@ struct TransferCard: View {
 
     private func path(_ f: Flight, _ name: String) -> String {
         if f.asking > 0 { return String(localized: "Waiting for \(name) to accept on their screen") }
-        guard store.demo else { return f.reach == .relay ? store.relayLabel : "LAN · QUIC" }
+        guard store.demo else {
+            if store.devices[f.deviceID]?.localSend ?? false { return "LAN · LocalSend · HTTPS" }
+            switch f.reach {
+            case .relay: return store.relayLabel
+            case .direct: return "Direct · hole punched · QUIC"
+            case .lan, .offline: return "LAN · QUIC"
+            }
+        }
         switch f.reach {
         case .lan: return "LAN · 192.168.1.23 · QUIC"
         case .direct: return "Direct · IPv6 240e:3a1::9c · hole punched"

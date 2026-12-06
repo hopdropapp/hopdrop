@@ -104,7 +104,11 @@ struct Flight: Identifiable, Equatable {
     var progress: Double
     var reach: Reach
     var paused = false
-    var done = false
+    var done = false {
+        didSet { if done && !oldValue { doneAt = .now } }
+    }
+    /// When it finished, landed or not.
+    private(set) var doneAt: Date?
     /// Set when it ended without landing.
     var failure: String?
     /// Stopped on this Mac; set together with `failure`.
@@ -117,6 +121,20 @@ struct Flight: Identifiable, Equatable {
     var rate: Double?
 
     var flowing: Bool { !done && !paused && asking == 0 }
+
+    /// A short word for how it ended badly: Declined, Cancelled or Failed.
+    var failureTitle: String? {
+        guard let failure else { return nil }
+        let declined = String(localized: "Declined", comment: "A transfer the other side said no to")
+        let cancelled = String(localized: "Cancelled", comment: "A transfer that was stopped")
+        return failure == declined || failure == cancelled ? failure
+            : String(localized: "Failed", comment: "A transfer that ended with an error")
+    }
+
+    /// The reason, when it says more than the title.
+    var failureDetail: String? {
+        failure == failureTitle ? nil : failure
+    }
 }
 
 /// One record in History.
@@ -167,6 +185,8 @@ enum Confirmation: Equatable {
     case historyItem(id: String, name: String, isText: Bool)
     case historyAll(count: Int)
     case forgetDevice(id: String, name: String)
+    /// The batch already went to this device: send a second copy?
+    case sendAgain(deviceID: String, deviceName: String, batchID: String, batchName: String)
     /// Restart now in the language just picked.
     case relaunch(language: String)
 
@@ -179,6 +199,8 @@ enum Confirmation: Equatable {
             String(localized: "Remove “\(name.trimmingCharacters(in: CharacterSet(charactersIn: "“”")))” from history?")
         case .historyAll: String(localized: "Clear all history?")
         case .forgetDevice(_, let name): String(localized: "Forget \(name)?")
+        case .sendAgain(_, let device, _, let batch):
+            String(localized: "Send “\(batch.trimmingCharacters(in: CharacterSet(charactersIn: "“”")))” to \(device) again?")
         case .relaunch(let language): String(localized: "Restart in \(language)?")
         }
     }
@@ -195,6 +217,8 @@ enum Confirmation: Equatable {
             String(localized: "\(n) records will be removed. Received files stay where they are. This can’t be undone.")
         case .forgetDevice:
             String(localized: "It will have to ask before sending, and you’ll need a new code to reach it from afar. Pair again any time.")
+        case .sendAgain:
+            String(localized: "It already went there. Sending again makes a second copy on their side.")
         case .relaunch:
             String(localized: "Hopdrop opens again right away. Anything in flight stops and can be sent again.")
         }
@@ -203,8 +227,15 @@ enum Confirmation: Equatable {
     var symbol: String {
         switch self {
         case .relaunch: "globe"
+        case .sendAgain: "arrow.clockwise"
         default: "trash"
         }
+    }
+
+    /// Removes or forgets something, so the dialog warns; sending again doesn't.
+    var destructive: Bool {
+        if case .sendAgain = self { return false }
+        return true
     }
 
     var action: String {
@@ -214,6 +245,7 @@ enum Confirmation: Equatable {
         case .historyAll: String(localized: "Clear history")
         case .forgetDevice: String(localized: "Forget", comment: "Button that unpairs a device")
         case .relaunch: String(localized: "Restart")
+        case .sendAgain: String(localized: "Send again")
         }
     }
 }
@@ -292,6 +324,9 @@ final class Store {
 
     // Flights
     var flights: [Flight] = []
+    /// Finished transfers taken out of the dock; History still has them.
+    @ObservationIgnored var clearedFlights: Set<String> = []
+    @ObservationIgnored private var sweepTask: Task<Void, Never>?
 
     // Visitors
     var knock: Knock?
@@ -304,8 +339,12 @@ final class Store {
     /// This Mac's open invite: words, link and manual code from the core.
     var liveInvite: Invite?
     var inviteBusy = false
+    /// When making an invite last failed, so it isn't retried in a loop.
+    @ObservationIgnored var inviteFailedAt = Date.distantPast
     /// Waiting on a code we entered: the lookup, then their yes or no.
     var redeeming = false
+    /// While redeeming: the digits the other screen shows, once they are known.
+    var redeemSafetyNumber: String?
     /// Our reply to someone's hd1 code.
     var liveReply: String?
     /// Pairing requests already put in front of the person.
@@ -342,6 +381,12 @@ final class Store {
         self.model = model
         self.demo = demo
         if demo { seedDemo() } else { loadHistory() }
+        sweepTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                self?.sweepLanded()
+            }
+        }
     }
 
     var traits: StyleTraits { look.style.traits }
@@ -376,6 +421,12 @@ final class Store {
         settings.relayURLs.isEmpty ? String(localized: "Relay · n0 public") : String(localized: "Relay · yours")
     }
 
+    /// Plays a sound in the current style's timbre.
+    func chime(_ cue: Cue) {
+        Sound.style = look.style
+        Sound.play(cue)
+    }
+
     func say(_ text: LocalizedStringResource) {
         toastTask?.cancel()
         toast = String(localized: text)
@@ -391,6 +442,7 @@ final class Store {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
         copied = key
+        chime(.copy)
         say(.verbatim(message))
         copyTask?.cancel()
         copyTask = Task { [weak self] in
@@ -611,7 +663,7 @@ final class Store {
     // MARK: Sending
 
     /// Sends the pocket (or `batch`) to a device.
-    func send(to id: String, batch override: Batch? = nil) {
+    func send(to id: String, batch override: Batch? = nil, again: Bool = false) {
         guard let d = devices[id] else { return }
         quickOpen = false
         cmdOpen = false
@@ -635,9 +687,16 @@ final class Store {
             return say("Your pocket is empty. Add files first.")
         }
         let known = ([pocket].compactMap { $0 } + shelf).first { $0.id == b.id }
-        let already = (known?.sentTo.contains(id) ?? false)
-            || flights.contains { $0.deviceID == id && !$0.done && $0.batch?.id == b.id }
-        if already { return say("\(d.name) already has \(b.name)") }
+        // Still on its way: show it rather than start a second one.
+        if let flying = flights.first(where: { $0.deviceID == id && !$0.done && $0.batch?.id == b.id }) {
+            openDetail(flying.id)
+            return say("\(b.name) is already on its way to \(d.name)")
+        }
+        // It got there before: a second copy only if asked for, so a stray click doesn't send twice.
+        if !again && (known?.sentTo.contains(id) ?? false) {
+            confirm = .sendAgain(deviceID: id, deviceName: d.name, batchID: b.id, batchName: b.name)
+            return
+        }
 
         let flightID: String
         if demo {
@@ -652,7 +711,9 @@ final class Store {
         }
 
         markSent(b, to: id)
-        let n = (known?.sentTo.count ?? 0) + 1
+        chime(.send)
+        // Sending again goes to someone already counted.
+        let n = again ? max(known?.sentTo.count ?? 1, 1) : (known?.sentTo.count ?? 0) + 1
         openDetail(flightID)
         switch (d.paired || !demo, n > 1) {
         case (true, false): say("\(traits.verbing) to \(d.name)")
@@ -677,6 +738,51 @@ final class Store {
             c.sentTo = [id]
             shelf = Array(([c] + shelf).prefix(12))
         }
+    }
+
+    /// It didn't get there: the batch no longer counts it as sent, so it can be tried again.
+    func unmark(_ f: Flight) {
+        guard f.outgoing, let b = f.batch else { return }
+        func drop(_ x: Batch) -> Batch {
+            guard x.id == b.id, x.sentTo.contains(f.deviceID) else { return x }
+            var y = x
+            y.sentTo.removeAll { $0 == f.deviceID }
+            return y
+        }
+        pocket = pocket.map(drop)
+        shelf = shelf.map(drop)
+    }
+
+    // MARK: Finished transfers in the dock
+
+    /// How long a landed transfer stays in the dock. Failed ones stay until cleared.
+    private static let landedStays: TimeInterval = 60
+
+    var anyFinished: Bool { flights.contains(where: \.done) }
+
+    /// Takes one finished transfer out of the dock.
+    func clearFlight(_ id: String) { clear(flights.filter { $0.id == id && $0.done }) }
+
+    /// Takes every finished transfer out of the dock, landed or not.
+    func clearFinished() { clear(flights.filter(\.done)) }
+
+    private func clear(_ which: [Flight]) {
+        let ids = Set(which.map(\.id))
+        guard !ids.isEmpty else { return }
+        clearedFlights.formUnion(ids)
+        flights.removeAll { ids.contains($0.id) }
+        if lane == .detail, let open = detailID, ids.contains(open) { closeLane() }
+    }
+
+    /// Landed transfers leave the dock after a minute, unless their card is open.
+    private func sweepLanded() {
+        let open = lane == .detail && !flipped ? detailID : nil
+        let landed = flights.filter { f in
+            f.done && f.failure == nil && f.id != open
+                && (f.doneAt.map { -$0.timeIntervalSinceNow > Self.landedStays } ?? false)
+        }
+        guard !landed.isEmpty else { return }
+        withAnimation(.spring(duration: 0.3)) { clear(landed) }
     }
 
     /// Puts the batch of the shown transfer back in the pocket.
@@ -729,6 +835,7 @@ final class Store {
             knock = nil
             lane = .log
         }
+        chime(.accept)
         say("Receiving from \(k.deviceName) into \(folder.label)")
     }
 
@@ -874,6 +981,7 @@ final class Store {
 
     func approveSam() {
         samState = .paired
+        chime(.paired)
         if !ringIDs.contains("sam") { ringIDs.append("sam") }
         lane = .log
         if pocket != nil {
@@ -972,6 +1080,8 @@ final class Store {
         case .forgetDevice(let id, let name):
             forgetDevice(id)
             say("\(name) is no longer paired")
+        case .sendAgain(let deviceID, _, let batchID, _):
+            if let b = batch(withID: batchID) { send(to: deviceID, batch: b, again: true) }
         case .relaunch:
             Platform.relaunch()
         }

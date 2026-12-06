@@ -108,7 +108,7 @@ struct QuickDrop: View {
 
     private func quickSub(_ f: Flight) -> String {
         if f.done {
-            if let failure = f.failure { return failure }
+            if let failure = f.failureTitle { return failure }
             return f.outgoing ? String(localized: "Landed", comment: "Transfer status: the files reached the other device")
                               : String(localized: "Saved", comment: "Transfer status: received files were saved")
         }

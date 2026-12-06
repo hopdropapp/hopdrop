@@ -354,7 +354,7 @@ struct DeviceBubble: View {
             return ("\(Int(f.progress))% · \(speed)", p.ink)
         }
         if let f, f.done {
-            if let failure = f.failure { return (failure, p.warnFg) }
+            if let failure = f.failureTitle { return (failure, p.warnFg) }
             return (f.outgoing ? String(localized: "Landed ✓", comment: "Under a device: the files reached it")
                                : String(localized: "Received ✓", comment: "Under a device: its files arrived here"), p.okFg)
         }

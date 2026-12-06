@@ -72,11 +72,12 @@ final class AppModel {
     func start() async {
         guard node == nil else { return }
         let dataDir = URL.applicationSupportDirectory.appending(path: profile.map { "Hopdrop-\($0)" } ?? "Hopdrop")
+        let startedWith = settings
         let config = NodeConfig(
             deviceName: deviceName,
             deviceKind: .mac,
             dataDir: dataDir.path(percentEncoded: false),
-            settings: settings
+            settings: startedWith
         )
         let events = CoreEvents { [weak self] event in
             Task { @MainActor in self?.handle(event) }
@@ -88,6 +89,13 @@ final class AppModel {
             peers = node.peers()
             pairedDevices = node.pairedDevices()
             revision += 1
+            // Settings changed while it was starting (say, Hidden right after
+            // launch): the node runs with what it was given, so hand it the rest now.
+            if settings != startedWith {
+                let latest = settings
+                settings = startedWith
+                await update(latest)
+            }
         } catch {
             status = .failed(error.localizedDescription)
         }
@@ -179,6 +187,12 @@ final class AppModel {
     func createInvite() async throws -> Invite {
         guard let node else { throw CoreError.Unavailable(message: String(localized: "Hopdrop isn’t running")) }
         return try await node.createInvite()
+    }
+
+    /// The safety number for a code being redeemed, once the other device is
+    /// known: at once for links and hd1 codes, after the lookup for words.
+    func codeSafetyNumber(for code: String) -> String? {
+        node?.codeSafetyNumber(code: code)
     }
 
     func cancelInvites() {
