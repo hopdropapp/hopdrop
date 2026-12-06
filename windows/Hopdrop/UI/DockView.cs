@@ -74,7 +74,7 @@ public sealed class DockView : Grid
             Wiggle(_left);
         }
 
-        var flights = _s.Flights.TakeLast(5).ToList();
+        var flights = _s.Flights.ToList();
         _chips.Render($"{th.GetHashCode()}|{string.Join(",", flights.Select(f => f.Id + f.Done + (f.Asking > 0) + f.Failure))}|{(_s.ShownLane == Lane.Detail && !_s.Flipped ? _s.DetailId : "")}", r => Chips(r, th, flights));
     }
 
@@ -286,18 +286,27 @@ public sealed class DockView : Grid
     {
         if (flights.Count == 0)
             return Ui.Muted(th, L.F("Nothing in flight. Click a bubble to %@ your pocket there.", th.VerbLower), wrap: false);
-        var row = new Grid { ColumnSpacing = 10 };
-        for (int i = 0; i < flights.Count; i++)
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        foreach (var f in flights) row.Children.Add(Chip(r, th, f));
+        // More than fit scroll sideways, the wheel too; the newest, on the right, stays in view.
+        var scroll = new ScrollViewer
         {
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var f = flights[i];
-            var chip = Chip(r, th, f);
-            Grid.SetColumn(chip, i);
-            row.Children.Add(chip);
-        }
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.001, GridUnitType.Star) });
-        row.HorizontalAlignment = HorizontalAlignment.Left;
-        return row;
+            Content = row,
+            HorizontalScrollMode = ScrollMode.Enabled,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
+            VerticalScrollMode = ScrollMode.Disabled,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            ZoomMode = ZoomMode.Disabled,
+        };
+        scroll.PointerWheelChanged += (_, e) =>
+        {
+            var delta = e.GetCurrentPoint(scroll).Properties.MouseWheelDelta;
+            if (scroll.ScrollableWidth <= 0 || delta == 0) return;
+            scroll.ChangeView(Math.Clamp(scroll.HorizontalOffset - delta, 0, scroll.ScrollableWidth), null, null);
+            e.Handled = true;
+        };
+        row.SizeChanged += (_, _) => scroll.ChangeView(scroll.ScrollableWidth, null, null, disableAnimation: true);
+        return scroll;
     }
 
     private Button Chip(Region r, Theme th, Flight f)
@@ -328,7 +337,8 @@ public sealed class DockView : Grid
         r.Live(() =>
         {
             if (_s.Flights.FirstOrDefault(x => x.Id == f.Id) is not { } t) return;
-            var p = (int)Math.Round(t.Progress);
+            // A note has no bytes to count: once it lands, the bar is full.
+            var p = t.Done && t.Failure is null ? 100 : (int)Math.Round(t.Progress);
             pct.Text = t.Done ? (t.Failure is null ? L.T("✓") : "×") : t.Asking > 0 ? L.T("…") : $"{p}%";
             pct.Foreground = Ui.Brush(t.Done ? (t.Failure is null ? th.OkFg : th.WarnFg) : th.Ink);
             var sub = t.Done ? t.FailureTitle ?? (t.Outgoing ? L.T("Landed") : L.F("Saved to %@", t.Folder ?? L.T("Downloads")))
@@ -342,7 +352,8 @@ public sealed class DockView : Grid
         });
         track.SizeChanged += (_, _) =>
         {
-            if (_s.Flights.FirstOrDefault(x => x.Id == f.Id) is { } t) bar.Width = track.ActualWidth * (t.Asking > 0 ? 0 : Math.Round(t.Progress)) / 100.0;
+            if (_s.Flights.FirstOrDefault(x => x.Id == f.Id) is { } t)
+                bar.Width = track.ActualWidth * (t.Asking > 0 ? 0 : t.Done && t.Failure is null ? 100 : Math.Round(t.Progress)) / 100.0;
         };
         return b;
     }

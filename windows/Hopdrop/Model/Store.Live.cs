@@ -59,7 +59,8 @@ public sealed partial class Store
                 Id = t.Id, DeviceId = t.PeerId, Outgoing = t.Direction == Direction.Outgoing, Title = t.Title,
                 Meta = t.Total > 0 ? Format.Bytes((long)t.Total) : "", Progress = 0, Reach = Reach.Lan,
             };
-            f.Progress = t.Fraction * 100;
+            // Once landed it stays full: a note has no bytes, so the core keeps reporting 0.
+            f.Progress = f.Done && f.Failure is null ? 100 : t.Fraction * 100;
             f.Rate = t.Rate;
             f.Reach = t.Route switch { Route.Relay => Reach.Relay, Route.Direct => Reach.Direct, _ => Reach.Lan };
             f.Asking = t.Direction == Direction.Outgoing && !t.Started && t.Outcome is null ? 1 : 0;
