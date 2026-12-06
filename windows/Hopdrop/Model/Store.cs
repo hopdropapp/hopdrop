@@ -728,7 +728,7 @@ public sealed partial class Store
 
     public string CodeHint => RxKind switch
     {
-        CodeKind.Empty => L.T("Words, a hopdrop link or an hd1 code all work here."),
+        CodeKind.Empty => L.T("Words, a Hopdrop link or an hd1 code all work here."),
         CodeKind.Words => L.T("Pickup code · looks the sender up on the DHT"),
         CodeKind.Link => L.T("Invite link · connects straight to the sender"),
         CodeKind.Manual => L.T("Manual code · makes a reply code for them"),

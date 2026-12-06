@@ -71,7 +71,7 @@ public sealed class SettingsView : Grid
             2 => $"{_s.Settings.AutoAcceptPaired}|{string.Join(",", _s.PairedList.Select(d => d.Id + d.Name))}",
             3 => $"{_s.Settings.Reach}{_s.Settings.RelayFallback}{string.Join(",", _s.Settings.RelayUrls)}|{_s.Settings.BypassVpn}{_s.Settings.PortMapping}{_s.Settings.LocalSend}",
             4 => $"{_s.Settings.Congestion}{_s.Settings.CircuitBreaker}",
-            _ => $"{_s.Demo}|{_s.Model.Status}|{_s.Update}|{(int)(_s.UpdateProgress * 100)}|{_s.Settings.AutoUpdate}",
+            _ => $"{_s.Demo}|{_s.Model.Status}|{_s.Update}|{(int)(_s.UpdateProgress * 100)}|{_s.Settings.AutoUpdate}|{_s.UpdateNote}",
         };
         _page.Render(sig, _ =>
         {
@@ -463,28 +463,38 @@ public sealed class SettingsView : Grid
     private void About(StackPanel col, Theme th)
     {
         var next = _s.NewRelease?.Version ?? "";
-        var update = _s.Update switch
+        // As on macOS: one row says where updates stand, with the action beside it.
+        var headline = _s.Update switch
         {
-            UpdateState.Checking => Ui.Btn(th, L.T("Checking…"), () => { }, enabled: false),
-            UpdateState.Available => Ui.Btn(th, L.F("Update to %@", next), () => _s.Do(_s.InstallUpdate), Ui.Kind.Primary),
-            UpdateState.Downloading => Ui.Btn(th, L.F("Downloading %lld%%", (int)(_s.UpdateProgress * 100)), () => { }, enabled: false),
-            UpdateState.Ready => Ui.Btn(th, L.F("Restart to update to %@", next), () => _s.Do(_s.InstallUpdate), Ui.Kind.Primary),
-            UpdateState.Installing => Ui.Btn(th, L.T("Installing…"), () => { }, enabled: false),
-            _ => Ui.Btn(th, L.T("Check for updates"), () => _s.Do(() => _s.CheckForUpdates(manual: true))),
+            UpdateState.Checking => L.T("Checking for updates…"),
+            UpdateState.Available => L.F("Hopdrop %@ is available", next),
+            UpdateState.Downloading => L.F("Downloading Hopdrop %@ · %lld%%", next, (int)(_s.UpdateProgress * 100)),
+            UpdateState.Ready => L.F("Hopdrop %@ is ready to install", next),
+            UpdateState.Installing => L.F("Installing Hopdrop %@…", next),
+            _ => _s.UpdateNote ?? L.T("Check for updates"),
         };
-        var buttons = Ui.HStack(8, update, _s.NewRelease is { } r
-            ? Ui.Btn(th, L.T("What’s new"), () => Platform.OpenUrl(r.Page))
-            : null);
+        var action = _s.Update switch
+        {
+            UpdateState.Idle or UpdateState.Checking => Ui.Btn(th, L.T("Check Now"), () => _s.Do(() => _s.CheckForUpdates(manual: true)), Ui.Kind.Small,
+                enabled: _s.Update == UpdateState.Idle),
+            UpdateState.Available or UpdateState.Downloading => Ui.Btn(th, L.T("Update"), () => _s.Do(_s.InstallUpdate), Ui.Kind.SmallPrimary,
+                enabled: _s.Update == UpdateState.Available),
+            _ => Ui.Btn(th, L.T("Restart to Update"), () => _s.Do(_s.InstallUpdate), Ui.Kind.SmallPrimary,
+                enabled: _s.Update == UpdateState.Ready),
+        };
+        var whatsNew = _s.Update is UpdateState.Available or UpdateState.Ready && _s.NewRelease is { } r
+            ? Ui.Btn(th, L.T("What’s New"), () => Platform.OpenUrl(r.Page), Ui.Kind.Small)
+            : null;
         var top = Ui.Stack(6, Ui.Center(Ui.Logo(th, 72)), Ui.Center(Ui.Display(th, L.T("Hopdrop"), 24, 18)),
-            Ui.Center(Ui.Small(th, L.F("Version %@ · Windows 10 or later", Updater.Current))),
-            Ui.Center(buttons));
+            Ui.Center(Ui.Small(th, L.F("Version %@ · Windows 10 or later", Updater.Current))));
         top.Padding = new Thickness(0, 8, 0, 14);
         col.Children.Add(top);
         // Updates ask for administrator rights each time, so they are never installed unasked:
         // automatic ones are found and downloaded, then wait for a click.
-        col.Children.Add(Group(th,
-            Row(th, L.T("Update automatically"), L.T("Downloads new versions, then waits for you to restart"),
-                Toggle(th, _s.Settings.AutoUpdate, L.T("Update automatically"), _s.SetAutoUpdate))));
+        var auto = Row(th, L.T("Check for updates automatically"), L.T("Downloads new versions, then waits for you to restart"),
+            Toggle(th, _s.Settings.AutoUpdate, L.T("Check for updates automatically"), _s.SetAutoUpdate, disabled: !Updater.Installed));
+        if (!Updater.Installed) auto.Opacity = 0.45;
+        col.Children.Add(Group(th, Row(th, headline, null, Ui.HStack(6, whatsNew, action)), auto));
         col.Children.Add(Group(th,
             Row(th, L.T("Website"), "hopdropapp.github.io", Ui.Btn(th, L.T("Open"), () => Platform.OpenUrl("https://hopdropapp.github.io"), Ui.Kind.Small)),
             Row(th, L.T("Source code"), "github.com/hopdropapp/hopdrop", Ui.Btn(th, L.T("Open"), () => Platform.OpenUrl("https://github.com/hopdropapp/hopdrop"), Ui.Kind.Small)),

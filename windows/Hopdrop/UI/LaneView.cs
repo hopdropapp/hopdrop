@@ -452,7 +452,7 @@ public sealed class LaneView : Grid
         var manualCode = new Region();
         manualTab.Children.Add(Ui.Bold(th, L.T("1 · Send them your code")));
         manualTab.Children.Add(manualCode);
-        manualTab.Children.Add(Ui.Stack(2, Ui.Bold(th, L.T("2 · They paste it in hopdrop")), Ui.Small(th, L.T("Their own bubble → Enter code. It gives them a reply code."), wrap: true)));
+        manualTab.Children.Add(Ui.Stack(2, Ui.Bold(th, L.T("2 · They paste it in Hopdrop")), Ui.Small(th, L.T("Their own bubble → Enter code. It gives them a reply code."), wrap: true)));
         manualTab.Children.Add(Ui.Bold(th, L.T("3 · Paste their reply")));
         _reply = Ui.Field(th, L.T("hd1:…"), _s.ReplyInput, v => _s.Do(() => _s.ReplyInput = v), name: L.T("Their reply code"));
         _reply.KeyDown += (_, e) => { if (e.Key == Windows.System.VirtualKey.Enter) { e.Handled = true; _s.Do(_s.SubmitReply); } };
@@ -494,8 +494,8 @@ public sealed class LaneView : Grid
                         ? (l.TotalSeconds <= 0 ? L.T("Expired. Open this card again for a new code.") : L.F("On the DHT · expires in %@ · works once", $"{(int)l.TotalMinutes:00}:{l.Seconds:00}"))
                         : _s.InviteBusy ? L.T("Putting a code on the DHT…") : L.T("Codes need the internet. Turn Reach to Everywhere in Settings.");
                 });
-                st.Children.Add(Steps(th, [L.T("Say it or send it to them."), L.T("In hopdrop they click their own bubble and paste or type it."), L.T("You both check the same safety number.")]));
-                st.Children.Add(Ui.Small(th, L.T("No hopdrop yet? Send the link instead.")));
+                st.Children.Add(Steps(th, [L.T("Say it or send it to them."), L.T("In Hopdrop they click their own bubble and paste or type it."), L.T("You both check the same safety number.")]));
+                st.Children.Add(Ui.Small(th, L.T("No Hopdrop yet? Send the link instead.")));
                 return st;
             });
             qrTab.Render($"{_s.InvTab}|{_s.InviteLink}|{_s.CopyLabel("link")}", _ =>
@@ -514,7 +514,7 @@ public sealed class LaneView : Grid
                 st.Children.Add(row);
                 if (link.Length > 0)
                     st.Children.Add(Ui.CopyRow(th, Ui.Mono(th, Store.ShortLink(link)), Ui.Btn(th, _s.CopyLabel("link"), () => _s.Copy(link, "link", L.T("Copied the invite link")), Ui.Kind.Copy)));
-                st.Children.Add(Steps(th, [L.T("**Phone nearby:** they point the camera at the QR. hopdrop opens and connects."), L.T("**In a chat:** they click the link. hopdrop opens, or a download page if they don’t have it.")]));
+                st.Children.Add(Steps(th, [L.T("**Phone nearby:** they point the camera at the QR. Hopdrop opens and connects."), L.T("**In a chat:** they click the link. Hopdrop opens, or a download page if they don’t have it.")]));
                 st.Children.Add(Ui.Small(th, L.T("The link page is static. The part after # never leaves their device."), wrap: true));
                 return st;
             });

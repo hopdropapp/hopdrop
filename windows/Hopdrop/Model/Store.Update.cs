@@ -17,7 +17,32 @@ public sealed partial class Store
     /// <summary>0…1 while downloading.</summary>
     public double UpdateProgress { get; private set; }
     private string? _installer;
-    private DispatcherQueueTimer? _updateTimer;
+    private DispatcherQueueTimer? _updateTimer, _noteTimer;
+
+    /// <summary>
+    /// A result shown for a few seconds in the update row on the About page, which sits
+    /// on the back of the window where the usual messages don't show. As on macOS.
+    /// </summary>
+    public string? UpdateNote { get; private set; }
+
+    private void Tell(string text)
+    {
+        UpdateNote = text;
+        _noteTimer ??= _ui.CreateTimer();
+        _noteTimer.Stop();
+        _noteTimer.Interval = TimeSpan.FromSeconds(5);
+        _noteTimer.IsRepeating = false;
+        _noteTimer.Tick += Clear;
+        _noteTimer.Start();
+        Touch();
+
+        void Clear(DispatcherQueueTimer t, object _)
+        {
+            t.Tick -= Clear;
+            UpdateNote = null;
+            Touch();
+        }
+    }
 
     /// <summary>Quits so the installer can replace Hopdrop; set by the window.</summary>
     public Action? Quit { get; init; }
@@ -70,14 +95,14 @@ public sealed partial class Store
         {
             Log.Write($"update check: {e.Message}");
             Update = UpdateState.Idle;
-            if (manual) Say(L.T("Couldn’t check for updates. Try again later."));
+            if (manual) Tell(L.T("Couldn’t check for updates. Try again later."));
             Touch();
             return;
         }
         if (NewRelease is not { } r)
         {
             Update = UpdateState.Idle;
-            if (manual) Say(L.T("You’re up to date"));
+            if (manual) Tell(L.T("You’re up to date"));
             Touch();
             return;
         }
@@ -103,7 +128,7 @@ public sealed partial class Store
         if (!Updater.Install(_installer))
         {
             Update = UpdateState.Ready;
-            Say(L.T("Update cancelled"));
+            Tell(L.T("Update cancelled"));
             Touch();
             return;
         }
@@ -130,7 +155,7 @@ public sealed partial class Store
         {
             Log.Write($"update download: {e.Message}");
             Update = UpdateState.Available;
-            Say(L.T("The update didn’t download. Try again later."));
+            Tell(L.T("The update didn’t download. Try again later."));
             Touch();
             return false;
         }
