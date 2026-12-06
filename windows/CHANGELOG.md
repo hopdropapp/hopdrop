@@ -3,6 +3,13 @@
 Windows versions and tags (`windows-v<version>`) are separate from the other
 platforms'. A release takes its notes from the section named after its version.
 
+## 0.1.1
+
+- Updates from inside the app: Settings › About, with automatic updates on by default.
+- Finished transfers leave the dock a minute after landing; hover for ×, or right-click to clear them.
+- Transfer cards and shelf batches can be dragged onto a bubble to send them there too.
+- Glass in light mode shows its edges.
+
 ## 0.1.0
 
 - First release for Windows.
