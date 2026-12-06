@@ -172,6 +172,12 @@ jobs:
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
           rm "$RUNNER_TEMP/cert.p12"
 
+      # Xcode looks for the core's XCFramework before its build phase runs,
+      # so a fresh checkout needs it built first.
+      - name: Build the Rust core
+        shell: bash
+        run: scripts/build-core-apple.sh --universal
+
       - name: Archive
         shell: bash
         run: |
