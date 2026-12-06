@@ -39,6 +39,5 @@ apple/Core/Generated/
 # Built by scripts/build-core-windows.ps1
 windows/Hopdrop/Native/
 
-# Windows installer: fetched in CI, and local build output
-windows/installer/Chinese*.isl
+# Windows installer: local build output
 windows/installer/dist/

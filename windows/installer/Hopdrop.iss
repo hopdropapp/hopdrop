@@ -1,4 +1,4 @@
-; Hopdrop for Windows installer (Inno Setup 6).
+; Hopdrop for Windows installer (Inno Setup 7).
 ;
 ; Built by .github/workflows/release-windows.yml, or by hand:
 ;   iscc /DAppVersion=0.1.0 /DAppVersionNumeric=0.1.0 /DArch=x64 ^
@@ -72,13 +72,8 @@ Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"
 Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
-; Not shipped with Inno Setup; the release workflow fetches them next to this file.
-#ifexist "ChineseSimplified.isl"
-Name: "zhhans"; MessagesFile: "ChineseSimplified.isl"
-#endif
-#ifexist "ChineseTraditional.isl"
-Name: "zhhant"; MessagesFile: "ChineseTraditional.isl"
-#endif
+Name: "zhhans"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+Name: "zhhant"; MessagesFile: "compiler:Languages\ChineseTraditional.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

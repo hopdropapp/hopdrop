@@ -143,7 +143,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
 
       - name: Publish the app
         shell: pwsh
@@ -171,22 +171,26 @@ jobs:
             (Join-Path $env:PUBLISH 'Hopdrop.exe') (Join-Path $env:PUBLISH 'hopdrop_ffi.dll')
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      # Inno Setup 7 ships every language the app speaks; the runner image
+      # has an older one, so the pinned release is installed beside it.
       - name: Get Inno Setup
         shell: pwsh
+        env:
+          INNO_TAG: is-7_1_1
+          INNO_SETUP: innosetup-7.1.1-x64.exe
         run: |
-          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
-          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
-          # Chinese isn't shipped with Inno Setup; the installer goes without it if these fail.
-          foreach ($l in 'ChineseSimplified', 'ChineseTraditional') {
-            try {
-              Invoke-WebRequest "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/$l.isl" -OutFile "windows/installer/$l.isl"
-            } catch { Write-Warning "no $l installer text: $_" }
-          }
+          $setup = Join-Path $env:RUNNER_TEMP $env:INNO_SETUP
+          $dir = Join-Path $env:RUNNER_TEMP 'inno'
+          Invoke-WebRequest "https://github.com/jrsoftware/issrc/releases/download/$env:INNO_TAG/$env:INNO_SETUP" -OutFile $setup
+          Start-Process $setup -Wait -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/CURRENTUSER', "/DIR=$dir"
+          $iscc = Join-Path $dir 'ISCC.exe'
+          if (-not (Test-Path $iscc)) { throw "Inno Setup didn't install: no $iscc" }
+          "ISCC=$iscc" | Add-Content $env:GITHUB_ENV
 
       - name: Build the installer
         shell: pwsh
         run: |
-          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' /Qp `
+          & $env:ISCC /Qp `
             "/DAppVersion=$env:VERSION" "/DAppVersionNumeric=$env:PREFIX" "/DArch=${{ matrix.arch }}" `
             "/DSourceDir=$env:PUBLISH" "/DOutputDir=$env:DIST" windows/installer/Hopdrop.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }

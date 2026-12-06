@@ -1,6 +1,6 @@
 # Hopdrop for Windows
 
-WinUI 3 on .NET 10, following the Windows artboard of the design canvas
+WinUI 3 on .NET 11, following the Windows artboard of the design canvas
 (“Windows (WinUI 3) 可交互原型”).
 
 ## Run
@@ -61,7 +61,7 @@ aren't on main or go backwards; `windows-v0.2.0-beta.1` becomes a pre-release.
 The version comes from the tag (`VersionPrefix`/`VersionSuffix`); the one in
 Hopdrop.csproj is only for local builds.
 
-The installer ([installer/Hopdrop.iss](installer/Hopdrop.iss), Inno Setup)
+The installer ([installer/Hopdrop.iss](installer/Hopdrop.iss), Inno Setup 7)
 installs for all users and adds an inbound Windows Firewall rule for
 Hopdrop.exe, since networks are often "Public" and LocalSend apps and other
 devices otherwise can't reach this PC; uninstalling removes it, along with
