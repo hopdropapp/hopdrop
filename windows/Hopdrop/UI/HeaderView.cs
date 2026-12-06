@@ -301,10 +301,15 @@ public sealed class HeaderView : Grid
         moreIcon.RenderTransform = spin;
         var moreSurface = new Surface { Width = 36, Height = 36, Content = Ui.Center(moreIcon) };
         moreSurface.Look(Math.Min(th.Ctrl, 18), moreOn ? Ui.Brush(th.Accent) : Ui.CardFill(th), th.BtnBorder, th.BtnShadow);
-        var more = Ui.Bare(moreSurface, () => { }, L.T("More: history, settings, appearance"), L.T("More"));
+        // The menu opens from an anchor that reaches past the ⋯ button by the room its
+        // buttons need on the right to grow on hover; that room then sits in the menu, so
+        // they still line up with ⋯ instead of being clipped at the menu's edge.
+        const double room = 6;
+        var moreAnchor = new Border { Margin = new Thickness(0, 0, -room, 0), IsHitTestVisible = false };
+        Flyout? moreFly = null;
+        var more = Ui.Bare(moreSurface, () => moreFly?.ShowAt(moreAnchor), L.T("More: history, settings, appearance"), L.T("More"));
         Ui.SpringHover(more, moreSurface, 1.08f, 0.96f);
         var drops = new StackPanel { Spacing = 10, HorizontalAlignment = HorizontalAlignment.Right };
-        Flyout? moreFly = null;
         void Drop(string labelText, string kbd, string icon, double width, Action run, bool on = false)
         {
             var tag = new Border
@@ -332,12 +337,10 @@ public sealed class HeaderView : Grid
             () => _s.SetLook(appearance: dark ? AppearanceChoice.Light : AppearanceChoice.Dark));
         Drop(L.T("History"), "Ctrl+H", Icons.History, 1.9, () => _s.Open(Lane.History), moreOn);
         Drop(L.T("Settings"), "Ctrl+,", Icons.Gear, 1.8, () => { _s.MoreOpen = false; _s.Flipped = true; });
-        // No right padding, so the buttons stand right under the ⋯ button, edge to edge.
-        moreFly = Menus.Flyout(new Border { Padding = new Thickness(16, 6, 0, 24), Child = drops }, FlyoutPlacementMode.BottomEdgeAlignedRight);
+        moreFly = Menus.Flyout(new Border { Padding = new Thickness(16, 6, room, 24), Child = drops }, FlyoutPlacementMode.BottomEdgeAlignedRight);
         moreFly.Opening += (_, _) => { spin.Angle = 90; _s.Do(() => { _s.MoreOpen = true; _s.VisOpen = false; _s.CmdOpen = false; }); };
         moreFly.Closed += (_, _) => { spin.Angle = 0; _s.Do(() => _s.MoreOpen = false); };
-        more.Flyout = moreFly;
-        row.Children.Add(more);
+        row.Children.Add(new Grid { Children = { moreAnchor, more } });
         Passthrough.Add(more);
         MoreButton = more;
 
