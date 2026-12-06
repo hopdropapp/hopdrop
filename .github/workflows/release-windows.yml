@@ -1,0 +1,254 @@
+# Releases Hopdrop for Windows when a windows-v* tag is pushed:
+#
+#   git tag windows-v0.1.1 && git push origin windows-v0.1.1
+#
+# Each platform has its own version and its own tags (windows-v*, macos-v*, …),
+# so releasing Windows leaves the other platforms' releases as they are.
+# A version with a suffix (windows-v0.2.0-beta.1) is marked as a pre-release.
+#
+# "Run workflow" by hand builds the installers without releasing anything.
+#
+# Optional signing: set WINDOWS_CERTIFICATE (a base64 .pfx) and
+# WINDOWS_CERTIFICATE_PASSWORD as secrets; without them the files are unsigned.
+
+name: Release Windows
+
+on:
+  push:
+    tags: ['windows-v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build (nothing is released)
+        required: true
+        default: 0.0.0-dev
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prefix: ${{ steps.v.outputs.prefix }}
+      suffix: ${{ steps.v.outputs.suffix }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: v
+        name: Read the version from the tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            version="${GITHUB_REF_NAME#windows-v}"
+            release=true
+          else
+            version="${{ inputs.version }}"
+            release=false
+          fi
+          re='^([0-9]+\.[0-9]+\.[0-9]+)(-([0-9A-Za-z.-]+))?$'
+          if [[ ! "$version" =~ $re ]]; then
+            echo "::error::'$version' isn't a version like 1.2.3 or 1.2.3-beta.1"
+            exit 1
+          fi
+          prefix="${BASH_REMATCH[1]}"
+          suffix="${BASH_REMATCH[3]:-}"
+          if [[ "$release" == true ]]; then
+            # Only what is on main gets released.
+            git fetch --quiet origin main
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+              echo "::error::$GITHUB_REF_NAME isn't on main"
+              exit 1
+            fi
+            # Versions only go up.
+            previous=$(git tag -l 'windows-v*' | sed 's/^windows-v//' | grep -vx "$version" | sort -V | tail -n1 || true)
+            if [[ -n "$previous" && "$(printf '%s\n%s\n' "$previous" "$version" | sort -V | tail -n1)" != "$version" ]]; then
+              echo "::error::$version is older than the last Windows release, $previous"
+              exit 1
+            fi
+          fi
+          {
+            echo "version=$version"
+            echo "prefix=$prefix"
+            echo "suffix=$suffix"
+            echo "prerelease=$([[ -n "$suffix" ]] && echo true || echo false)"
+            echo "release=$release"
+          } >> "$GITHUB_OUTPUT"
+          echo "Hopdrop for Windows $version (release: $release)"
+
+  test:
+    name: Test the core
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test -p hopdrop-core
+
+  build:
+    name: Build (${{ matrix.arch }})
+    needs: [version, test]
+    runs-on: windows-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: x64
+            rust: x86_64-pc-windows-msvc
+            platform: x64
+          - arch: arm64
+            rust: aarch64-pc-windows-msvc
+            platform: ARM64
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      PREFIX: ${{ needs.version.outputs.prefix }}
+      SUFFIX: ${{ needs.version.outputs.suffix }}
+      PUBLISH: ${{ github.workspace }}\publish
+      DIST: ${{ github.workspace }}\dist
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.arch }}
+
+      - name: Put clang on the path (ring needs it for ARM64)
+        if: matrix.arch == 'arm64'
+        shell: pwsh
+        run: |
+          $llvm = 'C:\Program Files\LLVM\bin'
+          if (-not (Test-Path "$llvm\clang.exe")) { choco install llvm -y --no-progress }
+          Add-Content $env:GITHUB_PATH $llvm
+
+      - name: Build the core
+        shell: pwsh
+        run: ./scripts/build-core-windows.ps1 -Arch ${{ matrix.arch }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish the app
+        shell: pwsh
+        run: |
+          dotnet publish windows/Hopdrop/Hopdrop.csproj -c Release `
+            -r win-${{ matrix.arch }} -p:Platform=${{ matrix.platform }} `
+            -p:VersionPrefix=$env:PREFIX -p:VersionSuffix=$env:SUFFIX `
+            -o $env:PUBLISH
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          foreach ($f in 'Hopdrop.exe', 'hopdrop_ffi.dll', 'Hopdrop.pri') {
+            if (-not (Test-Path (Join-Path $env:PUBLISH $f))) { throw "publish is missing $f" }
+          }
+
+      - name: Sign the app
+        shell: pwsh
+        env:
+          CERT: ${{ secrets.WINDOWS_CERTIFICATE }}
+          CERT_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if (-not $env:CERT) { Write-Host 'No certificate: unsigned.'; exit 0 }
+          $pfx = Join-Path $env:RUNNER_TEMP 'cert.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERT))
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName | Select-Object -Last 1
+          & $signtool sign /fd SHA256 /f $pfx /p $env:CERT_PASSWORD /tr http://timestamp.digicert.com /td SHA256 `
+            (Join-Path $env:PUBLISH 'Hopdrop.exe') (Join-Path $env:PUBLISH 'hopdrop_ffi.dll')
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Get Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          # Chinese isn't shipped with Inno Setup; the installer goes without it if these fail.
+          foreach ($l in 'ChineseSimplified', 'ChineseTraditional') {
+            try {
+              Invoke-WebRequest "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/$l.isl" -OutFile "windows/installer/$l.isl"
+            } catch { Write-Warning "no $l installer text: $_" }
+          }
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' /Qp `
+            "/DAppVersion=$env:VERSION" "/DAppVersionNumeric=$env:PREFIX" "/DArch=${{ matrix.arch }}" `
+            "/DSourceDir=$env:PUBLISH" "/DOutputDir=$env:DIST" windows/installer/Hopdrop.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Sign the installer
+        shell: pwsh
+        env:
+          CERT: ${{ secrets.WINDOWS_CERTIFICATE }}
+          CERT_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if (-not $env:CERT) { exit 0 }
+          $pfx = Join-Path $env:RUNNER_TEMP 'cert.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERT))
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName | Select-Object -Last 1
+          & $signtool sign /fd SHA256 /f $pfx /p $env:CERT_PASSWORD /tr http://timestamp.digicert.com /td SHA256 (Get-ChildItem "$env:DIST\*.exe")
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hopdrop-windows-${{ matrix.arch }}
+          path: dist/*.exe
+          if-no-files-found: error
+
+  release:
+    name: Release
+    needs: [version, build]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Write the release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The "## <version>" section of windows/CHANGELOG.md, without its heading.
+          awk -v v="$VERSION" '
+            /^## / { if (found) exit; if ($2 == v || $2 == "[" v "]") { found = 1; next } }
+            found { print }
+          ' windows/CHANGELOG.md > notes.md
+          if [[ ! -s notes.md ]]; then
+            echo "::warning::windows/CHANGELOG.md has no '## $VERSION' section"
+            echo "Hopdrop for Windows $VERSION." > notes.md
+          fi
+          {
+            echo
+            echo "**Download:** \`Hopdrop-Windows-$VERSION-x64-setup.exe\` for most PCs, \`-arm64-setup.exe\` for ARM (Snapdragon) PCs. Windows 10 (2004) or later."
+            echo
+            echo '```'
+            (cd dist && sha256sum *.exe)
+            echo '```'
+          } >> notes.md
+      - name: Publish the release
+        shell: bash
+        run: |
+          set -euo pipefail
+          flags=()
+          if [[ "${{ needs.version.outputs.prerelease }}" == "true" ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" dist/*.exe \
+            --verify-tag \
+            --title "Hopdrop for Windows $VERSION" \
+            --notes-file notes.md \
+            "${flags[@]}"

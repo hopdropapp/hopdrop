@@ -37,6 +37,35 @@ Problems are logged to `hopdrop.log` in that folder.
 - Paired devices are accepted without asking while "Auto-accept my devices" is
   on (the core always asks the app; the app answers).
 
+## Release
+
+Windows has its own version and its own tags, apart from the other platforms:
+
+1. Add a `## <version>` section to [CHANGELOG.md](CHANGELOG.md) and commit it to main.
+2. Tag and push:
+
+   ```powershell
+   git tag windows-v0.1.1
+   git push origin windows-v0.1.1
+   ```
+
+[release-windows.yml](../.github/workflows/release-windows.yml) then tests the
+core, builds x64 and ARM64, makes an installer for each and publishes
+"Hopdrop for Windows 0.1.1" with that changelog section. It refuses tags that
+aren't on main or go backwards; `windows-v0.2.0-beta.1` becomes a pre-release.
+"Run workflow" on the Actions page builds the installers without releasing.
+
+The version comes from the tag (`VersionPrefix`/`VersionSuffix`); the one in
+Hopdrop.csproj is only for local builds.
+
+The installer ([installer/Hopdrop.iss](installer/Hopdrop.iss), Inno Setup)
+installs for all users and adds an inbound Windows Firewall rule for
+Hopdrop.exe, since networks are often "Public" and LocalSend apps and other
+devices otherwise can't reach this PC; uninstalling removes it, along with
+what Hopdrop registered for the user. Signing is optional: set the
+`WINDOWS_CERTIFICATE` (base64 .pfx) and `WINDOWS_CERTIFICATE_PASSWORD` secrets.
+Unsigned installers work, but SmartScreen warns before running them.
+
 ## Layout
 
 - `ffi/` — `hopdrop_ffi.dll`: a C ABI over `hopdrop-core`, JSON in and out.
