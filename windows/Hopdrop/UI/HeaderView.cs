@@ -32,6 +32,19 @@ public sealed class HeaderView : Grid
     private readonly Region _searchLook = new();
     private readonly TextBlock _kbd;
     private readonly Border _kbdTag = new();
+    /// <summary>
+    /// The field's placeholder, drawn here: the TextBox's own can't trim, and
+    /// in a narrow window it ran under the Ctrl+K tag.
+    /// </summary>
+    private readonly TextBlock _prompt = new()
+    {
+        FontSize = 13,
+        TextTrimming = TextTrimming.CharacterEllipsis,
+        TextWrapping = TextWrapping.NoWrap,
+        VerticalAlignment = VerticalAlignment.Center,
+        Margin = new Thickness(37, 0, 60, 0),
+        IsHitTestVisible = false,
+    };
     private DispatcherTimerLike? _blur;
 
     /// <summary>The interactive parts, kept clickable inside the drag region.</summary>
@@ -43,12 +56,19 @@ public sealed class HeaderView : Grid
         Height = 48;
         Padding = new Thickness(14, 0, 0, 0);
         ColumnSpacing = 16;
-        // The search field takes up to 400 px in the middle; the sides are kept
-        // as wide as what's on them (see FitSides), so in a narrow window the
-        // field gives way instead of the right side running under the caption buttons.
+        // The search field takes up to 400 px in the middle, the sides share
+        // what's left (see FitField): in a narrow window the field gives way
+        // instead of the right side running under the caption buttons.
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1000, GridUnitType.Star), MaxWidth = 400 });
+        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(400) });
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var watching = false;
+        Loaded += (_, _) =>
+        {
+            if (!watching) XamlRoot.Changed += (_, _) => FitField();
+            watching = true;
+            FitField();
+        };
         Children.Add(_left);
         _left.VerticalAlignment = VerticalAlignment.Center;
 
@@ -65,6 +85,7 @@ public sealed class HeaderView : Grid
         _search.TextChanged += (_, _) =>
         {
             _kbdTag.Visibility = _search.Text.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
+            _prompt.Visibility = _kbdTag.Visibility;
             // Typing opens the list; emptying the field after a command
             // mustn't open it again.
             var typed = !_clearing;
@@ -94,6 +115,7 @@ public sealed class HeaderView : Grid
         _kbdTag.IsHitTestVisible = false;
         _searchBox.Children.Add(_search);
         _searchBox.Children.Add(_searchLook);
+        _searchBox.Children.Add(_prompt);
         _searchBox.Children.Add(_kbdTag);
         _searchBox.Children.Add(_cmdPopup);
         _cmdPopup.Child = _cmdList;
@@ -180,7 +202,8 @@ public sealed class HeaderView : Grid
         {
             Ui.StyleField(th, _search);
             _search.CornerRadius = new CornerRadius(th.Pill ? 16 : Math.Min(th.Ctrl, 6));
-            _search.PlaceholderText = L.F("%@ to a device, or type a pickup code…", th.Verb);
+            _prompt.Text = L.F("%@ to a device, or type a pickup code…", th.Verb);
+            _prompt.Foreground = Ui.Brush(th.Muted);
             _kbd.Foreground = Ui.Brush(th.Muted);
             _kbdTag.Background = Ui.Brush(th.Track);
             _kbdTag.CornerRadius = new CornerRadius(Math.Min(th.Ctrl, 5));
@@ -251,19 +274,24 @@ public sealed class HeaderView : Grid
         }
 
         _right.Render($"{th.GetHashCode()}|{_s.Settings.Visibility}|{th.Dark}|{_s.ShownLane == Lane.History}", _ => Right(th));
-        FitSides();
+        FitField();
     }
 
-    /// <summary>Keeps both sides as wide as the wider of them, so the field stays centred.</summary>
-    private void FitSides()
+    /// <summary>
+    /// Narrows the search field so both sides keep room for the wider of
+    /// them, the field staying centred. Worked out from the window's width:
+    /// the header's own would hold on to the field's last width.
+    /// </summary>
+    private void FitField()
     {
+        if (XamlRoot is null) return;
         var room = new Windows.Foundation.Size(double.PositiveInfinity, Height);
         _left.Measure(room);
         _right.Measure(room);
         var side = Math.Ceiling(Math.Max(_left.DesiredSize.Width, _right.DesiredSize.Width));
-        if (side == ColumnDefinitions[0].MinWidth) return;
-        ColumnDefinitions[0].MinWidth = side;
-        ColumnDefinitions[2].MinWidth = side;
+        var free = XamlRoot.Size.Width - Padding.Left - Padding.Right - 2 * ColumnSpacing;
+        var field = Math.Floor(Math.Clamp(free - 2 * side, 0, 400));
+        if (ColumnDefinitions[1].Width.Value != field) ColumnDefinitions[1].Width = new GridLength(field);
     }
 
     private UIElement Right(Theme th)
