@@ -46,6 +46,41 @@ extension Store {
         }
     }
 
+    /// Before using a code: a device paired already needs nothing (names keep
+    /// up on their own), so say that instead of pairing again.
+    func checkThenConnect(reply: Bool) {
+        guard !checkingCode, !redeeming else { return }
+        let code = rxInput
+        checkingCode = true
+        alreadyPaired = nil
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                let known = try await model.pairedDevice(forCode: code.trimmingCharacters(in: .whitespacesAndNewlines))
+                checkingCode = false
+                // The box changed while it looked: leave the new code alone.
+                guard code == rxInput else { return }
+                if let known {
+                    alreadyPaired = known.name
+                } else if reply {
+                    replyLive()
+                } else {
+                    redeemLive(code)
+                }
+            } catch {
+                checkingCode = false
+                chime(.fail)
+                say(.verbatim(Self.describe(error)))
+            }
+        }
+    }
+
+    /// The "paired already" note is read: clear the code.
+    func dismissAlreadyPaired() {
+        alreadyPaired = nil
+        rxInput = ""
+    }
+
     /// Uses someone's words or link: finds them, then waits for their yes.
     func redeemLive(_ code: String) {
         guard !redeeming else { return }

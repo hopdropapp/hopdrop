@@ -205,6 +205,12 @@ final class AppModel {
         return try await node.redeemCode(code: code)
     }
 
+    /// The paired device a code belongs to, if it is one.
+    func pairedDevice(forCode code: String) async throws -> Peer? {
+        guard let node else { throw CoreError.Unavailable(message: String(localized: "Hopdrop isn’t running")) }
+        return try await node.pairedDeviceForCode(code: code)
+    }
+
     func replyCode(for code: String) throws -> String {
         guard let node else { throw CoreError.Unavailable(message: String(localized: "Hopdrop isn’t running")) }
         return try node.replyCode(code: code)

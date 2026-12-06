@@ -368,7 +368,18 @@ struct ReceiveCard: View {
                     Button("Paste") { store.pasteCode() }.buttonStyle(ThemedButtonStyle(kind: .secondary, height: 30))
                 }
                 Small(.verbatim(store.codeHint))
-                if store.rxReply {
+                if let known = store.alreadyPaired {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Already paired with \(known)").font(.system(size: 13, weight: .semibold))
+                        HStack {
+                            Spacer()
+                            Button("Done") { store.dismissAlreadyPaired() }.buttonStyle(.primary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(p.soft, in: .rect(cornerRadius: min(theme.traits.radius, 12)))
+                } else if store.rxReply {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Send this reply back").font(.system(size: 13, weight: .semibold))
                         CopyRow(text: store.replyCode, key: "reply", message: "Copied your reply code")
@@ -381,11 +392,12 @@ struct ReceiveCard: View {
                     .padding(12)
                     .background(p.soft, in: .rect(cornerRadius: min(theme.traits.radius, 12)))
                 } else {
-                    Button(store.redeeming ? "Waiting for them…" : store.codeKind == .manual ? "Make reply code" : "Connect") {
+                    Button(store.redeeming ? "Waiting for them…" : store.checkingCode ? "Finding them…"
+                           : store.codeKind == .manual ? "Make reply code" : "Connect") {
                         store.connectCode()
                     }
                     .buttonStyle(.primary)
-                    .disabled(store.redeeming || store.codeKind == .empty || store.codeKind == .bad)
+                    .disabled(store.redeeming || store.checkingCode || store.codeKind == .empty || store.codeKind == .bad)
                     Small(store.redeeming ? "Looking them up. Then they check the safety number and say yes on their side."
                                           : "One box for all three: pickup codes, invite links and manual codes. No account, no server of ours.")
                 }

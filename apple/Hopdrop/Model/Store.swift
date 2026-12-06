@@ -303,7 +303,14 @@ final class Store {
     var detailID: String?
     var meTab = 0
     var invTab = 0
-    var rxInput = "" { didSet { if rxInput != oldValue { rxReply = false } } }
+    var rxInput = "" {
+        didSet {
+            if rxInput != oldValue {
+                rxReply = false
+                alreadyPaired = nil
+            }
+        }
+    }
     var rxReply = false
     var replyInput = ""
     var copied: String?
@@ -349,6 +356,10 @@ final class Store {
     @ObservationIgnored var inviteFailedAt = Date.distantPast
     /// Waiting on a code we entered: the lookup, then their yes or no.
     var redeeming = false
+    /// Finding out whether the code is a device paired already, before using it.
+    var checkingCode = false
+    /// The paired device the code turned out to be: nothing to do, so the app says so.
+    var alreadyPaired: String?
     /// While redeeming: the digits the other screen shows, once they are known.
     var redeemSafetyNumber: String?
     /// Our reply to someone's hd1 code.
@@ -925,13 +936,13 @@ final class Store {
         switch codeKind {
         case .empty, .bad: return
         case .manual:
-            if demo { rxReply = true } else { replyLive() }
+            if demo { rxReply = true } else { checkThenConnect(reply: true) }
         case .words, .link:
             if demo {
                 rxInput = ""
                 startIncoming()
             } else {
-                redeemLive(rxInput)
+                checkThenConnect(reply: false)
             }
         }
     }
