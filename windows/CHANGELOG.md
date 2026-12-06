@@ -3,6 +3,11 @@
 Windows versions and tags (`windows-v<version>`) are separate from the other
 platforms'. A release takes its notes from the section named after its version.
 
+## 0.1.8
+
+- In a narrow window, the search field makes room instead of the buttons on the right running under the window's own.
+- The Transparency slider in Settings › Appearance can be dragged again.
+
 ## 0.1.7
 
 - Devices side by side find each other with a VPN on, or a proxy in TUN mode.
