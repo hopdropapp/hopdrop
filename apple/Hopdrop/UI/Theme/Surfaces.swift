@@ -81,6 +81,15 @@ struct ThemedSurface<S: InsettableShape>: ViewModifier {
     var shadows: [Shadow]
 
     func body(content: Content) -> some View {
+        styled(content)
+            // The whole surface takes clicks, not just what is drawn on it:
+            // glass is seen but not hit, so a button on it would only answer
+            // on its icon while its hover already showed.
+            .contentShape(shape)
+    }
+
+    @ViewBuilder
+    private func styled(_ content: Content) -> some View {
         if theme.isGlass {
             content
                 .glassEffect(.regular.tint(fill.opacity(0.25)), in: shape)
