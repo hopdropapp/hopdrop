@@ -3,6 +3,10 @@
 macOS versions and tags (`macos-v<version>`) are separate from the other
 platforms'. A release takes its notes from the section named after its version.
 
+## 0.1.3
+
+- Closing the window no longer minimizes it: Hopdrop keeps running in the Dock, and clicking its icon opens the window again.
+
 ## 0.1.2
 
 - Send with Hopdrop from the Share menu in Finder and other apps. macOS adds it switched off: Settings › General takes you to the switch.
