@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct HopdropApp: App {
+    @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
     @State private var model: AppModel
     @State private var look: LookSettings
     @State private var settings: AppSettings
@@ -21,7 +22,9 @@ struct HopdropApp: App {
         _model = State(initialValue: model)
         _look = State(initialValue: look)
         _settings = State(initialValue: settings)
-        _store = State(initialValue: Store(look: look, settings: settings, model: model, demo: demo))
+        let store = Store(look: look, settings: settings, model: model, demo: demo)
+        _store = State(initialValue: store)
+        AppDelegate.receive = { store.addFiles($0) }
     }
 
     var body: some Scene {

@@ -17,6 +17,23 @@
 	<true/>
 	<key>SUScheduledCheckInterval</key>
 	<integer>21600</integer>
+	<!-- Hopdrop opens any file or folder, from the Share menu or the Dock icon,
+	     to send it. It never claims a type as its default. -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Any file or folder</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>None</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.item</string>
+			</array>
+		</dict>
+	</array>
 	<!-- Sandboxed: the installer runs as Sparkle's own service. -->
 	<key>SUEnableInstallerLauncherService</key>
 	<true/>

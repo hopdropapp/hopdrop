@@ -128,6 +128,7 @@ struct SettingsHeading: View {
 private struct GeneralSettings: View {
     @Environment(\.theme) private var theme
     @Environment(Store.self) private var store
+    @State private var shareMenuOn = false
 
     private var saveDetail: LocalizedStringResource {
         if store.settings.saveTo == nil { return "Starts where you saved last time" }
@@ -169,8 +170,14 @@ private struct GeneralSettings: View {
             SettingsRow(label: "Open at login", detail: "Ready to receive after you sign in") {
                 ThemedSwitch(label: "Open at login", isOn: $s.openAtLogin)
             }
-            SettingsRow(label: "Hopdrop in the Share menu", detail: "Send from Finder and other apps") {
-                ThemedSwitch(label: "Hopdrop in the Share menu", isOn: $s.shareMenu)
+            // Only System Settings can switch it on or off, so this shows where it is and goes there.
+            SettingsRow(label: "Hopdrop in the Share menu",
+                        detail: shareMenuOn ? "On: send from Finder and other apps" : "Off: switch it on in System Settings") {
+                Button("Open Settings…") { ShareMenu.openSettings() }.buttonStyle(.small())
+            }
+            .onAppear { shareMenuOn = ShareMenu.isOn }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                shareMenuOn = ShareMenu.isOn
             }
         }
     }

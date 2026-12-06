@@ -128,7 +128,10 @@ struct MainView: View {
             guard !store.demo else { return }
             Task { await model.update(new) }
         }
-        .background(WindowReader { wipe.window = $0 })
+        .background(WindowReader { window in
+            wipe.window = window
+            DockOnClose.install(on: window)
+        })
         .onAppear { keys.install(store) }
         .onDisappear { keys.remove() }
     }

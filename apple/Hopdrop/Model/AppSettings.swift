@@ -99,7 +99,6 @@ final class AppSettings {
 
     var showInMenuBar: Bool { didSet { save(showInMenuBar, "menuBar") } }
     var openAtLogin: Bool { didSet { applyOpenAtLogin() } }
-    var shareMenu: Bool { didSet { save(shareMenu, "shareMenu") } }
     var autoAcceptPaired: Bool { didSet { save(autoAcceptPaired, "autoAccept") } }
 
     var reach: ReachMode { didSet { save(reach.rawValue, "reach") } }
@@ -137,7 +136,6 @@ final class AppSettings {
             ?? [.downloads]
         showInMenuBar = bool("menuBar", true)
         openAtLogin = SMAppService.mainApp.status == .enabled
-        shareMenu = bool("shareMenu", true)
         autoAcceptPaired = bool("autoAccept", true)
         reach = defaults.string(forKey: "settings.reach").flatMap(ReachMode.init(rawValue:)) ?? .everywhere
         relayFallback = bool("relay", true)
