@@ -45,7 +45,7 @@ jobs:
       prerelease: ${{ steps.v.outputs.prerelease }}
       release: ${{ steps.v.outputs.release }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: v
@@ -94,7 +94,7 @@ jobs:
     name: Test the core
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test -p hopdrop-core
@@ -120,7 +120,7 @@ jobs:
       PUBLISH: ${{ github.workspace }}\publish
       DIST: ${{ github.workspace }}\dist
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -141,7 +141,7 @@ jobs:
         shell: pwsh
         run: ./scripts/build-core-windows.ps1 -Arch ${{ matrix.arch }}
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
@@ -204,7 +204,7 @@ jobs:
           & $signtool sign /fd SHA256 /f $pfx /p $env:CERT_PASSWORD /tr http://timestamp.digicert.com /td SHA256 (Get-ChildItem "$env:DIST\*.exe")
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: hopdrop-windows-${{ matrix.arch }}
           path: dist/*.exe
@@ -219,8 +219,8 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true

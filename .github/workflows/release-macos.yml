@@ -57,7 +57,7 @@ jobs:
       prerelease: ${{ steps.v.outputs.prerelease }}
       release: ${{ steps.v.outputs.release }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: v
@@ -110,7 +110,7 @@ jobs:
       BUILD: ${{ github.run_number }}
       DIST: ${{ github.workspace }}/dist
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The runner context isn't available to the job's env, so these are set here.
       - name: Set the build paths
@@ -266,7 +266,7 @@ jobs:
             echo "signature=$(cat "$RUNNER_TEMP/edsig")"
           } > "$DIST/update.env"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: hopdrop-macos
           path: dist/*
@@ -281,10 +281,10 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: hopdrop-macos
           path: dist
