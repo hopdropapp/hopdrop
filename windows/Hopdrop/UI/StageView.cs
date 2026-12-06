@@ -86,7 +86,7 @@ public sealed class StageView : Grid
             if (e.DataView.Contains(StandardDataFormats.StorageItems))
             {
                 e.AcceptedOperation = DataPackageOperation.Copy;
-                e.DragUIOverride.Caption = "Put in your pocket";
+                e.DragUIOverride.Caption = L.T("Put in pocket");
             }
         };
         Drop += async (_, e) =>
@@ -176,7 +176,7 @@ public sealed class StageView : Grid
             _relay.Padding = new Thickness(10, 4, 10, 4);
             _relay.CornerRadius = new CornerRadius(99);
             _relay.Background = Ui.Brush(th.WarnBg);
-            _relay.Child = Ui.HStack(6, Ui.Icon(Icons.Cloud, 16, th.WarnFg, 2), Ui.Text("Relay · n0 public", 11, th.WarnFg, FontWeights.Bold));
+            _relay.Child = Ui.HStack(6, Ui.Icon(Icons.Cloud, 16, th.WarnFg, 2), Ui.Text(L.T("Relay · n0 public"), 11, th.WarnFg, FontWeights.Bold));
             _relay.Measure(new Size(400, 100));
             Canvas.SetLeft(_relay, g.Relay.X - _relay.DesiredSize.Width / 2);
             Canvas.SetTop(_relay, g.Relay.Y - _relay.DesiredSize.Height / 2);
@@ -281,20 +281,20 @@ public sealed class StageView : Grid
             {
                 var p = g.P(grp.Ring, grp.Angle);
                 var icon = _s.Device(grp.Ids[0])?.Icon ?? DeviceIcon.Laptop;
-                c.Children.Add(Ui.At(Cluster(th, Ui.Icon(Icons.Of(icon), 26, th.BubIcon, 1.8), grp.Owner, $"{grp.Ids.Count} devices",
-                    () => _s.Do(() => _s.OpenCrowd("owner:" + grp.Owner)), $"{grp.Owner}’s {grp.Ids.Count} devices. Choose one", stacked: true, index: i++), p.X - 70, p.Y - 34));
+                c.Children.Add(Ui.At(Cluster(th, Ui.Icon(Icons.Of(icon), 26, th.BubIcon, 1.8), grp.Owner, L.F("%lld devices", grp.Ids.Count),
+                    () => _s.Do(() => _s.OpenCrowd("owner:" + grp.Owner)), L.F("%@’s %lld devices. Choose one", grp.Owner, grp.Ids.Count), stacked: true, index: i++), p.X - 70, p.Y - 34));
             }
             if (layout.Rest.Count > 0)
             {
                 var p = g.P(Ring.Far, CrowdLayout.MoreAngle);
-                c.Children.Add(Ui.At(Cluster(th, Ui.Text($"+{layout.Rest.Count}", 17, th.Text, FontWeights.ExtraBold), "More nearby", "Find, pin",
-                    () => _s.Do(() => _s.OpenCrowd(null)), $"{layout.Rest.Count} more devices. Show all", soft: true, index: 1), p.X - 70, p.Y - 34));
+                c.Children.Add(Ui.At(Cluster(th, Ui.Text(L.F("+%lld", layout.Rest.Count), 17, th.Text, FontWeights.ExtraBold), L.T("More nearby"), L.T("Find, pin"),
+                    () => _s.Do(() => _s.OpenCrowd(null)), L.F("%lld more devices. Show all", layout.Rest.Count), soft: true, index: 1), p.X - 70, p.Y - 34));
             }
             if (layout.Offline.Count > 0)
             {
                 var p = g.P(Ring.Far, CrowdLayout.OffAngle);
-                c.Children.Add(Ui.At(Cluster(th, Ui.Text($"{layout.Offline.Count}", 17, th.Muted, FontWeights.ExtraBold), $"{layout.Offline.Count} offline",
-                    "Not taking a seat", () => _s.Do(() => _s.OpenCrowd("off")), $"{layout.Offline.Count} offline devices. Show them", dashed: true, index: 2), p.X - 70, p.Y - 34));
+                c.Children.Add(Ui.At(Cluster(th, Ui.Text($"{layout.Offline.Count}", 17, th.Muted, FontWeights.ExtraBold), L.F("%lld offline", layout.Offline.Count),
+                    L.T("Not taking a seat"), () => _s.Do(() => _s.OpenCrowd("off")), L.F("%lld offline devices. Show them", layout.Offline.Count), dashed: true, index: 2), p.X - 70, p.Y - 34));
             }
             return c;
         });
@@ -377,13 +377,13 @@ public sealed class StageView : Grid
         {
             var s = new Surface { Width = 60, Height = 60, Content = Ui.Center(Ui.Icon(Icons.Plus, 22, th.Text, 1.6)) };
             s.Look(th.BubbleCorner, on ? th.Soft : Microsoft.UI.Colors.Transparent, new Stroke(1.5, true, th.Text.WithAlpha(0.7)), null, th.BubbleShape);
-            var b = Ui.Bare(s, () => { Sound.Play(Cue.Tap); _s.Do(() => _s.ToggleLane(Model.Lane.Invite)); }, "Send to someone far away");
+            var b = Ui.Bare(s, () => { Sound.Play(Cue.Tap); _s.Do(() => _s.ToggleLane(Model.Lane.Invite)); }, L.T("Send to someone far away"));
             b.Width = 60;
             b.Height = 60;
             b.Margin = new Thickness(4);
             Ui.Hover(b, s, th.Soft.WithAlpha(0.6));
             Ui.SpringHover(b, s, 1.06f, 0.96f);
-            return Label(th, "Someone far away", Ui.Small(th, "Code · QR · Manual"), b);
+            return Label(th, L.T("Someone far away"), Ui.Small(th, L.T("Code · QR · Manual")), b);
         });
         Canvas.SetLeft(_slot, at.X - 70);
         Canvas.SetTop(_slot, at.Y - 34);
@@ -403,13 +403,13 @@ public sealed class StageView : Grid
             Pulse(pulse, 1.6, 0);
             var s = new Surface { Width = 60, Height = 60, Content = Ui.Center(Ui.Icon(Icons.Of(k.Icon), 26, th.BubIcon, 1.7)) };
             s.Look(th.BubbleCorner, th.Bub, new Stroke(2, false, th.WarnFg), th.BubShadow, th.BubbleShape);
-            var b = Ui.Bare(s, () => _s.Do(() => _s.Lane = Model.Lane.Incoming), $"{k.DeviceName} wants to send you files");
+            var b = Ui.Bare(s, () => _s.Do(() => _s.Lane = Model.Lane.Incoming), L.F("%@ wants to send you files", k.DeviceName));
             b.Width = 60;
             b.Height = 60;
             Ui.Center(b);
             box.Children.Add(b);
             Ui.SpringHover(b, s, 1.06f, 0.96f);
-            var col = Label(th, k.DeviceName, Ui.Text($"Knocking · {k.Items.Count} {(k.Items.Count == 1 ? "item" : "items")}", 11.5, th.WarnFg, FontWeights.SemiBold), box);
+            var col = Label(th, k.DeviceName, Ui.Text(L.F("Knocking · %lld items", k.Items.Count), 11.5, th.WarnFg, FontWeights.SemiBold), box);
             Land(col);
             return col;
         });
@@ -604,7 +604,7 @@ public sealed class BubbleView : StackPanel
         _button.DragOver += (_, e) =>
         {
             e.AcceptedOperation = DataPackageOperation.Copy;
-            e.DragUIOverride.Caption = $"{_s.Verb} to {_s.NameOf(_id)}";
+            e.DragUIOverride.Caption = L.F("%@ to %@", _s.Verb, _s.NameOf(_id));
             e.Handled = true;
         };
         _button.Drop += async (_, e) =>
@@ -648,22 +648,22 @@ public sealed class BubbleView : StackPanel
         var blocked = _s.IsBlocked(d);
         var off = _s.IsUnavailable(d);
         var active = f is { Done: false };
-        string status = $"{d.Kind} · {d.Reach.Label()}";
+        string status = L.F("%@ · %@", d.Kind, d.Reach.Label());
         var color = th.Muted;
         var bold = false;
-        if (d.LocalSend && !_s.Settings.LocalSend) status = "LocalSend is off";
-        if (blocked) status = _s.Settings.Reach == ReachMode.LocalOnly ? "Outside this network" : "Needs the relay";
+        if (d.LocalSend && !_s.Settings.LocalSend) status = L.T("LocalSend is off");
+        if (blocked) status = _s.Settings.Reach == ReachMode.LocalOnly ? L.T("Outside this network") : L.T("Needs the relay");
         if (active)
         {
             var pct = (int)Math.Round(f!.Progress);
-            status = f.Asking > 0 ? "Asking…" : f.Paused ? $"Paused · {pct}%" : $"{pct}% · {Speed(f)}";
+            status = f.Asking > 0 ? L.T("Asking…") : f.Paused ? L.F("Paused · %lld%%", pct) : L.F("%lld%% · %@", pct, Speed(f));
             color = th.Ink;
             bold = true;
         }
         else if (f is { Done: true })
         {
             if (f.FailureTitle is { } why) { status = why; color = th.WarnFg; }
-            else { status = f.Outgoing ? "Landed ✓" : "Received ✓"; color = th.OkFg; }
+            else { status = f.Outgoing ? L.T("Landed ✓") : L.T("Received ✓"); color = th.OkFg; }
         }
 
         var far = d.Ring == Ring.Far && th.BubFarBorder is not null;
@@ -676,7 +676,7 @@ public sealed class BubbleView : StackPanel
             {
                 var name = d.Name;
                 Flyout? menu = null;
-                menu = Menus.Flyout(Menus.Card(th, Menus.Action(th, "Forget…", () =>
+                menu = Menus.Flyout(Menus.Card(th, Menus.Action(th, L.T("Forget…"), () =>
                 {
                     menu?.Hide();
                     _s.Do(() => _s.Confirm = new Confirmation.ForgetDevice(_id, name));
@@ -699,7 +699,7 @@ public sealed class BubbleView : StackPanel
             _badge.Background = Ui.Brush(th.OkFg);
             _badge.BorderBrush = Ui.Brush(th.Win.Opaque());
             _badge.BorderThickness = new Thickness(2);
-            _badge.Child = Ui.Center(Ui.Text("✓", 11, th.Win.Opaque(), FontWeights.ExtraBold));
+            _badge.Child = Ui.Center(Ui.Text(L.T("✓"), 11, th.Win.Opaque(), FontWeights.ExtraBold));
         }
         _track.Stroke = Ui.Brush(th.Track);
         _prog.Stroke = Ui.Brush(th.Arc);
@@ -715,7 +715,7 @@ public sealed class BubbleView : StackPanel
         _dragRing.Visibility = dragTarget ? Visibility.Visible : Visibility.Collapsed;
         _badge.Visibility = got ? Visibility.Visible : Visibility.Collapsed;
 
-        AutomationProperties.SetName(_button, off ? $"{d.Name}, unavailable" : got ? $"{d.Name}, already has this batch" : $"{th.Verb} your pocket to {d.Name}");
+        AutomationProperties.SetName(_button, off ? L.F("%@, unavailable", d.Name) : got ? L.F("%@, already has this batch", d.Name) : L.F("%@ your pocket to %@", th.Verb, d.Name));
         ToolTipService.SetToolTip(_button, AutomationProperties.GetName(_button));
 
         _label.Render($"{th.GetHashCode()}|{d.Name}|{status}|{color}|{bold}", _ =>
@@ -727,7 +727,7 @@ public sealed class BubbleView : StackPanel
 
     private string Speed(Flight f)
     {
-        if (!_s.Demo) return f.Rate is > 0 ? Format.Rate(f.Rate.Value) : "starting";
+        if (!_s.Demo) return f.Rate is > 0 ? Format.Rate(f.Rate.Value) : L.T("starting");
         return f.Reach switch { Reach.Lan => "112 MB/s", Reach.Direct => "38 MB/s", _ => "3.1 MB/s" };
     }
 }
@@ -879,7 +879,7 @@ public sealed class YouView : Canvas
                 }
             }
             var logo = Ui.Logo(th, 92);
-            var b = Ui.Bare(logo, () => { Sound.Play(Cue.Tap); _s.Do(() => _s.ToggleLane(Model.Lane.Me)); }, "This PC: receive files", "Receive files");
+            var b = Ui.Bare(logo, () => { Sound.Play(Cue.Tap); _s.Do(() => _s.ToggleLane(Model.Lane.Me)); }, L.T("This PC: receive files"), L.T("Receive files"));
             b.Width = 92;
             b.Height = 92;
             b.Opacity = visible ? 1 : 0.55;
@@ -905,10 +905,10 @@ public sealed class YouView : Canvas
             _prog.StrokeDashArray = [Math.Max(0.001, len * t / 100), len + 1];
         }
 
-        var sub = visible ? $"{_s.DeviceName} · {(_s.Settings.Visibility == DeviceVisibility.Everyone ? "visible" : "paired only")}" : "Hidden";
+        var sub = visible ? L.F("%@ · %@", _s.DeviceName, _s.Settings.Visibility == DeviceVisibility.Everyone ? L.T("visible") : L.T("paired only")) : L.T("Hidden");
         _label.Render($"{th.GetHashCode()}|{sub}", _ =>
         {
-            var you = Ui.Display(th, "You", 13, 11.5);
+            var you = Ui.Display(th, L.T("You"), 13, 11.5);
             you.HorizontalAlignment = HorizontalAlignment.Center;
             var s = Ui.Small(th, sub);
             s.HorizontalAlignment = HorizontalAlignment.Center;

@@ -223,7 +223,7 @@ public sealed partial class Store
         _copyTimer.Start();
     }
 
-    public string CopyLabel(string key) => Copied == key ? "Copied ✓" : "Copy";
+    public string CopyLabel(string key) => Copied == key ? L.T("Copied ✓") : L.T("Copy");
 
     private DispatcherQueueTimer MakeTimer(Action onTick)
     {
@@ -236,7 +236,7 @@ public sealed partial class Store
     // ---- lookups ----
 
     public Device? Device(string id) => Devices.GetValueOrDefault(id);
-    public string NameOf(string id) => Devices.TryGetValue(id, out var d) ? d.Name : "Unknown device";
+    public string NameOf(string id) => Devices.TryGetValue(id, out var d) ? d.Name : L.T("Unknown device");
     public Flight? LastFlight(string id) => Flights.LastOrDefault(f => f.DeviceId == id);
     public List<Flight> LiveFlights => Flights.Where(f => !f.Done).ToList();
 
@@ -270,13 +270,13 @@ public sealed partial class Store
         get
         {
             var parts = new List<string>();
-            if (Settings.Reach == ReachMode.LocalOnly) parts.Add("This Wi‑Fi only");
-            else if (LiveFlights.Any(f => f.Reach == Reach.Relay)) parts.Add("Using public relay");
-            else if (!Settings.RelayFallback) parts.Add("No relay");
-            if (LiveFlights.Count > 0) parts.Add($"{LiveFlights.Count} in flight");
+            if (Settings.Reach == ReachMode.LocalOnly) parts.Add(L.T("This Wi‑Fi only"));
+            else if (LiveFlights.Any(f => f.Reach == Reach.Relay)) parts.Add(L.T("Using public relay"));
+            else if (!Settings.RelayFallback) parts.Add(L.T("No relay"));
+            if (LiveFlights.Count > 0) parts.Add(L.F("%lld in flight", LiveFlights.Count));
             var n = VisibleCount;
-            parts.Add($"{n} device{(n == 1 ? "" : "s")} around");
-            if (!Demo && Model.Status == AppModel.State.Failed) parts.Insert(0, "Core not running");
+            parts.Add(L.F("%lld devices around", n));
+            if (!Demo && Model.Status == AppModel.State.Failed) parts.Insert(0, L.T("Core not running"));
             return string.Join(" · ", parts);
         }
     }
@@ -336,7 +336,7 @@ public sealed partial class Store
                 Bytes = p.Bytes + stats.Bytes,
                 Exts = p.Exts.Concat(stats.Exts).Where(e => e.Length > 0).Distinct().Concat(["", "", ""]).Take(3).ToList(),
             };
-            Say($"Added {stats.Count} {(stats.Count == 1 ? "file" : "files")} to {p.Name}");
+            Say(L.F("Added %lld files to %@", stats.Count, p.Name));
             Sound.Play(Cue.Pocket);
             return;
         }
@@ -350,7 +350,7 @@ public sealed partial class Store
         Sound.Play(Cue.Pocket);
         Flipped = false;
         TextOpen = false;
-        if (old is not null) Say($"New batch: {b.Name}. {old.Name} moved to the shelf.");
+        if (old is not null) Say(L.F("New batch: %@. %@ moved to the shelf.", b.Name, old.Name));
         Touch();
     }
 
@@ -367,7 +367,7 @@ public sealed partial class Store
         {
             // The design's prototype: adding to a made-up batch.
             Pocket = demo with { Files = demo.Files + 2, Bytes = demo.Bytes + 40_000_000, Note = null };
-            Say($"Added 2 files to {demo.Name}");
+            Say(L.F("Added %lld files to %@", 2, demo.Name));
             return;
         }
         try
@@ -375,14 +375,14 @@ public sealed partial class Store
             var files = await Platform.ChooseFilesAsync();
             AddFiles(files);
         }
-        catch (Exception e) { Say("Couldn’t open the file picker: " + e.Message); }
+        catch (Exception e) { Say(L.F("Couldn’t open the file picker: %@", e.Message)); }
     }
 
     public void EmptyPocket()
     {
         if (Pocket is { } p)
         {
-            Say($"{p.Name} moved to the shelf");
+            Say(L.F("%@ moved to the shelf", p.Name));
             Shelf = new[] { p }.Concat(Shelf).Take(12).ToList();
         }
         Pocket = null;
@@ -404,25 +404,25 @@ public sealed partial class Store
         if (Pocket is { Kind: Batch.Kinds.Text, SentTo.Count: 0 } p)
         {
             Pocket = b with { Id = p.Id };
-            Say("Text updated");
+            Say(L.T("Text updated"));
             return;
         }
         var old = Pocket;
         Activate(b);
         Sound.Play(Cue.Pocket);
-        Say("Text is in your pocket" + (old is null ? "" : $". {old.Name} moved to the shelf"));
+        Say(old is null ? L.T("Text is in your pocket") : L.F("Text is in your pocket. %@ moved to the shelf", old.Name));
     }
 
     /// <summary>A text batch. <paramref name="source"/> says where it came from, such as "clipboard".</summary>
     public Batch TextBatch(string t, string? source = null)
     {
-        var shortText = t.Length > 24 ? t[..24] + "…" : t;
+        var shortText = t.Length > 24 ? t[..24] + L.T("…") : t;
         var isLink = Uri.TryCreate(t, UriKind.Absolute, out var u) && u.Scheme.StartsWith("http");
         string? note = (isLink, source) switch
         {
-            (true, { } s) => $"Link from the {s}",
-            (true, null) => $"Link · {t.Length} characters",
-            (false, { } s) => $"Text from the {s} · {t.Length} characters",
+            (true, "clipboard") => L.T("Link from the clipboard"),
+            (true, _) => L.F("Link · %lld characters", t.Length),
+            (false, "clipboard") => L.F("Text from the clipboard · %lld characters", t.Length),
             _ => null,
         };
         return new Batch { Id = NextKey("x"), Kind = Batch.Kinds.Text, Name = $"“{shortText}”", Exts = [isLink ? "URL" : "Aa", "", ""], Text = t, Note = note };
@@ -438,19 +438,19 @@ public sealed partial class Store
                 AddFiles(paths);
                 break;
             case Platform.Pasted.Image(var path):
-                AddFiles([path], note: $"Image from the clipboard · {Format.Bytes(new FileStats([path]).Bytes)}", name: "Pasted image");
+                AddFiles([path], note: L.F("Image from the clipboard · %@", Format.Bytes(new FileStats([path]).Bytes)), name: L.T("Pasted image"));
                 break;
             case Platform.Pasted.Text(var t):
                 Activate(TextBatch(t, "clipboard"));
                 Sound.Play(Cue.Pocket);
                 break;
             default:
-                Say("The clipboard is empty");
+                Say(L.T("The clipboard is empty"));
                 return;
         }
         Flipped = false;
         TextOpen = false;
-        Say("Pasted into your pocket" + (old is null || old == Pocket ? "" : $". {old.Name} moved to the shelf"));
+        Say(old is null || old == Pocket ? L.T("Pasted into your pocket") : L.F("Pasted into your pocket. %@ moved to the shelf", old.Name));
     }
 
     // ---- shelf ----
@@ -459,7 +459,7 @@ public sealed partial class Store
     {
         Activate(b);
         ShelfOpen = false;
-        Say($"{b.Name} is back in your pocket");
+        Say(L.F("%@ is back in your pocket", b.Name));
     }
 
     public Batch? BatchWithId(string id)
@@ -488,12 +488,12 @@ public sealed partial class Store
         Query = "";
         Flipped = false;
         Dragging = null;
-        if (d.Reach == Reach.Offline) { Say($"{d.Name} is offline. Hopdrop will retry when it shows up again."); return; }
-        if (d.LocalSend && !Settings.LocalSend) { Say($"Turn on LocalSend compatibility to reach {d.Name}"); return; }
-        if (Settings.Reach == ReachMode.LocalOnly && d.Ring == Ring.Far) { Say($"{d.Name} is outside this network. Switch Reach to Everywhere."); return; }
+        if (d.Reach == Reach.Offline) { Say(L.F("%@ is offline. Hopdrop will retry when it shows up again.", d.Name)); return; }
+        if (d.LocalSend && !Settings.LocalSend) { Say(L.F("Turn on LocalSend compatibility to reach %@", d.Name)); return; }
+        if (Settings.Reach == ReachMode.LocalOnly && d.Ring == Ring.Far) { Say(L.F("%@ is outside this network. Switch Reach to Everywhere.", d.Name)); return; }
         if (Settings.Reach == ReachMode.Everywhere && !Settings.RelayFallback && d.Reach == Reach.Relay)
         {
-            Say($"{d.Name} can only be reached through a relay. Turn on Public relay fallback.");
+            Say(L.F("%@ can only be reached through a relay. Turn on Public relay fallback.", d.Name));
             return;
         }
         var b = batch ?? Pocket;
@@ -503,7 +503,7 @@ public sealed partial class Store
             if (running is not null) { OpenDetail(running.Id); return; }
             Nudge++;
             Sound.Play(Cue.Tap);
-            Say("Your pocket is empty. Add files first.");
+            Say(L.T("Your pocket is empty. Add files first."));
             return;
         }
         var known = (Pocket is null ? [] : new List<Batch> { Pocket }).Concat(Shelf).FirstOrDefault(x => x.Id == b.Id);
@@ -511,7 +511,7 @@ public sealed partial class Store
         if (Flights.FirstOrDefault(f => f.DeviceId == id && !f.Done && f.Batch?.Id == b.Id) is { } flying)
         {
             OpenDetail(flying.Id);
-            Say($"{b.Name} is already on its way to {d.Name}");
+            Say(L.F("%@ is already on its way to %@", b.Name, d.Name));
             return;
         }
         // It got there before: a second copy only if asked for, so a stray click doesn't send twice.
@@ -544,7 +544,14 @@ public sealed partial class Store
         // Sending again goes to someone already counted.
         var n = again ? known?.SentTo.Count ?? 1 : (known?.SentTo.Count ?? 0) + 1;
         OpenDetail(flightId);
-        Say((d.Paired || !Demo ? $"{Theme.Verbing} {d.Name}" : $"Asking {d.Name} to accept") + (n > 1 ? $" · {b.Name} is going to {n} people" : ""));
+        var asking = !d.Paired && Demo;
+        Say((asking, n > 1) switch
+        {
+            (false, false) => L.F("%@ to %@", Theme.Verbing, d.Name),
+            (false, true) => L.F("%@ to %@ · %@ is going to %lld people", Theme.Verbing, d.Name, b.Name, n),
+            (true, false) => L.F("Asking %@ to accept", d.Name),
+            (true, true) => L.F("Asking %@ to accept · %@ is going to %lld people", d.Name, b.Name, n),
+        });
     }
 
     private void MarkSent(Batch b, string id)
@@ -562,7 +569,7 @@ public sealed partial class Store
         if (DetailFlight is not { Batch: { } b } f) return;
         Activate(b with { SentTo = Flights.Where(x => x.Outgoing && x.Batch?.Id == b.Id).Select(x => x.DeviceId).ToList() });
         Lane = Lane.Log;
-        Say($"{f.Title} is in your pocket. Click more bubbles to {VerbLower} it.");
+        Say(L.F("%@ is in your pocket. Click more bubbles to %@ it.", f.Title, VerbLower));
     }
 
     public void TogglePause()
@@ -581,7 +588,7 @@ public sealed partial class Store
         if (!Demo) Model.Cancel(f.Id);
         Flights.RemoveAll(x => x.Id == f.Id);
         Lane = Lane.Log;
-        Say("Cancelled. Partial data was removed.");
+        Say(L.T("Cancelled. Partial data was removed."));
     }
 
     // ---- incoming ----
@@ -617,7 +624,7 @@ public sealed partial class Store
             if (Lane == Lane.Incoming) Lane = Lane.Log;
         }
         Sound.Play(Cue.Accept);
-        Say($"Receiving from {k.DeviceName} into {folder.Label}");
+        Say(L.F("Receiving from %@ into %@", k.DeviceName, folder.Label));
     }
 
     public void Decline()
@@ -626,7 +633,7 @@ public sealed partial class Store
         if (!Demo) LiveAnswer(k, false, null);
         Knock = null;
         Lane = Lane.Log;
-        Say("Declined. Nothing was saved.");
+        Say(L.T("Declined. Nothing was saved."));
     }
 
     public async void ChooseIncomingFolder()
@@ -634,7 +641,7 @@ public sealed partial class Store
         FolderMenu = null;
         if (await Platform.ChooseFolderAsync() is not { } f) return;
         InFolder = f;
-        Say($"Picked {f.Label}");
+        Say(L.F("Picked %@", f.Label));
     }
 
     public async void ChooseDefaultFolder()
@@ -644,7 +651,7 @@ public sealed partial class Store
         Settings.Remember(f);
         Settings.SaveTo = f.Path;
         Settings.Save();
-        Say($"Received files now start in {f.Label}");
+        Say(L.F("Received files now start in %@", f.Label));
     }
 
     public void ForgetFolder(SavedFolder f)
@@ -653,7 +660,8 @@ public sealed partial class Store
         Settings.Forget(f);
         Settings.Save();
         if (InFolder?.Path == f.Path) InFolder = null;
-        Say($"{f.Label} removed from recent folders{(wasDefault ? ". Back to Last used" : "")}. The folder itself is untouched.");
+        Say(wasDefault ? L.F("%@ removed from recent folders. Back to Last used. The folder itself is untouched.", f.Label)
+            : L.F("%@ removed from recent folders. The folder itself is untouched.", f.Label));
     }
 
     // ---- receive with a code ----
@@ -676,11 +684,11 @@ public sealed partial class Store
 
     public string CodeHint => RxKind switch
     {
-        CodeKind.Empty => "Words, a hopdrop link or an hd1 code all work here.",
-        CodeKind.Words => "Pickup code · looks the sender up on the DHT",
-        CodeKind.Link => "Invite link · connects straight to the sender",
-        CodeKind.Manual => "Manual code · makes a reply code for them",
-        _ => "That doesn’t look like a code, link or hd1 code",
+        CodeKind.Empty => L.T("Words, a hopdrop link or an hd1 code all work here."),
+        CodeKind.Words => L.T("Pickup code · looks the sender up on the DHT"),
+        CodeKind.Link => L.T("Invite link · connects straight to the sender"),
+        CodeKind.Manual => L.T("Manual code · makes a reply code for them"),
+        _ => L.T("That doesn’t look like a code, link or hd1 code"),
     };
 
     public void ConnectCode()
@@ -702,14 +710,14 @@ public sealed partial class Store
     public async void PasteCode()
     {
         if (await Platform.ReadClipboardTextAsync() is { } s) RxInput = s;
-        else Say("The clipboard has no text");
+        else Say(L.T("The clipboard has no text"));
         Touch();
     }
 
     public async void PasteReply()
     {
         if (await Platform.ReadClipboardTextAsync() is { } s) ReplyInput = s;
-        else Say("The clipboard has no text");
+        else Say(L.T("The clipboard has no text"));
         SubmitReply();
         Touch();
     }
@@ -722,7 +730,7 @@ public sealed partial class Store
         else AcceptReplyLive();
     }
 
-    public string InviteCode => Demo ? "maple river orbit" : LiveInvite?.Words ?? (InviteBusy ? "…" : "—");
+    public string InviteCode => Demo ? "maple river orbit" : LiveInvite?.Words ?? (InviteBusy ? L.T("…") : "—");
     public string InviteLink => Demo ? "https://hopdropapp.github.io/t#k7p2q9xa" : LiveInvite?.Link ?? "";
     public string MyLink => Demo ? "https://hopdropapp.github.io/t#m4cbr0x8" : LiveInvite?.Link ?? "";
     public string ManualCode => Demo ? "hd1:eyJrIjoiazdwMnE5eGEiLCJ2NiI6IjI0MGU6M2ExOjo5YyJ9" : LiveInvite?.ManualCode ?? "";
@@ -752,7 +760,7 @@ public sealed partial class Store
 
     public void DenyPairing()
     {
-        if (Demo) { Sam = SamState.None; Say("Not paired. The code is now void."); }
+        if (Demo) { Sam = SamState.None; Say(L.T("Not paired. The code is now void.")); }
         else AnswerPairingLive(false);
     }
 
@@ -763,7 +771,7 @@ public sealed partial class Store
         if (!RingIds.Contains("sam")) RingIds.Add("sam");
         Lane = Lane.Log;
         if (Pocket is not null) Later(450, () => Send("sam"));
-        else Say("Sam’s ThinkPad joined your orbit");
+        else Say(L.T("Sam’s ThinkPad joined your orbit"));
     }
 
     // ---- history ----
@@ -788,18 +796,18 @@ public sealed partial class Store
         if (h.IsText)
         {
             Platform.CopyText(h.Text ?? h.Title);
-            Say("Copied to the clipboard");
+            Say(L.T("Copied to the clipboard"));
             return;
         }
         if (h.Outgoing || h.Paths.Count == 0) { ShowEntry(h); return; }
-        if (Demo || !Platform.Open(h.Paths)) Say($"Opened {h.Title}" + (h.Folder is { } f ? $" from {f}" : ""));
+        if (Demo || !Platform.Open(h.Paths)) Say(h.Folder is { } f ? L.F("Opened %@ from %@", h.Title, f) : L.F("Opened %@", h.Title));
     }
 
     public void ShowEntry(HistoryEntry h)
     {
         HistoryMenu = null;
         if (!Demo && h.Paths.Count > 0 && Platform.Reveal(h.Paths)) return;
-        Say("Shown in File Explorer" + (h.Folder is { } f ? $" · {f}" : ""));
+        Say(h.Folder is { } f ? L.F("Shown in File Explorer · %@", f) : L.T("Shown in File Explorer"));
     }
 
     public void Resend(HistoryEntry h)
@@ -814,10 +822,13 @@ public sealed partial class Store
         }
         Activate(b);
         Lane = Lane.Log;
-        Say($"{h.Title} is in your pocket. Click bubbles to {VerbLower} it.");
+        Say(L.F("%@ is in your pocket. Click bubbles to %@ it.", h.Title, VerbLower));
     }
 
     // ---- confirmations ----
+
+    /// <summary>Quits and opens Hopdrop again; set by the window.</summary>
+    public Action? Restart { get; init; }
 
     public void Confirmed()
     {
@@ -828,28 +839,31 @@ public sealed partial class Store
             case Confirmation.ShelfItem(var id, var name):
                 Shelf.RemoveAll(b => b.Id == id);
                 if (Shelf.Count == 0) ShelfOpen = false;
-                Say($"{name} removed from the shelf");
+                Say(L.F("%@ removed from the shelf", name));
                 break;
             case Confirmation.ShelfAll(var n):
                 Shelf = [];
                 ShelfOpen = false;
-                Say($"Cleared {n} {(n == 1 ? "batch" : "batches")} from the shelf. History still has them.");
+                Say(L.F("Cleared %lld batches from the shelf. History still has them.", n));
                 break;
             case Confirmation.HistoryItem(var id, _, var isText):
                 History = History.Where(h => h.Id != id).ToList();
-                Say(isText ? "Removed from history." : "Removed from history. The file stays.");
+                Say(isText ? L.T("Removed from history.") : L.T("Removed from history. The file stays."));
                 break;
             case Confirmation.HistoryAll:
                 History = [];
                 HistoryMenu = null;
-                Say("History cleared. Received files stay where they are.");
+                Say(L.T("History cleared. Received files stay where they are."));
                 break;
             case Confirmation.SendAgain(var deviceId, _, var batchId, _):
                 if (BatchWithId(batchId) is { } again) Send(deviceId, again, again: true);
                 break;
+            case Confirmation.Relaunch:
+                Restart?.Invoke();
+                break;
             case Confirmation.ForgetDevice(var id, var name):
                 ForgetDevice(id);
-                Say($"{name} is no longer paired");
+                Say(L.F("%@ is no longer paired", name));
                 break;
         }
     }
@@ -859,8 +873,8 @@ public sealed partial class Store
     public void TogglePin(string id)
     {
         var name = NameOf(id);
-        if (Pins.Remove(id)) Say($"{name} goes back to automatic");
-        else { Pins.Add(id); Say($"{name} stays on the ring"); }
+        if (Pins.Remove(id)) Say(L.F("%@ goes back to automatic", name));
+        else { Pins.Add(id); Say(L.F("%@ stays on the ring", name)); }
     }
 
     public void OpenCrowd(string? filter)

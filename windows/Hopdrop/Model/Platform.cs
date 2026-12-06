@@ -243,7 +243,7 @@ public readonly struct FileStats
         Bytes = bytes;
         while (exts.Count < 3) exts.Add("");
         Exts = exts.Take(3).ToList();
-        Name = list.Count == 1 ? Path.GetFileName(list[0].TrimEnd('\\')) : $"{list.Count} items";
+        Name = list.Count == 1 ? Path.GetFileName(list[0].TrimEnd('\\')) : L.F("%lld items", list.Count);
     }
 
     private static void AddExt(List<string> exts, string file)

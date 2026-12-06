@@ -27,7 +27,7 @@ public sealed class QuickDropWindow : Window
     {
         _main = main;
         _s = main.Store;
-        Title = "Hopdrop quick drop";
+        Title = L.T("Quick drop");
         Content = new Grid { Children = { _content } };
         ExtendsContentIntoTitleBar = true;
         if (AppWindow.Presenter is OverlappedPresenter p)
@@ -92,7 +92,7 @@ public sealed class QuickDropWindow : Window
     private UIElement Body(Region r, Theme th)
     {
         var st = new StackPanel { Spacing = 12, Padding = new Thickness(14) };
-        st.Children.Add(Ui.Spread(Ui.Display(th, "Quick drop", 21, 17), Ui.Small(th, _s.Pocket is { } p ? $"{p.Name} · {p.Meta}" : "Pocket is empty")));
+        st.Children.Add(Ui.Spread(Ui.Display(th, L.T("Quick drop"), 21, 17), Ui.Small(th, _s.Pocket is { } p ? L.F("%@ · %@", p.Name, p.Meta) : L.T("Pocket is empty"))));
         foreach (var f in _s.Flights.TakeLast(3))
         {
             var pct = Ui.Text("", 12.5, th.Ink, FontWeights.Bold);
@@ -106,11 +106,11 @@ public sealed class QuickDropWindow : Window
             {
                 if (_s.Flights.FirstOrDefault(x => x.Id == f.Id) is not { } t) return;
                 var p = (int)Math.Round(t.Progress);
-                pct.Text = t.Done ? "✓" : t.Asking > 0 ? "…" : $"{p}%";
+                pct.Text = t.Done ? L.T("✓") : t.Asking > 0 ? L.T("…") : $"{p}%";
                 pct.Foreground = Ui.Brush(t.Done ? th.OkFg : th.Ink);
                 bar.Width = 312 * (t.Asking > 0 ? 0 : p) / 100.0;
                 bar.Background = Ui.Brush(t.Done ? th.OkFg : th.Arc);
-                sub.Text = t.Done ? (t.Outgoing ? "Landed" : "Saved") : t.Asking > 0 ? "Waiting for them to accept" : t.Paused ? "Paused" : t.Title;
+                sub.Text = t.Done ? (t.Outgoing ? L.T("Landed") : L.T("Saved")) : t.Asking > 0 ? L.T("Waiting for them to accept") : t.Paused ? L.T("Paused") : t.Title;
             });
             st.Children.Add(b);
         }
@@ -130,18 +130,18 @@ public sealed class QuickDropWindow : Window
                 var col = Ui.Stack(4, Ui.Center(bub), name);
                 col.Padding = new Thickness(0, 6, 0, 6);
                 var id = d.Id;
-                var b = Ui.Row(col, () => { _s.Do(() => _s.Send(id)); }, th.Field.Opaque(), 8, $"{th.Verb} your pocket to {d.Name}");
+                var b = Ui.Row(col, () => { _s.Do(() => _s.Send(id)); }, th.Field.Opaque(), 8, L.F("%@ your pocket to %@", th.Verb, d.Name));
                 Grid.SetColumn(b, i);
                 grid.Children.Add(b);
             }
             st.Children.Add(grid);
         }
         st.Children.Add(Ui.HStack(8,
-            Ui.Btn(th, "Receive with code…", () => { _main.ShowWindow(); _s.Do(() => { _s.Open(Lane.Me); _s.MeTab = 0; }); Hide(); }),
-            Ui.Btn(th, "Open Hopdrop", () => { _main.ShowWindow(); Hide(); })));
+            Ui.Btn(th, L.T("Receive with code…"), () => { _main.ShowWindow(); _s.Do(() => { _s.Open(Lane.Me); _s.MeTab = 0; }); Hide(); }),
+            Ui.Btn(th, L.T("Open Hopdrop"), () => { _main.ShowWindow(); Hide(); })));
         st.Children.Add(new Border { Height = 1, Background = Ui.Brush(th.Line), Margin = new Thickness(-8, 0, -8, 0) });
         var live = _s.LiveFlights.Count;
-        var quit = Ui.Spread(Ui.HStack(12, Ui.Icon(Icons.Power, 16, th.Text, 1.8), Ui.Text("Quit Hopdrop", 13, th.Text)), Ui.Small(th, live > 0 ? $"{live} in flight" : ""));
+        var quit = Ui.Spread(Ui.HStack(12, Ui.Icon(Icons.Power, 16, th.Text, 1.8), Ui.Text(L.T("Quit Hopdrop"), 13, th.Text)), Ui.Small(th, live > 0 ? L.F("%lld in flight", live) : ""));
         quit.Padding = new Thickness(10, 0, 10, 0);
         quit.Height = 34;
         st.Children.Add(Ui.Row(quit, () =>
@@ -149,26 +149,27 @@ public sealed class QuickDropWindow : Window
             if (_s.LiveFlights.Count == 0 && _s.Demo is false) { _ = _main.QuitAsync(); return; }
             _asking = true;
             Render(force: true);
-        }, th.Track, 4, "Quit Hopdrop"));
+        }, th.Track, 4, L.T("Quit Hopdrop")));
         return Frame(th, st);
     }
 
     private UIElement Quit(Theme th)
     {
         var live = _s.LiveFlights.Count;
-        var body = (live > 0 ? (live == 1 ? "A transfer is still in flight. It will stop, and " : $"{live} transfers are still in flight. They will stop, and ") : "")
-            + (live > 0 ? "nearby devices won’t find this PC until you open Hopdrop again." : "Nearby devices won’t find this PC until you open Hopdrop again.");
+        var body = live > 0
+            ? L.F("%lld transfers are still in flight. They will stop, and nearby devices won’t find this PC until you open Hopdrop again.", live)
+            : L.T("Nearby devices won’t find this PC until you open Hopdrop again.");
         var buttons = new Grid { ColumnSpacing = 8 };
         buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var cancel = Ui.Btn(th, "Cancel", () => { _asking = false; Render(force: true); }, Ui.Kind.Field);
+        var cancel = Ui.Btn(th, L.T("Cancel"), () => { _asking = false; Render(force: true); }, Ui.Kind.Field);
         cancel.HorizontalAlignment = HorizontalAlignment.Stretch;
-        var quit = Ui.Btn(th, "Quit", () => _ = _main.QuitAsync(), Ui.Kind.Primary);
+        var quit = Ui.Btn(th, L.T("Quit"), () => _ = _main.QuitAsync(), Ui.Kind.Primary);
         quit.HorizontalAlignment = HorizontalAlignment.Stretch;
         Grid.SetColumn(quit, 1);
         buttons.Children.Add(cancel);
         buttons.Children.Add(quit);
-        var st = Ui.Stack(8, Ui.HStack(8, Ui.Logo(th, 16), Ui.Text("Hopdrop", 12, th.Text)), Ui.Display(th, "Quit Hopdrop?", 19, 15),
+        var st = Ui.Stack(8, Ui.HStack(8, Ui.Logo(th, 16), Ui.Text(L.T("Hopdrop"), 12, th.Text)), Ui.Display(th, L.T("Quit Hopdrop?"), 19, 15),
             Ui.Text(body, 13.5, th.Text, wrap: true), buttons);
         st.Padding = new Thickness(20, 14, 20, 18);
         return Frame(th, st);

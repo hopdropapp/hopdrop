@@ -20,8 +20,8 @@ public sealed class SettingsView : Grid
     private static readonly (string Label, string Icon)[] Tabs =
     [
         // As on macOS: paired devices get their own tab, third, after Appearance.
-        ("General", Icons.SecGeneral), ("Appearance", Icons.SecAppearance), ("Devices", Icons.SecDevices),
-        ("Network", Icons.SecNetwork), ("Transfer", Icons.SecTransfer), ("About", Icons.SecAbout),
+        (L.T("General"), Icons.SecGeneral), (L.T("Appearance"), Icons.SecAppearance), (L.T("Devices"), Icons.SecDevices),
+        (L.T("Network"), Icons.SecNetwork), (L.T("Transfer"), Icons.SecTransfer), (L.T("About"), Icons.SecAbout),
     ];
 
     public SettingsView(Store s)
@@ -52,7 +52,7 @@ public sealed class SettingsView : Grid
                 var idx = i;
                 var b = Ui.Row(new Grid { Width = 76, Height = 50, Children = { col } }, () => { Sound.Play(Cue.Tap); _s.Do(() => _s.SettingsTab = idx); },
                     on ? th.Soft : Ui.Tint(th, th.Field, 0.06), Math.Min(th.Ctrl, 10), label, on ? th.Soft : null);
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(b, on ? "Selected" : "");
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(b, on ? L.T("Selected") : "");
                 row.Children.Add(b);
             }
             return new Border
@@ -136,6 +136,19 @@ public sealed class SettingsView : Grid
 
     // ---- general ----
 
+    /// <summary>Saves the pick and offers to restart in it: the language is read once, at launch.</summary>
+    private void PickLanguage(string? code)
+    {
+        var st = _s.Settings;
+        if (code == st.Language) return;
+        _s.Do(() =>
+        {
+            st.Language = code;
+            st.Save();
+            _s.Confirm = new Confirmation.Relaunch(L.NameOf(code));
+        });
+    }
+
     private void General(StackPanel col, Theme th)
     {
         var st = _s.Settings;
@@ -146,14 +159,14 @@ public sealed class SettingsView : Grid
         var lg = Ui.Spread(langLabel, chev, 7);
         var ls = new Surface { Width = 200, Height = 32, Padding = new Thickness(th.Pill ? 14 : 10, 0, 10, 0), Content = lg };
         ls.Look(Math.Min(th.Ctrl, 16), th.Card, th.SoftBtnBorder, th.BtnShadow);
-        var langBtn = Ui.Bare(ls, () => { }, $"Language: {st.LanguageName}", st.LanguageName);
+        var langBtn = Ui.Bare(ls, () => { }, L.F("Language: %@", st.LanguageName), st.LanguageName);
         Ui.Hover(langBtn, ls, th.Card, th.Soft, lift: true);
         var langList = new StackPanel();
         Flyout? lf = null;
-        langList.Children.Add(Menus.Item(th, "Follow System", st.Language is null, () => { lf?.Hide(); _s.Do(() => { st.Language = null; st.Save(); }); }));
+        langList.Children.Add(Menus.Item(th, L.T("Follow System"), st.Language is null, () => { lf?.Hide(); PickLanguage(null); }));
         langList.Children.Add(Ui.Divider(th));
-        foreach (var (code, name) in Languages.All)
-            langList.Children.Add(Menus.Item(th, name, st.Language == code, () => { lf?.Hide(); _s.Do(() => { st.Language = code; st.Save(); }); }));
+        foreach (var (code, name) in L.Languages)
+            langList.Children.Add(Menus.Item(th, name, st.Language == code, () => { lf?.Hide(); PickLanguage(code); }));
         lf = Menus.Flyout(Menus.Card(th, langList, 220, 320));
         langBtn.Flyout = lf;
 
@@ -162,25 +175,25 @@ public sealed class SettingsView : Grid
         var def = st.DefaultFolder;
         var items = new List<(string, string, bool, Action, SavedFolder?)>
         {
-            ($"Last used ({recent.FirstOrDefault()?.Label ?? "Downloads"})", "The folder you saved to last time", st.SaveTo is null, () => { st.SaveTo = null; st.Save(); }, null),
+            (L.F("Last used (%@)", recent.FirstOrDefault()?.Label ?? L.T("Downloads")), L.T("The folder you saved to last time"), st.SaveTo is null, () => { st.SaveTo = null; st.Save(); }, null),
         };
         foreach (var f in recent)
             items.Add((f.Label, f.Path, st.SaveTo == f.Path, () => { st.SaveTo = f.Path; st.Save(); },
                 recent.Count == 1 && f.Path == SavedFolder.Downloads.Path ? null : f));
-        var folder = Menus.FolderPicker(_s, th, st.SaveTo is null ? "Last used" : def.Label,
-            st.SaveTo is null ? $"Last used · now {def.Path}" : def.Path,
-            $"Save received files to {(st.SaveTo is null ? "the last used folder" : def.Label)}", 200, items, _s.ChooseDefaultFolder);
+        var folder = Menus.FolderPicker(_s, th, st.SaveTo is null ? L.T("Last used") : def.Label,
+            st.SaveTo is null ? L.F("Last used · now %@", def.Path) : def.Path,
+            st.SaveTo is null ? L.T("Save received files to the last used folder") : L.F("Save received files to %@", def.Label), 200, items, _s.ChooseDefaultFolder);
 
         col.Children.Add(Group(th,
-            Row(th, "Language", st.Language is null ? "Uses the Windows language, or English if it isn’t listed" : "Ignores the Windows setting", langBtn),
-            Row(th, "Save received to", st.SaveTo is null ? "Starts where you saved last time" : "Always starts here", folder)));
+            Row(th, L.T("Language"), st.Language is null ? L.T("Uses the Windows language, or English if it isn’t listed") : L.T("Ignores the Windows setting"), langBtn),
+            Row(th, L.T("Save received to"), st.SaveTo is null ? L.T("Starts where you saved last time") : L.T("Always starts here"), folder)));
 
-        col.Children.Add(H(th, "On this PC"));
+        col.Children.Add(H(th, L.T("On this PC")));
         col.Children.Add(Group(th,
-            Row(th, "Start with Windows", "Ready to receive after you sign in",
-                Toggle(th, st.StartWithWindows, "Start with Windows", v => { st.StartWithWindows = v; st.Save(); Platform.SetStartWithWindows(v); })),
-            Row(th, "Send with Hopdrop in File Explorer", "Right-click any file or folder",
-                Toggle(th, st.ExplorerMenu, "Send with Hopdrop in File Explorer", v => { st.ExplorerMenu = v; st.Save(); ShellIntegration.Apply(v); }))));
+            Row(th, L.T("Start with Windows"), L.T("Ready to receive after you sign in"),
+                Toggle(th, st.StartWithWindows, L.T("Start with Windows"), v => { st.StartWithWindows = v; st.Save(); Platform.SetStartWithWindows(v); })),
+            Row(th, L.T("Send with Hopdrop in File Explorer"), L.T("Right-click any file or folder"),
+                Toggle(th, st.ExplorerMenu, L.T("Send with Hopdrop in File Explorer"), v => { st.ExplorerMenu = v; st.Save(); ShellIntegration.Apply(v); }))));
     }
 
     // ---- devices ----
@@ -190,17 +203,17 @@ public sealed class SettingsView : Grid
     {
         var st = _s.Settings;
         col.Children.Add(Group(th,
-            Row(th, "Auto-accept paired devices", "Others always ask first",
-                Toggle(th, st.AutoAcceptPaired, "Auto-accept paired devices", v => { st.AutoAcceptPaired = v; st.Save(); }))));
+            Row(th, L.T("Auto-accept paired devices"), L.T("Others always ask first"),
+                Toggle(th, st.AutoAcceptPaired, L.T("Auto-accept paired devices"), v => { st.AutoAcceptPaired = v; st.Save(); }))));
 
-        var pair = Ui.Btn(th, "Pair a device…", () => _s.Do(() => { _s.Flipped = false; _s.Open(Lane.Invite); _s.InvTab = 0; }), Ui.Kind.Small);
+        var pair = Ui.Btn(th, L.T("Pair a device…"), () => _s.Do(() => { _s.Flipped = false; _s.Open(Lane.Invite); _s.InvTab = 0; }), Ui.Kind.Small);
         pair.VerticalAlignment = VerticalAlignment.Bottom;
-        col.Children.Add(Ui.Spread(H(th, "Paired devices"), pair));
+        col.Children.Add(Ui.Spread(H(th, L.T("Paired devices")), pair));
 
         var paired = _s.PairedList;
         if (paired.Count == 0)
         {
-            col.Children.Add(Note(th, "None yet. Pair with a code from Someone far away, or by accepting a device nearby."));
+            col.Children.Add(Note(th, L.T("None yet. Pair with a code from Someone far away, or by accepting a device nearby.")));
         }
         else
         {
@@ -210,11 +223,11 @@ public sealed class SettingsView : Grid
                 var id = d.Id;
                 var name = d.Name;
                 rows.Add(Row(th, d.Name, d.Kind,
-                    Ui.Btn(th, "Forget", () => _s.Do(() => _s.Confirm = new Confirmation.ForgetDevice(id, name)), Ui.Kind.Small)));
+                    Ui.Btn(th, L.T("Forget"), () => _s.Do(() => _s.Confirm = new Confirmation.ForgetDevice(id, name)), Ui.Kind.Small)));
             }
             col.Children.Add(Group(th, [.. rows]));
         }
-        var note = Note(th, "Paired devices can always send to you, even while you’re hidden.");
+        var note = Note(th, L.T("Paired devices can always send to you, even while you’re hidden."));
         note.Margin = new Thickness(4, 4, 4, 0);
         col.Children.Add(note);
     }
@@ -229,7 +242,7 @@ public sealed class SettingsView : Grid
         var tText = Ui.Text($"{(int)st.GlassTransparency}%", 11.5, th.Muted);
         tText.Width = 52;
         tText.TextAlignment = TextAlignment.Right;
-        var bText = Ui.Text($"{(int)st.GlassBlur} px", 11.5, th.Muted);
+        var bText = Ui.Text(L.F("%lld px", (int)st.GlassBlur), 11.5, th.Muted);
         bText.Width = 52;
         bText.TextAlignment = TextAlignment.Right;
         var trans = Ui.Range(th, 0, 100, st.GlassTransparency, v =>
@@ -239,25 +252,25 @@ public sealed class SettingsView : Grid
             st.Save();
             _s.RefreshTheme();
             _s.Touch();
-        }, 200, "Transparency", !glassOff);
-        var blur = Ui.Range(th, 0, 40, st.GlassBlur, v => { st.GlassBlur = v; bText.Text = $"{(int)v} px"; st.Save(); }, 200, "Blur", !glassOff);
-        var tRow = Row(th, "Transparency", "How much shows through", Ui.HStack(10, trans, tText));
-        var bRow = Row(th, "Blur", "How soft the background gets", Ui.HStack(10, blur, bText));
+        }, 200, L.T("Transparency"), !glassOff);
+        var blur = Ui.Range(th, 0, 40, st.GlassBlur, v => { st.GlassBlur = v; bText.Text = L.F("%lld px", (int)v); st.Save(); }, 200, L.T("Blur"), !glassOff);
+        var tRow = Row(th, L.T("Transparency"), L.T("How much shows through"), Ui.HStack(10, trans, tText));
+        var bRow = Row(th, L.T("Blur"), L.T("How soft the background gets"), Ui.HStack(10, blur, bText));
         if (glassOff) { tRow.Opacity = 0.45; bRow.Opacity = 0.45; }
         col.Children.Add(Group(th,
-            Row(th, "Appearance", st.Appearance == AppearanceChoice.Auto ? $"Follows Windows (now {(_s.SystemDark ? "dark" : "light")})" : "Ignores the Windows setting",
-                Ui.Seg(th, ["Auto", "Light", "Dark"], (int)st.Appearance, i => _s.SetLook(appearance: (AppearanceChoice)i), 246, "Appearance")),
-            Row(th, "Material", reduce ? "Solid while Transparency effects is off" : st.Material == SurfaceMaterial.Glass ? "Mica window, Acrylic pop-outs" : "Opaque surfaces",
-                Ui.Seg(th, ["Solid", "Glass"], reduce ? 0 : (int)st.Material, i => _s.Do(() =>
+            Row(th, L.T("Appearance"), st.Appearance == AppearanceChoice.Auto ? L.T(_s.SystemDark ? "Follows Windows (now dark)" : "Follows Windows (now light)") : L.T("Ignores the Windows setting"),
+                Ui.Seg(th, [L.T("Auto"), L.T("Light"), L.T("Dark")], (int)st.Appearance, i => _s.SetLook(appearance: (AppearanceChoice)i), 246, L.T("Appearance"))),
+            Row(th, L.T("Material"), reduce ? L.T("Solid while Transparency effects is off") : st.Material == SurfaceMaterial.Glass ? L.T("Mica window, Acrylic pop-outs") : L.T("Opaque surfaces"),
+                Ui.Seg(th, [L.T("Solid"), L.T("Glass")], reduce ? 0 : (int)st.Material, i => _s.Do(() =>
                 {
                     st.Material = (SurfaceMaterial)i;
                     st.Save();
                     _s.RefreshTheme();
                     MaterialChanged?.Invoke();
-                }), 246, "Material", reduce)),
+                }), 246, L.T("Material"), reduce)),
             tRow, bRow));
 
-        col.Children.Add(H(th, "Style"));
+        col.Children.Add(H(th, L.T("Style")));
         var grid = new Grid { ColumnSpacing = 10, RowSpacing = 10 };
         for (int c = 0; c < 3; c++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var styles = Enum.GetValues<ThemeStyle>();
@@ -270,7 +283,7 @@ public sealed class SettingsView : Grid
             grid.Children.Add(card);
         }
         col.Children.Add(grid);
-        col.Children.Add(Note(th, "Every style has a light and a dark version. A style changes shapes, type, the stage and what your files ride on, not only colors."));
+        col.Children.Add(Note(th, L.T("Every style has a light and a dark version. A style changes shapes, type, the stage and what your files ride on, not only colors.")));
     }
 
     /// <summary>Raised when Solid or Glass changes, so the window can swap its backdrop.</summary>
@@ -329,11 +342,11 @@ public sealed class SettingsView : Grid
         var col = Ui.Stack(0, preview, name, tag);
         var s = new Surface { Padding = new Thickness(6, 6, 6, 8), Content = col };
         s.Look(Math.Min(th.Radius, 12), Ui.CardFill(th), new Stroke(2, false, sel ? th.Accent : th.Line));
-        var b = Ui.Bare(s, () => _s.SetLook(style: style), $"Style: {m.Name}", m.Tagline);
+        var b = Ui.Bare(s, () => _s.SetLook(style: style), L.F("Style: %@", m.Name), m.Tagline);
         b.HorizontalAlignment = HorizontalAlignment.Stretch;
         if (!sel) Ui.Hover(b, s, Ui.Tint(th, th.Card, 0.05));
         Ui.SpringHover(b, s, 1.03f, 0.98f);
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(b, sel ? "Selected" : "");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(b, sel ? L.T("Selected") : "");
         return b;
     }
 
@@ -343,11 +356,11 @@ public sealed class SettingsView : Grid
     {
         var st = _s.Settings;
         var reach = new StackPanel { Spacing = 10, Padding = new Thickness(12) };
-        reach.Children.Add(Ui.Text("Reach", 13, th.Text, FontWeights.SemiBold));
+        reach.Children.Add(Ui.Text(L.T("Reach"), 13, th.Text, FontWeights.SemiBold));
         foreach (var (mode, label, desc) in new[]
                  {
-                     (ReachMode.Everywhere, "Everywhere", "Nearby and over the internet"),
-                     (ReachMode.LocalOnly, "This network only", "Same local network, nothing over the internet"),
+                     (ReachMode.Everywhere, L.T("Everywhere"), L.T("Nearby and over the internet")),
+                     (ReachMode.LocalOnly, L.T("This network only"), L.T("Same local network, nothing over the internet")),
                  })
         {
             var rb = new RadioButton
@@ -365,15 +378,15 @@ public sealed class SettingsView : Grid
         var lan = st.Reach == ReachMode.LocalOnly;
         col.Children.Add(Group(th,
             reach,
-            Row(th, "Public relay fallback", "n0’s free relay, only if direct fails",
-                Toggle(th, st.RelayFallback, "Public relay fallback", v => { st.RelayFallback = v; _s.ApplyNetwork(); }, lan)),
-            Row(th, "Bypass VPN / TUN", "Use the physical network",
-                Toggle(th, st.BypassVpn, "Bypass VPN / TUN", v => { st.BypassVpn = v; _s.ApplyNetwork(); })),
-            Row(th, "UPnP / NAT-PMP", "Open a port on your router",
-                Toggle(th, st.PortMapping, "UPnP / NAT-PMP", v => { st.PortMapping = v; _s.ApplyNetwork(); })),
-            Row(th, "LocalSend compatibility", "See LocalSend apps nearby",
-                Toggle(th, st.LocalSend, "LocalSend compatibility", v => { st.LocalSend = v; _s.ApplyNetwork(); }))));
-        col.Children.Add(Note(th, "No servers to run, ours or yours. Discovery uses mDNS and the public Mainline DHT, NAT checks use public STUN, and the only relays are n0’s free public ones."));
+            Row(th, L.T("Public relay fallback"), L.T("n0’s free relay, only if direct fails"),
+                Toggle(th, st.RelayFallback, L.T("Public relay fallback"), v => { st.RelayFallback = v; _s.ApplyNetwork(); }, lan)),
+            Row(th, L.T("Bypass VPN / TUN"), L.T("Use the physical network"),
+                Toggle(th, st.BypassVpn, L.T("Bypass VPN / TUN"), v => { st.BypassVpn = v; _s.ApplyNetwork(); })),
+            Row(th, L.T("UPnP / NAT-PMP"), L.T("Open a port on your router"),
+                Toggle(th, st.PortMapping, L.T("UPnP / NAT-PMP"), v => { st.PortMapping = v; _s.ApplyNetwork(); })),
+            Row(th, L.T("LocalSend compatibility"), L.T("See LocalSend apps nearby"),
+                Toggle(th, st.LocalSend, L.T("LocalSend compatibility"), v => { st.LocalSend = v; _s.ApplyNetwork(); }))));
+        col.Children.Add(Note(th, L.T("No servers to run, ours or yours. Discovery uses mDNS and the public Mainline DHT, NAT checks use public STUN, and the only relays are n0’s free public ones.")));
     }
 
     // ---- transfer ----
@@ -384,13 +397,13 @@ public sealed class SettingsView : Grid
         var brutal = st.Congestion == CongestionControl.Brutal;
         var head = Ui.Text("BRUTAL", 10.5, th.Muted, FontWeights.ExtraBold);
         head.CharacterSpacing = 100;
-        var limit = st.UploadLimit >= 100 ? "measured on start" : $"{(int)(st.UploadLimit * 8)} Mbps";
-        var target = Ui.HStack(6, head, Ui.Text("Target", 13, th.Text), Ui.Text(limit, 13, th.Text, FontWeights.Bold),
-            Ui.Small(th, st.UploadLimit >= 100 ? "· set an upload limit to fix it" : "· the upload limit"));
+        var limit = st.UploadLimit >= 100 ? L.T("measured on start") : $"{(int)(st.UploadLimit * 8)} Mbps";
+        var target = Ui.HStack(6, head, Ui.Text(L.T("Target"), 13, th.Text), Ui.Text(limit, 13, th.Text, FontWeights.Bold),
+            Ui.Small(th, st.UploadLimit >= 100 ? L.T("· set an upload limit to fix it") : L.T("· the upload limit")));
         target.VerticalAlignment = VerticalAlignment.Center;
         var breaker = Ui.Spread(
-            Ui.HStack(6, Ui.Text("Circuit breaker", 13, th.Text), Ui.Small(th, "Back to BBR above 20% loss")),
-            Toggle(th, st.CircuitBreaker, "Circuit breaker", v => { st.CircuitBreaker = v; _s.ApplyNetwork(); }, !brutal));
+            Ui.HStack(6, Ui.Text(L.T("Circuit breaker"), 13, th.Text), Ui.Small(th, L.T("Back to BBR above 20% loss"))),
+            Toggle(th, st.CircuitBreaker, L.T("Circuit breaker"), v => { st.CircuitBreaker = v; _s.ApplyNetwork(); }, !brutal));
         var sub = new StackPanel
         {
             Spacing = 4,
@@ -403,28 +416,28 @@ public sealed class SettingsView : Grid
         var upl = Ui.Text(st.UploadText, 11.5, th.Muted);
         upl.Width = 52;
         upl.TextAlignment = TextAlignment.Right;
-        var slider = Ui.Range(th, 10, 100, st.UploadLimit, v => { st.UploadLimit = v; upl.Text = st.UploadText; _s.ApplyNetwork(); }, 200, "Upload limit");
+        var slider = Ui.Range(th, 10, 100, st.UploadLimit, v => { st.UploadLimit = v; upl.Text = st.UploadText; _s.ApplyNetwork(); }, 200, L.T("Upload limit"));
         col.Children.Add(Group(th,
-            Row(th, "Congestion control", st.Congestion.Summary(),
-                Ui.Seg(th, ["BBR", "Cubic", "Brutal"], (int)st.Congestion, i => _s.Do(() => { st.Congestion = (CongestionControl)i; _s.ApplyNetwork(); }), 246, "Congestion control")),
+            Row(th, L.T("Congestion control"), st.Congestion.Summary(),
+                Ui.Seg(th, ["BBR", "Cubic", "Brutal"], (int)st.Congestion, i => _s.Do(() => { st.Congestion = (CongestionControl)i; _s.ApplyNetwork(); }), 246, L.T("Congestion control"))),
             sub,
-            Row(th, "Upload limit", "Leave room for everything else", Ui.HStack(10, slider, upl))));
+            Row(th, L.T("Upload limit"), L.T("Leave room for everything else"), Ui.HStack(10, slider, upl))));
     }
 
     // ---- about ----
 
     private void About(StackPanel col, Theme th)
     {
-        var top = Ui.Stack(6, Ui.Center(Ui.Logo(th, 72)), Ui.Center(Ui.Display(th, "Hopdrop", 24, 18)),
-            Ui.Center(Ui.Small(th, $"Version {typeof(App).Assembly.GetName().Version?.ToString(3) ?? "0.1.0"} · Windows 10 or later")),
-            Ui.Center(Ui.Btn(th, "Check for updates", () => _s.Say("You’re up to date"))));
+        var top = Ui.Stack(6, Ui.Center(Ui.Logo(th, 72)), Ui.Center(Ui.Display(th, L.T("Hopdrop"), 24, 18)),
+            Ui.Center(Ui.Small(th, L.F("Version %@ · Windows 10 or later", typeof(App).Assembly.GetName().Version?.ToString(3) ?? "0.1.0"))),
+            Ui.Center(Ui.Btn(th, L.T("Check for updates"), () => _s.Say(L.T("You’re up to date")))));
         top.Padding = new Thickness(0, 8, 0, 14);
         col.Children.Add(top);
         col.Children.Add(Group(th,
-            Row(th, "Website", "hopdropapp.github.io", Ui.Btn(th, "Open", () => Platform.OpenUrl("https://hopdropapp.github.io"), Ui.Kind.Small)),
-            Row(th, "Source code", "github.com/hopdropapp/hopdrop", Ui.Btn(th, "Open", () => Platform.OpenUrl("https://github.com/hopdropapp/hopdrop"), Ui.Kind.Small)),
-            Row(th, "License", "MIT or Apache-2.0, at your option", null),
-            Row(th, "Support development", "Sponsor on GitHub", Ui.Btn(th, "Sponsor", () => Platform.OpenUrl("https://github.com/sponsors/0xnoahzhu"), Ui.Kind.Small))));
+            Row(th, L.T("Website"), "hopdropapp.github.io", Ui.Btn(th, L.T("Open"), () => Platform.OpenUrl("https://hopdropapp.github.io"), Ui.Kind.Small)),
+            Row(th, L.T("Source code"), "github.com/hopdropapp/hopdrop", Ui.Btn(th, L.T("Open"), () => Platform.OpenUrl("https://github.com/hopdropapp/hopdrop"), Ui.Kind.Small)),
+            Row(th, L.T("License"), L.T("MIT or Apache-2.0, at your option"), null),
+            Row(th, L.T("Support development"), L.T("Sponsor on GitHub"), Ui.Btn(th, L.T("Sponsor"), () => Platform.OpenUrl("https://github.com/sponsors/0xnoahzhu"), Ui.Kind.Small))));
 
 #if DEBUG
         col.Children.Add(H(th, "Developer"));
@@ -440,5 +453,5 @@ public sealed class SettingsView : Grid
 #endif
     }
 
-    private static string Short(string? id) => id is null ? "…" : id.Length > 12 ? id[..6] + "…" + id[^4..] : id;
+    private static string Short(string? id) => id is null ? L.T("…") : id.Length > 12 ? id[..6] + L.T("…") + id[^4..] : id;
 }

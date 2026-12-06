@@ -57,7 +57,7 @@ public sealed class HeaderView : Grid
             IsSpellCheckEnabled = false,
             BorderThickness = new Thickness(1),
         };
-        AutomationProperties.SetName(_search, "Send to a device, or type a pickup code");
+        AutomationProperties.SetName(_search, L.T("Send to a device, or type a pickup code"));
         _search.TextChanged += (_, _) =>
         {
             _kbdTag.Visibility = _search.Text.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -149,7 +149,7 @@ public sealed class HeaderView : Grid
         _left.Render($"{th.GetHashCode()}|{_s.Subtitle}", _ =>
         {
             // macOS: the name over the status line, the two left-aligned.
-            var title = Ui.Text("Hopdrop", 14.5, th.Text, FontWeights.SemiBold);
+            var title = Ui.Text(L.T("Hopdrop"), 14.5, th.Text, FontWeights.SemiBold);
             var sub = Ui.Small(th, _s.Subtitle);
             var lines = Ui.Stack(1, title, sub);
             lines.VerticalAlignment = VerticalAlignment.Center;
@@ -164,7 +164,7 @@ public sealed class HeaderView : Grid
         {
             Ui.StyleField(th, _search);
             _search.CornerRadius = new CornerRadius(th.Pill ? 16 : Math.Min(th.Ctrl, 6));
-            _search.PlaceholderText = $"{th.Verb} to a device, or type a pickup code…";
+            _search.PlaceholderText = L.F("%@ to a device, or type a pickup code…", th.Verb);
             _kbd.Foreground = Ui.Brush(th.Muted);
             _kbdTag.Background = Ui.Brush(th.Track);
             _kbdTag.CornerRadius = new CornerRadius(Math.Min(th.Ctrl, 5));
@@ -198,7 +198,7 @@ public sealed class HeaderView : Grid
                         CornerRadius = new CornerRadius(4),
                         Background = Ui.Brush(th.Track),
                         VerticalAlignment = VerticalAlignment.Center,
-                        Child = Ui.Text(r.Kind, 9.5, th.Muted, FontWeights.Black),
+                        Child = Ui.Text(L.T(r.Kind), 9.5, th.Muted, FontWeights.Black),
                     };
                     ((TextBlock)kind.Child).CharacterSpacing = 80;
                     var g = new Grid { ColumnSpacing = 10, Padding = new Thickness(10, 7, 10, 7) };
@@ -250,7 +250,7 @@ public sealed class HeaderView : Grid
         // As wide as the widest label, so it never changes width.
         var chip = new Surface { Width = 162, Height = 32, Padding = new Thickness(14, 0, 14, 0), Content = Ui.HStack(7, dot, label) };
         chip.Look(Math.Min(th.Ctrl, 16), Ui.CardFill(th), th.BtnBorder, th.BtnShadow);
-        var visBtn = Ui.Bare(chip, () => { }, $"Who can see this PC: {vis.Label()}", "Who can see this PC");
+        var visBtn = Ui.Bare(chip, () => { }, L.F("Who can see this PC: %@", vis.Label()), L.T("Who can see this PC"));
         Ui.Hover(visBtn, chip, Ui.Tint(th, th.Card));
         Ui.Press(visBtn, chip);
         visBtn.Margin = new Thickness(0, 0, 4, 0);
@@ -261,7 +261,7 @@ public sealed class HeaderView : Grid
         {
             var sel = v == vis;
             var pdot = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = Ui.Brush(sel ? th.OnAccent : DotColor(v)), VerticalAlignment = VerticalAlignment.Center };
-            var mark = Ui.Text("✓", 11, sel ? th.OnAccent : th.Ink, FontWeights.Bold);
+            var mark = Ui.Text(L.T("✓"), 11, sel ? th.OnAccent : th.Ink, FontWeights.Bold);
             mark.Opacity = sel ? 1 : 0;
             var g = new Grid { ColumnSpacing = 8 };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -283,7 +283,7 @@ public sealed class HeaderView : Grid
             }, v.Label(), v.Summary());
             if (!sel) Ui.Hover(pb, pill, Ui.Tint(th, th.Card));
             Ui.SpringHover(pb, pill, 1.03f, 0.97f);
-            AutomationProperties.SetItemStatus(pb, sel ? "Selected" : "");
+            AutomationProperties.SetItemStatus(pb, sel ? L.T("Selected") : "");
             pills.Children.Add(pb);
         }
         visFly = Menus.Flyout(new Border { Padding = new Thickness(0, 6, 16, 24), Child = pills }, FlyoutPlacementMode.BottomEdgeAlignedLeft);
@@ -301,7 +301,7 @@ public sealed class HeaderView : Grid
         moreIcon.RenderTransform = spin;
         var moreSurface = new Surface { Width = 36, Height = 36, Content = Ui.Center(moreIcon) };
         moreSurface.Look(Math.Min(th.Ctrl, 18), moreOn ? Ui.Brush(th.Accent) : Ui.CardFill(th), th.BtnBorder, th.BtnShadow);
-        var more = Ui.Bare(moreSurface, () => { }, "More: history, settings, appearance", "More");
+        var more = Ui.Bare(moreSurface, () => { }, L.T("More: history, settings, appearance"), L.T("More"));
         Ui.SpringHover(more, moreSurface, 1.08f, 0.96f);
         var drops = new StackPanel { Spacing = 10, HorizontalAlignment = HorizontalAlignment.Right };
         Flyout? moreFly = null;
@@ -328,10 +328,10 @@ public sealed class HeaderView : Grid
             b.LostFocus += (_, _) => tag.Opacity = 0;
             drops.Children.Add(r);
         }
-        Drop(dark ? "Light mode" : "Dark mode", "Ctrl+Shift+L", dark ? Icons.Sun : Icons.Moon, 1.9,
+        Drop(dark ? L.T("Light mode") : L.T("Dark mode"), "Ctrl+Shift+L", dark ? Icons.Sun : Icons.Moon, 1.9,
             () => _s.SetLook(appearance: dark ? AppearanceChoice.Light : AppearanceChoice.Dark));
-        Drop("History", "Ctrl+H", Icons.History, 1.9, () => _s.Open(Lane.History), moreOn);
-        Drop("Settings", "Ctrl+,", Icons.Gear, 1.8, () => { _s.MoreOpen = false; _s.Flipped = true; });
+        Drop(L.T("History"), "Ctrl+H", Icons.History, 1.9, () => _s.Open(Lane.History), moreOn);
+        Drop(L.T("Settings"), "Ctrl+,", Icons.Gear, 1.8, () => { _s.MoreOpen = false; _s.Flipped = true; });
         // No right padding, so the buttons stand right under the ⋯ button, edge to edge.
         moreFly = Menus.Flyout(new Border { Padding = new Thickness(16, 6, 0, 24), Child = drops }, FlyoutPlacementMode.BottomEdgeAlignedRight);
         moreFly.Opening += (_, _) => { spin.Angle = 90; _s.Do(() => { _s.MoreOpen = true; _s.VisOpen = false; _s.CmdOpen = false; }); };
@@ -371,11 +371,11 @@ public sealed class BackHeaderView : Grid
         _content.Render($"{th.GetHashCode()}", _ =>
         {
             Passthrough.Clear();
-            var title = Ui.Display(th, "Settings", 16, 13);
-            ToolTipService.SetToolTip(title, "Transfers keep going while you’re here");
+            var title = Ui.Display(th, L.T("Settings"), 16, 13);
+            ToolTipService.SetToolTip(title, L.T("Transfers keep going while you’re here"));
             var left = Ui.HStack(12, Ui.Logo(th, 24), title);
             left.VerticalAlignment = VerticalAlignment.Center;
-            var back = Ui.IconBtn(th, Icons.Home, () => _s.Do(() => _s.Flipped = false), "Back to Hopdrop", "Back · Esc");
+            var back = Ui.IconBtn(th, Icons.Home, () => _s.Do(() => _s.Flipped = false), L.T("Back to Hopdrop"), L.T("Back · Esc"));
             Passthrough.Add(back);
             var right = Ui.HStack(0, back, new Border { Width = HeaderView.CaptionReserve });
             right.VerticalAlignment = VerticalAlignment.Center;

@@ -16,7 +16,7 @@ public sealed partial class Store
 
             if (words.Length == 3 && words.All(w => w.All(char.IsLetter)))
             {
-                pool.Add(($"Receive with “{string.Join(' ', words)}”", "Looks the sender up on the DHT", "CODE", () =>
+                pool.Add((L.F("Receive with “%@”", string.Join(' ', words)), "Looks the sender up on the DHT", "CODE", () =>
                 {
                     if (Demo) StartIncoming();
                     else { Open(Lane.Me); MeTab = 0; RxInput = raw; }
@@ -24,7 +24,7 @@ public sealed partial class Store
             }
             if (q.StartsWith("hd1:") || q.Contains("hopdropapp.github.io/t#") || q.StartsWith("hopdrop://t/"))
             {
-                pool.Add((q.StartsWith("hd1:") ? "Use this manual code" : "Open this invite link", "Opens Receive with it filled in", "CODE", () =>
+                pool.Add((q.StartsWith("hd1:") ? L.T("Use this manual code") : L.T("Open this invite link"), L.T("Opens Receive with it filled in"), "CODE", () =>
                 {
                     Open(Lane.Me);
                     MeTab = 0;
@@ -35,40 +35,40 @@ public sealed partial class Store
             {
                 if (!Devices.TryGetValue(id, out var d)) continue;
                 if (q.Length == 0 || d.Name.ToLowerInvariant().Contains(q))
-                    pool.Add(($"{Verb} pocket to {d.Name}", d.Kind + (d.Reach == Reach.Offline ? " · offline" : ""), "SEND", () => Send(id)));
+                    pool.Add((L.F("%@ pocket to %@", Verb, d.Name), (d.Reach == Reach.Offline ? L.F("%@ · offline", d.Kind) : d.Kind), "SEND", () => Send(id)));
             }
 
             var dark = Theme.Dark;
             var actions = new List<(string Label, string Detail, string Keys, Action Run)>
             {
-                ("Invite someone far away", "Pickup code, QR or link", "code invite far qr link 取件码 二维码", () => { Open(Lane.Invite); InvTab = 0; }),
-                ("Receive with a code or link", "Words, invite link or hd1 code", "receive code 接收 取件码", () => { Open(Lane.Me); MeTab = 0; }),
-                ("Show my QR code", "Let someone scan this PC", "qr 二维码 scan", () => { Open(Lane.Me); MeTab = 1; }),
-                ("Manual code exchange", "No relay, no DHT", "manual exchange 手动 交换", () => { Open(Lane.Invite); InvTab = 2; }),
-                ($"Write text to {VerbLower}", "Arrives as copyable text", "text note message 文本 文字 消息", () => { CloseCommand(); OpenText(); }),
-                ("Paste from clipboard", "Ctrl+V", "paste clipboard 粘贴 剪贴板", () => { CloseCommand(); Paste(); }),
-                ("Add files", "Choose files or folders", "files add open 文件 添加", () => { CloseCommand(); ChooseFiles(); }),
-                ("Open history", "Everything sent and received", "history log 历史 记录", () => Open(Lane.History)),
-                ("Open settings", "Network, congestion control, language", "settings 设置 brutal bbr cubic network relay vpn upnp language 语言",
+                (L.T("Invite someone far away"), L.T("Pickup code, QR or link"), "code invite far qr link 取件码 二维码", () => { Open(Lane.Invite); InvTab = 0; }),
+                (L.T("Receive with a code or link"), L.T("Words, invite link or hd1 code"), "receive code 接收 取件码", () => { Open(Lane.Me); MeTab = 0; }),
+                (L.T("Show my QR code"), L.T("Let someone scan this PC"), "qr 二维码 scan", () => { Open(Lane.Me); MeTab = 1; }),
+                (L.T("Manual code exchange"), L.T("No relay, no DHT"), "manual exchange 手动 交换", () => { Open(Lane.Invite); InvTab = 2; }),
+                (L.F("Write text to %@", VerbLower), L.T("Arrives as copyable text"), "text note message 文本 文字 消息", () => { CloseCommand(); OpenText(); }),
+                (L.T("Paste from clipboard"), "Ctrl+V", "paste clipboard 粘贴 剪贴板", () => { CloseCommand(); Paste(); }),
+                (L.T("Add files"), L.T("Choose files or folders"), "files add open 文件 添加", () => { CloseCommand(); ChooseFiles(); }),
+                (L.T("Open history"), L.T("Everything sent and received"), "history log 历史 记录", () => Open(Lane.History)),
+                (L.T("Flip to settings"), L.T("Network, congestion control, language"), "settings 设置 brutal bbr cubic network relay vpn upnp language 语言",
                     () => { CloseCommand(); Flipped = true; }),
-                (dark ? "Switch to light" : "Switch to dark", "Appearance", "dark light mode appearance 深色 浅色 暗色 外观 模式",
+                (dark ? L.T("Switch to light") : L.T("Switch to dark"), L.T("Appearance"), "dark light mode appearance 深色 浅色 暗色 外观 模式",
                     () => { CloseCommand(); SetLook(appearance: dark ? AppearanceChoice.Light : AppearanceChoice.Dark); }),
             };
             foreach (var style in Enum.GetValues<ThemeStyle>())
             {
                 var t = new Theme(style, dark);
-                actions.Add(($"Style: {t.Name}", t.Tagline, $"theme style world 主题 风格 {style.ToString().ToLowerInvariant()}",
+                actions.Add((L.F("Style: %@", t.Name), t.Tagline, $"theme style world 主题 风格 {style.ToString().ToLowerInvariant()}",
                     () => { CloseCommand(); SetLook(style: style); }));
             }
             if (Shelf.Count > 0)
             {
                 var n = Shelf.Count;
-                actions.Add(("Clear shelf", $"{n} {(n == 1 ? "batch" : "batches")} · History keeps them", "clear shelf delete remove 清空 删除",
+                actions.Add((L.T("Clear shelf"), L.F("%lld batches · History keeps them", n), "clear shelf delete remove 清空 删除",
                     () => { CloseCommand(); Confirm = new Confirmation.ShelfAll(n); }));
             }
             foreach (var b in Shelf)
             {
-                actions.Add(($"Use {b.Name}", "From the shelf" + (b.SentTo.Count == 0 ? "" : $" · sent to {b.SentTo.Count}"),
+                actions.Add((L.F("Use %@", b.Name), b.SentTo.Count == 0 ? L.T("From the shelf") : L.F("From the shelf · sent to %lld", b.SentTo.Count),
                     $"shelf batch pocket 口袋 {b.Name}", () => { CloseCommand(); Activate(b); }));
             }
             foreach (var a in actions)

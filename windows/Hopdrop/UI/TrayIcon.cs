@@ -58,7 +58,7 @@ public sealed class TrayIcon : IDisposable
     private void Add()
     {
         var d = Data(NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP);
-        d.szTip = "Hopdrop";
+        d.szTip = L.T("Hopdrop");
         _added = Shell_NotifyIcon(NIM_ADD, ref d);
         d.uVersion = 4;
         Shell_NotifyIcon(NIM_SETVERSION, ref d);

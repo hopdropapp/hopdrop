@@ -215,7 +215,7 @@ public sealed class AppModel
                 Transfers.Insert(0, new Transfer
                 {
                     Id = offer.TransferId, Direction = Direction.Incoming, PeerId = offer.From.Id, PeerName = offer.From.Name,
-                    Title = offer.Files.Count == 1 ? offer.Files[0].Path : $"{offer.Files.Count} files",
+                    Title = offer.Files.Count == 1 ? offer.Files[0].Path : L.F("%lld files", offer.Files.Count),
                     Files = offer.Files.Select(f => f.Path).ToList(), Total = offer.TotalBytes, Started = true,
                 });
             }
@@ -285,7 +285,7 @@ public sealed class AppModel
         Changed?.Invoke();
     }
 
-    private static CoreException NotRunning() => new("unavailable", "Hopdrop isn’t running");
+    private static CoreException NotRunning() => new("unavailable", L.T("Hopdrop isn’t running"));
 
     private static void Try(Action a)
     {

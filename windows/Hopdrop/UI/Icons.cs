@@ -23,6 +23,7 @@ public static class Icons
     public const string Pin = "M9 4h6l-1 5 3 3v2H7v-2l3-3zM12 14v6";
     public const string Folder = "M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2h8.8A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z";
     public const string Chevron = "M6 9l6 6 6-6";
+    public const string Globe = "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3.5 9h17M3.5 15h17M12 3c-2.6 2.6-3.8 5.6-3.8 9s1.2 6.4 3.8 9M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9";
     public const string Trash = "M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5";
     public const string Power = "M12 3.5v7.5M7 6.3A7.5 7.5 0 1 0 17 6.3";
 

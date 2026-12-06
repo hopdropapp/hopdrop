@@ -29,6 +29,12 @@
     <Manifest Include="$(ApplicationManifest)" />
   </ItemGroup>
 
+  <!-- Translations: the macOS app's string catalog, plus the strings only Windows has. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\apple\Hopdrop\Localizable.xcstrings" LogicalName="Localizable.xcstrings" Link="Strings\Localizable.xcstrings" />
+    <EmbeddedResource Include="Strings\Windows.xcstrings" LogicalName="Windows.xcstrings" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />

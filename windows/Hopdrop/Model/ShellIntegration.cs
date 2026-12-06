@@ -33,7 +33,7 @@ public static class ShellIntegration
                 if (explorerMenu)
                 {
                     using var key = Registry.CurrentUser.CreateSubKey(path);
-                    key.SetValue("MUIVerb", "Send with Hopdrop");
+                    key.SetValue("MUIVerb", L.T("Send with Hopdrop"));
                     key.SetValue("Icon", $"\"{exe}\",0");
                     // One process per selected item; they all hand over to the running Hopdrop.
                     key.SetValue("MultiSelectModel", "Player");

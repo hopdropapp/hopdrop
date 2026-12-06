@@ -188,16 +188,16 @@ public sealed class Overlays : Grid
                 Child = Ui.Center(Ui.Text(b.Ext(0), 9, b.IsText ? th.C2Text : Microsoft.UI.Colors.White, FontWeights.ExtraBold)),
                 VerticalAlignment = VerticalAlignment.Center,
             };
-            var line = b.Meta + " · " + (b.SentTo.Count > 0 ? "sent to " + string.Join(", ", b.SentTo.Select(_s.NameOf)) : "not sent yet");
+            var line = b.SentTo.Count > 0 ? L.F("%@ · sent to %@", b.Meta, string.Join(", ", b.SentTo.Select(_s.NameOf))) : L.F("%@ · not sent yet", b.Meta);
             var text = Ui.Stack(0, Ui.Bold(th, b.Name), Ui.Text(line, 11.5, b.SentTo.Count > 0 ? th.OkFg : th.Muted));
             var main = Ui.HStack(10, icon, text);
             main.Padding = new Thickness(2, 8, 2, 8);
             var pick = Ui.Row(main, () => _s.Do(() => _s.PickFromShelf(b)), th.Field.Opaque(), 6, b.Name);
-            ToolTipService.SetToolTip(pick, "Put in pocket, or drag onto a bubble");
+            ToolTipService.SetToolTip(pick, L.T("Put in pocket, or drag onto a bubble"));
             pick.CanDrag = true;
             pick.DragStarting += (_, a) => { a.Data.SetText("hopdrop:k:" + b.Id); _s.Do(() => _s.Dragging = "k:" + b.Id); };
             pick.DropCompleted += (_, _) => _s.Do(() => _s.Dragging = null);
-            var x = Ui.Row(Ui.Center(Ui.Text("×", 16, th.Muted, FontWeights.ExtraBold)), () => _s.Do(() => _s.Confirm = new Confirmation.ShelfItem(b.Id, b.Name)), th.Track, 8, $"Remove {b.Name} from the shelf");
+            var x = Ui.Row(Ui.Center(Ui.Text("×", 16, th.Muted, FontWeights.ExtraBold)), () => _s.Do(() => _s.Confirm = new Confirmation.ShelfItem(b.Id, b.Name)), th.Track, 8, L.F("Remove %@ from the shelf", b.Name));
             x.Width = 28;
             x.Height = 28;
             var g = Ui.Spread(pick, x, 4);
@@ -206,9 +206,9 @@ public sealed class Overlays : Grid
             list.Children.Add(g);
         }
         var body = Ui.Stack(10,
-            Ui.CardHead(th, $"Shelf · {n} {(n == 1 ? "batch" : "batches")}", () => _s.Do(() => _s.ShelfOpen = false)),
+            Ui.CardHead(th, L.F("Shelf · %lld batches", n), () => _s.Do(() => _s.ShelfOpen = false)),
             new ScrollViewer { Content = list, MaxHeight = 300, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
-            Ui.Spread(Ui.Small(th, "Removing keeps files and History"), Ui.Btn(th, "Clear shelf", () => _s.Do(() => _s.Confirm = new Confirmation.ShelfAll(_s.Shelf.Count)), Ui.Kind.Small)));
+            Ui.Spread(Ui.Small(th, L.T("Removing keeps files and History")), Ui.Btn(th, L.T("Clear shelf"), () => _s.Do(() => _s.Confirm = new Confirmation.ShelfAll(_s.Shelf.Count)), Ui.Kind.Small)));
         var card = Ui.Popover(th, body);
         card.Width = 340;
         return card;
@@ -216,25 +216,25 @@ public sealed class Overlays : Grid
 
     private FrameworkElement Composer(Theme th)
     {
-        var count = Ui.Small(th, _s.TextDraft.Length > 0 ? $"{_s.TextDraft.Length} characters" : "Arrives as copyable text");
+        var count = Ui.Small(th, _s.TextDraft.Length > 0 ? L.F("%lld characters", _s.TextDraft.Length) : L.T("Arrives as copyable text"));
         _draft = new TextBox
         {
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
             Height = 96,
-            PlaceholderText = "Type or paste. It arrives as text they can copy, not as a file.",
+            PlaceholderText = L.T("Type or paste. It arrives as text they can copy, not as a file."),
             Text = _s.TextDraft,
             FontSize = 13.5,
             CornerRadius = new CornerRadius(Math.Min(th.Ctrl, 10)),
             Padding = new Thickness(10),
             IsSpellCheckEnabled = true,
         };
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_draft, "Text to send");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_draft, L.T("Text to send"));
         Ui.StyleField(th, _draft);
         _draft.TextChanged += (_, _) =>
         {
             _s.TextDraft = _draft.Text;
-            count.Text = _draft.Text.Length > 0 ? $"{_draft.Text.Length} characters" : "Arrives as copyable text";
+            count.Text = _draft.Text.Length > 0 ? L.F("%lld characters", _draft.Text.Length) : L.T("Arrives as copyable text");
         };
         _draft.KeyDown += (_, e) =>
         {
@@ -243,8 +243,8 @@ public sealed class Overlays : Grid
             if (e.Key == Windows.System.VirtualKey.Enter && ctrl) { e.Handled = true; _s.Do(_s.PutText); }
         };
         _draft.Loaded += (_, _) => _draft.Focus(FocusState.Programmatic);
-        var put = Ui.Btn(th, "Put in pocket", () => _s.Do(_s.PutText), Ui.Kind.Primary, tip: "Ctrl+Enter");
-        var body = Ui.Stack(10, Ui.CardHead(th, "Text", () => _s.Do(() => _s.TextOpen = false)), _draft, Ui.Spread(count, put));
+        var put = Ui.Btn(th, L.T("Put in pocket"), () => _s.Do(_s.PutText), Ui.Kind.Primary, tip: "Ctrl+Enter");
+        var body = Ui.Stack(10, Ui.CardHead(th, L.T("Text"), () => _s.Do(() => _s.TextOpen = false)), _draft, Ui.Spread(count, put));
         var card = Ui.Popover(th, body);
         card.Width = 340;
         return card;
@@ -258,7 +258,8 @@ public sealed class Overlays : Grid
             Height = 44,
             CornerRadius = new CornerRadius(22),
             Background = Ui.Brush(c.Destructive ? th.WarnBg : th.Soft),
-            Child = c.Destructive ? Ui.Center(Ui.Icon(Icons.Trash, 22, th.WarnFg, 2)) : Ui.Center(Ui.Glyph(th, 22)),
+            Child = c.Destructive ? Ui.Center(Ui.Icon(Icons.Trash, 22, th.WarnFg, 2))
+                : c is Confirmation.Relaunch ? Ui.Center(Ui.Icon(Icons.Globe, 22, th.SoftText, 1.9)) : Ui.Center(Ui.Glyph(th, 22)),
             HorizontalAlignment = HorizontalAlignment.Center,
         };
         var title = Ui.Display(th, c.Title, 16, 14);
@@ -276,7 +277,7 @@ public sealed class Overlays : Grid
             b.HorizontalAlignment = HorizontalAlignment.Stretch;
             return b;
         }
-        var cancel = Btn("Cancel", th.Field, th.Text, th.SoftBtnBorder, () => _s.Do(() => _s.Confirm = null));
+        var cancel = Btn(L.T("Cancel"), th.Field, th.Text, th.SoftBtnBorder, () => _s.Do(() => _s.Confirm = null));
         var ok = c.Destructive
             ? Btn(c.Action, Color.FromArgb(255, 0xD9, 0x3A, 0x2B), Microsoft.UI.Colors.White, Stroke.None, () => _s.Do(_s.Confirmed))
             : Btn(c.Action, th.Accent, th.OnAccent, th.BtnBorder, () => _s.Do(_s.Confirmed));
@@ -315,7 +316,7 @@ public sealed class Overlays : Grid
         var paper = new CanvasControl { IsHitTestVisible = false };
         paper.Draw += (s, e) => StagePaper.Draw(e.DrawingSession, next, (float)s.ActualWidth, (float)s.ActualHeight);
         layer.Children.Add(paper);
-        var label = Ui.HStack(14, Ui.Glyph(next, 44), Ui.Display(next, next.Name + (next.Dark ? " · Dark" : " · Light"), 36, 28));
+        var label = Ui.HStack(14, Ui.Glyph(next, 44), Ui.Display(next, L.F(next.Dark ? "%@ · Dark" : "%@ · Light", next.Name), 36, 28));
         Ui.Center(label);
         layer.Children.Add(label);
         Children.Add(layer);

@@ -51,12 +51,12 @@ public sealed partial class Theme
     // ---- traits ----
 
     public string Name => _v["name"];
-    public string Tagline => _v["tag"];
-    public string Verb => _v["verb"];
-    public string VerbLower => Verb.ToLowerInvariant();
-    public string Verbing => _v["ing"];
-    public string NearLabel => _v["near"];
-    public string FarLabel => _v["far"];
+    public string Tagline => L.T(_v["tag"]);
+    public string Verb => L.T(_v["verb"]);
+    public string VerbLower => Verb.ToLower(L.Culture);
+    public string Verbing => L.T(_v["ing"]);
+    public string NearLabel => L.T(_v["near"]);
+    public string FarLabel => L.T(_v["far"]);
     public string GlyphName => _v["glyph"];
     public string Glyph => ThemeData.Glyphs[GlyphName];
     public bool Upper => _v["upper"] == "true";

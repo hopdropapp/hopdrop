@@ -15,7 +15,7 @@ internal static class ThemeData
         [ThemeStyle.Hop] = new(
             new D
             {
-                ["name"] = "Hop", ["tag"] = "Stickers on dotted paper · a bouncing ball", ["verb"] = "Hop", ["ing"] = "Hopping to",
+                ["name"] = "Hop", ["tag"] = "Stickers on dotted paper · a bouncing ball", ["verb"] = "Hop", ["ing"] = "Hopping",
                 ["near"] = "Same network", ["far"] = "Anywhere", ["glyph"] = "ball",
                 ["fw"] = "600", ["upper"] = "false", ["ringW"] = "1.5", ["ringDash"] = "6 8", ["bubRad"] = "50%", ["rad"] = "16",
                 ["ctrl"] = "999", ["tilt"] = "-0.6", ["arcW"] = "3.5", ["arcDash"] = "0.5 9", ["logoA"] = "#FF9A50", ["logoB"] = "#EC4A15",
@@ -46,7 +46,7 @@ internal static class ThemeData
         [ThemeStyle.Courier] = new(
             new D
             {
-                ["name"] = "Courier", ["tag"] = "Ruled paper · stamps · envelopes", ["verb"] = "Deliver", ["ing"] = "Delivering to",
+                ["name"] = "Courier", ["tag"] = "Ruled paper · stamps · envelopes", ["verb"] = "Deliver", ["ing"] = "Delivering",
                 ["near"] = "Local delivery", ["far"] = "Overseas", ["glyph"] = "envelope",
                 ["fw"] = "700", ["upper"] = "false", ["ringW"] = "1.5", ["ringDash"] = "1 7", ["bubRad"] = "8px", ["rad"] = "6",
                 ["ctrl"] = "6", ["tilt"] = "0.4", ["arcW"] = "1.8", ["arcDash"] = "7 6", ["logoA"] = "#D8344C", ["logoB"] = "#9E0F24",
@@ -77,7 +77,7 @@ internal static class ThemeData
         [ThemeStyle.Chamber] = new(
             new D
             {
-                ["name"] = "Chamber", ["tag"] = "Test-lab tiles · two-color rings · orbs", ["verb"] = "Beam", ["ing"] = "Beaming to",
+                ["name"] = "Chamber", ["tag"] = "Test-lab tiles · two-color rings · orbs", ["verb"] = "Beam", ["ing"] = "Beaming",
                 ["near"] = "This chamber", ["far"] = "Elsewhere", ["glyph"] = "orb",
                 ["fw"] = "700", ["upper"] = "true", ["ringW"] = "1", ["ringDash"] = "0", ["bubRad"] = "50%", ["rad"] = "4",
                 ["ctrl"] = "4", ["tilt"] = "0", ["arcW"] = "2", ["arcDash"] = "0", ["logoA"] = "#5AA8FF", ["logoB"] = "#1C6FE0",
@@ -108,7 +108,7 @@ internal static class ThemeData
         [ThemeStyle.Glide] = new(
             new D
             {
-                ["name"] = "Glide", ["tag"] = "Soft sky · glass bubbles · paper planes", ["verb"] = "Glide", ["ing"] = "Gliding to",
+                ["name"] = "Glide", ["tag"] = "Soft sky · glass bubbles · paper planes", ["verb"] = "Glide", ["ing"] = "Gliding",
                 ["near"] = "Nearby", ["far"] = "Far away", ["glyph"] = "plane",
                 ["fw"] = "800", ["upper"] = "false", ["ringW"] = "1.5", ["ringDash"] = "0", ["bubRad"] = "50%", ["rad"] = "22",
                 ["ctrl"] = "999", ["tilt"] = "0", ["arcW"] = "2", ["arcDash"] = "2 6", ["logoA"] = "#7D97FF", ["logoB"] = "#4054D6",
@@ -139,7 +139,7 @@ internal static class ThemeData
         [ThemeStyle.Draft] = new(
             new D
             {
-                ["name"] = "Draft", ["tag"] = "Blueprint grid · ruler ticks · red-pencil paths", ["verb"] = "Route", ["ing"] = "Routing to",
+                ["name"] = "Draft", ["tag"] = "Blueprint grid · ruler ticks · red-pencil paths", ["verb"] = "Route", ["ing"] = "Routing",
                 ["near"] = "Local", ["far"] = "Remote", ["glyph"] = "mark",
                 ["fw"] = "600", ["upper"] = "true", ["ringW"] = "1", ["ringDash"] = "10 4 2 4", ["bubRad"] = "2px", ["rad"] = "2",
                 ["ctrl"] = "2", ["tilt"] = "0", ["arcW"] = "1.6", ["arcDash"] = "6 4", ["logoA"] = "#3E6FE0", ["logoB"] = "#1A3E9A",
@@ -170,7 +170,7 @@ internal static class ThemeData
         [ThemeStyle.Riso] = new(
             new D
             {
-                ["name"] = "Riso", ["tag"] = "Risograph print · blobs · misprinted shadows", ["verb"] = "Toss", ["ing"] = "Tossing to",
+                ["name"] = "Riso", ["tag"] = "Risograph print · blobs · misprinted shadows", ["verb"] = "Toss", ["ing"] = "Tossing",
                 ["near"] = "Close by", ["far"] = "Far out", ["glyph"] = "heart",
                 ["fw"] = "400", ["upper"] = "false", ["ringW"] = "2.5", ["ringDash"] = "0", ["bubRad"] = "blob", ["rad"] = "14",
                 ["ctrl"] = "999", ["tilt"] = "-1", ["arcW"] = "3", ["arcDash"] = "0", ["logoA"] = "#FF7AB4", ["logoB"] = "#E0307E",

@@ -55,15 +55,19 @@ public static class Notifications
         if (!_registered) return;
         try
         {
-            var names = string.Join(" and ", k.Items.Take(2).Select(i => i.Name));
-            var body = $"{names}{(k.Items.Count > 2 ? $" and {k.Items.Count - 2} more" : "")}."
-                + (k.SafetyNumber is null ? "" : " First time, so check the number in Hopdrop before you accept.");
+            var body = k.Items.Count switch
+            {
+                1 => L.F("%@.", k.Items[0].Name),
+                2 => L.F("%@ and %@.", k.Items[0].Name, k.Items[1].Name),
+                _ => L.F("%@, %@ and %lld more.", k.Items[0].Name, k.Items[1].Name, k.Items.Count - 2),
+            };
+            if (k.SafetyNumber is not null) body += " " + L.T("First time, so check the number in Hopdrop before you accept.");
             var n = new AppNotificationBuilder()
                 .AddArgument("action", "review")
-                .AddText($"{k.DeviceName} wants to send you {k.Items.Count} {(k.Items.Count == 1 ? "item" : "items")}")
+                .AddText(L.F("%@ wants to send you %lld items", k.DeviceName, k.Items.Count))
                 .AddText(body)
-                .AddButton(new AppNotificationButton("Review").AddArgument("action", "review"))
-                .AddButton(new AppNotificationButton("Decline").AddArgument("action", "decline"))
+                .AddButton(new AppNotificationButton(L.T("Review")).AddArgument("action", "review"))
+                .AddButton(new AppNotificationButton(L.T("Decline")).AddArgument("action", "decline"))
                 .BuildNotification();
             AppNotificationManager.Default.Show(n);
         }

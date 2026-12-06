@@ -52,7 +52,7 @@ public static class Menus
     public static FrameworkElement Item(Theme th, string label, bool selected, Action pick, string? tip = null, Action? remove = null,
         string? removeName = null)
     {
-        var mark = Ui.Text(selected ? "✓" : "", 12.5, th.Text, FontWeights.Bold);
+        var mark = Ui.Text(selected ? L.T("✓") : "", 12.5, th.Text, FontWeights.Bold);
         mark.Width = 14;
         var text = Ui.Text(label, 12.5, th.Text, selected ? FontWeights.Bold : FontWeights.Medium);
         var row = Ui.HStack(6, mark, text);
@@ -62,7 +62,7 @@ public static class Menus
         var b = Ui.Row(row, pick, selected ? th.Soft : th.Field.Opaque(), radius, label, selected ? th.Soft : null);
         if (tip is not null) ToolTipService.SetToolTip(b, tip);
         if (remove is null) return b;
-        var x = Ui.Row(Ui.Center(Ui.Text("×", 15, th.Muted)), remove, th.Track, 6, removeName ?? "Remove");
+        var x = Ui.Row(Ui.Center(Ui.Text("×", 15, th.Muted)), remove, th.Track, 6, removeName ?? L.T("Remove"));
         x.Width = 24;
         x.Height = 24;
         x.Opacity = 0;
@@ -76,7 +76,7 @@ public static class Menus
         g.PointerEntered += (_, _) => x.Opacity = 1;
         g.PointerExited += (_, _) => x.Opacity = 0;
         x.GotFocus += (_, _) => x.Opacity = 1;
-        ToolTipService.SetToolTip(x, "Remove from recent folders");
+        ToolTipService.SetToolTip(x, L.T("Remove from recent folders"));
         return g;
     }
 
@@ -116,10 +116,10 @@ public static class Menus
         foreach (var (l, t, sel, pick, removable) in items)
         {
             list.Children.Add(Item(th, l, sel, () => { flyout?.Hide(); s.Do(pick); }, t,
-                removable is { } f ? () => { flyout?.Hide(); s.Do(() => s.ForgetFolder(f)); } : null, $"Remove {l} from recent folders"));
+                removable is { } f ? () => { flyout?.Hide(); s.Do(() => s.ForgetFolder(f)); } : null, L.F("Remove %@ from recent folders", l)));
         }
         list.Children.Add(Ui.Divider(th));
-        list.Children.Add(Action(th, "Choose another folder…", () => { flyout?.Hide(); s.Do(choose); }));
+        list.Children.Add(Action(th, L.T("Choose another folder…"), () => { flyout?.Hide(); s.Do(choose); }));
         flyout = Flyout(Card(th, list, 230));
         button.Flyout = flyout;
         return button;

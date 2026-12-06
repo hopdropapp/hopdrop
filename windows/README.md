@@ -51,6 +51,19 @@ Problems are logged to `hopdrop.log` in that folder.
   notifications and sounds. Views are built in code and redraw on `Store.Changed`;
   a `Region` only rebuilds when what it shows changes.
 
+## Languages
+
+English, 简体中文, 繁體中文, Español, Français, Deutsch, 日本語 and Português (Brasil),
+picked in Settings › General or taken from Windows; switching restarts the app, as on macOS.
+
+- Text goes through `L.T("…")` and `L.F("%@ … %lld", …)` (`Model/Loc.cs`). The key is the
+  English text in the String Catalog's format; the first number picks singular or plural.
+- Translations come from the macOS catalog, `apple/Hopdrop/Localizable.xcstrings`, embedded
+  as is, so both apps say the same thing. Apple's words in it become Windows' at load time
+  (点按 → 点击, Réglages → Paramètres, ⌘K → Ctrl+K).
+- What only Windows says (this PC, File Explorer, the tray, Quit) is in
+  `Hopdrop/Strings/Windows.xcstrings`, same format, and wins over the shared catalog.
+
 ## Sounds
 
 Synthesized at run time (`UI/Sound.cs`), no audio files. Each style has its own

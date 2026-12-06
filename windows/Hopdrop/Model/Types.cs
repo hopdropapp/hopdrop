@@ -10,18 +10,18 @@ public static class ReachExt
 {
     public static string Label(this Reach r) => r switch
     {
-        Reach.Lan => "LAN",
-        Reach.Direct => "Direct",
-        Reach.Relay => "Relay",
-        _ => "Offline",
+        Reach.Lan => L.T("LAN"),
+        Reach.Direct => L.T("Direct"),
+        Reach.Relay => L.T("Relay"),
+        _ => L.T("Offline"),
     };
 
     public static string Route(this Reach r) => r switch
     {
-        Reach.Lan => "LAN",
-        Reach.Direct => "Direct",
-        Reach.Relay => "Relay",
-        _ => "Offline",
+        Reach.Lan => L.T("LAN"),
+        Reach.Direct => L.T("Direct"),
+        Reach.Relay => L.T("Relay"),
+        _ => L.T("Offline"),
     };
 }
 
@@ -71,10 +71,10 @@ public sealed record Batch
     public bool IsText => Kind == Kinds.Text;
 
     public string Meta => Note ?? (IsText
-        ? $"{Text?.Length ?? 0} characters · text"
-        : $"{Files.ToString("N0", CultureInfo.InvariantCulture)} {(Files == 1 ? "file" : "files")} · {Format.Bytes(Bytes)}");
+        ? L.F("%lld characters · text", Text?.Length ?? 0)
+        : L.F("%lld files · %@", Files, Format.Bytes(Bytes)));
 
-    public string Size => IsText ? "text" : Format.Bytes(Bytes);
+    public string Size => IsText ? L.T("text") : Format.Bytes(Bytes);
 
     public string Ext(int i) => i < Exts.Count ? Exts[i] : "";
 }
@@ -108,12 +108,12 @@ public sealed record Flight
     public string? FailureTitle => Failure switch
     {
         null => null,
-        "Declined" or "Cancelled" => Failure,
-        _ => "Failed",
+        "Declined" or "Cancelled" or "Failed" => L.T(Failure),
+        _ => L.T("Failed"),
     };
 
     /// <summary>The reason, when it is more than the title.</summary>
-    public string? FailureDetail => Failure is null || Failure == FailureTitle ? null : Failure;
+    public string? FailureDetail => Failure is null or "Declined" or "Cancelled" or "Failed" ? null : Failure;
 }
 
 /// <summary>One record in History.</summary>
@@ -161,42 +161,47 @@ public abstract record Confirmation
     public sealed record ForgetDevice(string Id, string Name) : Confirmation;
     /// <summary>The batch already went to this device: send a second copy?</summary>
     public sealed record SendAgain(string DeviceId, string DeviceName, string BatchId, string BatchName) : Confirmation;
+    /// <summary>Restart now in the language just picked.</summary>
+    public sealed record Relaunch(string Language) : Confirmation;
 
     /// <summary>Removes or forgets something, so the dialog warns; sending again doesn't.</summary>
-    public bool Destructive => this is not SendAgain;
+    public bool Destructive => this is not (SendAgain or Relaunch);
 
-    private static string Q(string n) => "“" + n.Trim('“', '”') + "”";
+    private static string Bare(string n) => n.Trim('“', '”');
 
     public string Title => this switch
     {
-        ShelfItem s => $"Remove {Q(s.Name)} from the shelf?",
-        ShelfAll => "Clear the shelf?",
-        HistoryItem h => $"Remove {Q(h.Name)} from history?",
-        HistoryAll => "Clear all history?",
-        ForgetDevice f => $"Forget {f.Name}?",
-        SendAgain a => $"Send {Q(a.BatchName)} to {a.DeviceName} again?",
+        ShelfItem s => L.F("Remove “%@” from the shelf?", Bare(s.Name)),
+        ShelfAll => L.T("Clear the shelf?"),
+        HistoryItem h => L.F("Remove “%@” from history?", Bare(h.Name)),
+        HistoryAll => L.T("Clear all history?"),
+        ForgetDevice f => L.F("Forget %@?", f.Name),
+        SendAgain a => L.F("Send “%@” to %@ again?", Bare(a.BatchName), a.DeviceName),
+        Relaunch r => L.F("Restart in %@?", r.Language),
         _ => "",
     };
 
     public string Body => this switch
     {
-        ShelfItem => "Anything already sent keeps going. You can still find it in History.",
-        ShelfAll s => $"{(s.Count == 1 ? "1 batch" : $"{s.Count} batches")} will be removed. Transfers keep going and History keeps them.",
-        HistoryItem h => h.IsText ? "Only the record goes. This can’t be undone."
-            : "Only the record goes. The file stays where it was saved. This can’t be undone.",
-        HistoryAll h => $"{(h.Count == 1 ? "1 record" : $"{h.Count} records")} will be removed. Received files stay where they are. This can’t be undone.",
-        ForgetDevice => "It will have to ask before sending, and you’ll need a new code to reach it from afar. Pair again any time.",
-        SendAgain => "It already went there. Sending again makes a second copy on their side.",
+        ShelfItem => L.T("Anything already sent keeps going. You can still find it in History."),
+        ShelfAll s => L.F("%lld batches will be removed. Transfers keep going and History keeps them.", s.Count),
+        HistoryItem h => h.IsText ? L.T("Only the record goes. This can’t be undone.")
+            : L.T("Only the record goes. The file stays where it was saved. This can’t be undone."),
+        HistoryAll h => L.F("%lld records will be removed. Received files stay where they are. This can’t be undone.", h.Count),
+        ForgetDevice => L.T("It will have to ask before sending, and you’ll need a new code to reach it from afar. Pair again any time."),
+        SendAgain => L.T("It already went there. Sending again makes a second copy on their side."),
+        Relaunch => L.T("Hopdrop opens again right away. Anything in flight stops and can be sent again."),
         _ => "",
     };
 
     public string Action => this switch
     {
-        ShelfItem or HistoryItem => "Remove",
-        ShelfAll => "Clear shelf",
-        HistoryAll => "Clear history",
-        SendAgain => "Send again",
-        _ => "Forget",
+        ShelfItem or HistoryItem => L.T("Remove"),
+        ShelfAll => L.T("Clear shelf"),
+        HistoryAll => L.T("Clear history"),
+        SendAgain => L.T("Send again"),
+        Relaunch => L.T("Restart"),
+        _ => L.T("Forget"),
     };
 }
 
@@ -205,13 +210,13 @@ public static class Format
     public static string Bytes(long n)
     {
         // Decimal units, like File Explorer's transfer dialogs and the design.
-        if (n < 1000) return $"{n} bytes";
+        if (n < 1000) return L.F("%lld bytes", n);
         string[] units = ["KB", "MB", "GB", "TB"];
         double v = n;
         int i = -1;
         while (v >= 1000 && i < units.Length - 1) { v /= 1000; i++; }
         var digits = v >= 100 || i == 0 ? "0" : "0.#";
-        return v.ToString(digits, CultureInfo.InvariantCulture) + " " + units[i];
+        return v.ToString(digits, L.Culture) + " " + units[i];
     }
 
     public static string Rate(double bytesPerSecond) => Bytes((long)bytesPerSecond) + "/s";
@@ -221,12 +226,18 @@ public static class Format
     {
         var now = nowOrNull ?? DateTime.Now;
         var s = (now - date).TotalSeconds;
-        if (s < 60) return "now";
-        if (s < 3600) return $"{(int)(s / 60)} min";
-        if (date.Date == now.Date) return $"{(int)(s / 3600)} h";
-        if (date.Date == now.Date.AddDays(-1)) return "Yesterday";
-        if (s < 6 * 86400) return date.ToString("ddd", CultureInfo.InvariantCulture);
-        return date.ToString("MMM d", CultureInfo.InvariantCulture);
+        if (s < 60) return L.T("now");
+        if (s < 3600) return L.F("%lld min", (int)(s / 60));
+        if (date.Date == now.Date) return L.F("%lld h", (int)(s / 3600));
+        if (date.Date == now.Date.AddDays(-1)) return L.T("Yesterday");
+        if (s < 6 * 86400) return date.ToString("ddd", L.Culture);
+        return date.ToString(L.Code switch
+        {
+            "en" => "MMM d",
+            "zh-Hans" or "zh-Hant" or "ja" => "M月d日",
+            "de" => "d. MMM",
+            _ => "d MMM",
+        }, L.Culture);
     }
 }
 

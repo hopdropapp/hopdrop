@@ -38,6 +38,27 @@ public static class Ui
 
     // ---- text ----
 
+    /// <summary>Wrapping text where **this** is bold, as in the string catalog.</summary>
+    public static TextBlock Marked(string text, double size, Color color, double lineHeight)
+    {
+        var t = new TextBlock
+        {
+            FontSize = size,
+            TextWrapping = TextWrapping.WrapWholeWords,
+            Foreground = Brush(color),
+            LineHeight = lineHeight,
+            IsTextScaleFactorEnabled = false,
+        };
+        var parts = text.Split("**");
+        for (int i = 0; i < parts.Length; i++)
+        {
+            if (parts[i].Length == 0) continue;
+            var run = new Microsoft.UI.Xaml.Documents.Run { Text = parts[i] };
+            t.Inlines.Add(i % 2 == 1 ? new Microsoft.UI.Xaml.Documents.Bold { Inlines = { run } } : run);
+        }
+        return t;
+    }
+
     public static TextBlock Text(string text, double size = 13, Color? color = null, FontWeight? weight = null,
         FontFamily? font = null, bool wrap = false, bool trim = true)
     {
@@ -323,7 +344,7 @@ public static class Ui
     }
 
     /// <summary>The round × that closes a card: 26 × 26 on the track color.</summary>
-    public static Button Close(Theme th, Action onClick, string name = "Close")
+    public static Button Close(Theme th, Action onClick, string? name = null)
     {
         var e = new Border
         {
@@ -333,7 +354,7 @@ public static class Ui
             Background = Brush(th.Track),
             Child = Center(Icon("M8 8l8 8M16 8l-8 8", 12, th.Muted, 2.4)),
         };
-        var b = Bare(e, () => { Sound.Play(Cue.Tap); onClick(); }, name, name);
+        var b = Bare(e, () => { Sound.Play(Cue.Tap); onClick(); }, name ?? L.T("Close"), name ?? L.T("Close"));
         b.VerticalAlignment = VerticalAlignment.Center;
         b.HorizontalAlignment = HorizontalAlignment.Right;
         b.PointerEntered += (_, _) => e.Background = Brush(Tint(th, th.Track, 0.1));
@@ -498,7 +519,7 @@ public static class Ui
             Opacity = disabled ? 0.35 : 1,
         };
         var b = Bare(track, () => { if (!disabled) { Sound.Play(Cue.Tap); flip(); } }, name);
-        AutomationProperties.SetItemStatus(b, on ? "On" : "Off");
+        AutomationProperties.SetItemStatus(b, on ? L.T("On") : L.T("Off"));
         b.VerticalAlignment = VerticalAlignment.Center;
         b.HorizontalAlignment = HorizontalAlignment.Right;
         return b;

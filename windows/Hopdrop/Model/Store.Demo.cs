@@ -77,12 +77,12 @@ public sealed partial class Store
         var now = DateTime.Now;
         _history =
         [
-            new() { Id = "h1", Outgoing = true, Title = "Holiday.zip", DeviceName = "My iPhone", Detail = "1.1 GB", How = "LAN", Date = now.AddMinutes(-2) },
-            new() { Id = "h2", IsText = true, Title = "“Door code is 4417”", Text = "Door code is 4417", DeviceName = "Pixel 9", Detail = "text", How = "LAN", Date = now.AddHours(-1) },
+            new() { Id = "h1", Outgoing = true, Title = "Holiday.zip", DeviceName = "My iPhone", Detail = "1.1 GB", How = L.T("LAN"), Date = now.AddMinutes(-2) },
+            new() { Id = "h2", IsText = true, Title = "“Door code is 4417”", Text = "Door code is 4417", DeviceName = "Pixel 9", Detail = L.T("text"), How = L.T("LAN"), Date = now.AddHours(-1) },
             new() { Id = "h3", Title = "Scan 0412.pdf", DeviceName = "Home PC", Detail = "3 MB", Folder = "Downloads", How = "Relay → Direct", Date = now.AddDays(-1) },
-            new() { Id = "h4", Outgoing = true, Title = "Signed contract", DeviceName = "MacBook Pro", Detail = "6 MB", How = "LAN", Date = now.AddDays(-1) },
-            new() { Id = "h5", Title = "3 photos", DeviceName = "Pixel 9", Detail = "14 MB", Folder = "Desktop", How = "LAN", Date = now.AddDays(-4) },
-            new() { Id = "h6", Outgoing = true, IsText = true, Title = "“meet at gate B12”", Text = "meet at gate B12", DeviceName = "My iPhone", Detail = "text", How = "Direct", Date = now.AddDays(-4) },
+            new() { Id = "h4", Outgoing = true, Title = "Signed contract", DeviceName = "MacBook Pro", Detail = "6 MB", How = L.T("LAN"), Date = now.AddDays(-1) },
+            new() { Id = "h5", Title = "3 photos", DeviceName = "Pixel 9", Detail = "14 MB", Folder = "Desktop", How = L.T("LAN"), Date = now.AddDays(-4) },
+            new() { Id = "h6", Outgoing = true, IsText = true, Title = "“meet at gate B12”", Text = "meet at gate B12", DeviceName = "My iPhone", Detail = L.T("text"), How = L.T("Direct"), Date = now.AddDays(-4) },
             new() { Id = "h7", Title = "Invoice-Nov.pdf", DeviceName = "Galaxy Tab", Detail = "1 MB", Folder = "Documents", How = "LocalSend", Date = now.AddDays(-7) },
         ];
         StartTicking();
@@ -131,7 +131,7 @@ public sealed partial class Store
             if (t.Progress >= 100)
             {
                 t.Done = true;
-                message = t.Outgoing ? $"{t.Title} landed on {NameOf(t.DeviceId)}" : $"{t.Title} arrived from {NameOf(t.DeviceId)}";
+                message = t.Outgoing ? L.F("%@ landed on %@", t.Title, NameOf(t.DeviceId)) : L.F("%@ arrived from %@", t.Title, NameOf(t.DeviceId));
                 Sound.Play(t.Outgoing ? Cue.Land : Cue.Received);
                 Record(t);
             }
@@ -279,11 +279,11 @@ public sealed partial class Store
         bool On(string id) => Devices[id].Reach != Reach.Offline;
         var sections = new List<(string, List<string>)>
         {
-            ("Pinned", all.Where(Pins.Contains).ToList()),
-            ("Paired", all.Where(id => !Pins.Contains(id) && Devices[id].Paired && On(id)).ToList()),
-            ("Recent", all.Where(id => !Pins.Contains(id) && !Devices[id].Paired && !Devices[id].Stranger && On(id)).ToList()),
-            ("Nearby", all.Where(id => !Pins.Contains(id) && Devices[id].Stranger && On(id)).ToList()),
-            ("Offline", all.Where(id => !Pins.Contains(id) && !On(id)).ToList()),
+            (L.T("Pinned"), all.Where(Pins.Contains).ToList()),
+            (L.T("Paired"), all.Where(id => !Pins.Contains(id) && Devices[id].Paired && On(id)).ToList()),
+            (L.T("Recent"), all.Where(id => !Pins.Contains(id) && !Devices[id].Paired && !Devices[id].Stranger && On(id)).ToList()),
+            (L.T("Nearby"), all.Where(id => !Pins.Contains(id) && Devices[id].Stranger && On(id)).ToList()),
+            (L.T("Offline"), all.Where(id => !Pins.Contains(id) && !On(id)).ToList()),
         };
         return sections.Select(s => (s.Item1, s.Item2.Where(Match).ToList())).Where(s => s.Item2.Count > 0).ToList();
     }

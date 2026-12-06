@@ -27,7 +27,7 @@ public sealed partial class Store
             next[peer.Id] = new Device
             {
                 Id = peer.Id, Name = peer.Name, Icon = IconOf(peer.Kind), Ring = slot.Ring, Angle = slot.Angle,
-                Kind = peer.LocalSend ? $"LocalSend · {LabelOf(peer.Kind)}" : LabelOf(peer.Kind),
+                Kind = peer.LocalSend ? L.F("LocalSend · %@", LabelOf(peer.Kind)) : LabelOf(peer.Kind),
                 Reach = Reach.Lan, Paired = peer.Paired, LocalSend = peer.LocalSend,
             };
         }
@@ -39,7 +39,7 @@ public sealed partial class Store
             {
                 Id = peer.Id, Name = peer.Name, Icon = IconOf(peer.Kind), Ring = Ring.Far,
                 Angle = CrowdLayout.FarSlots[(i + 3) % CrowdLayout.FarSlots.Length],
-                Kind = $"Far away · {LabelOf(peer.Kind)}", Reach = Reach.Direct, Paired = true,
+                Kind = L.F("Far away · %@", LabelOf(peer.Kind)), Reach = Reach.Direct, Paired = true,
             };
         }
         // Keep devices that are mid-transfer on the ring after they vanish.
@@ -75,13 +75,13 @@ public sealed partial class Store
                             f.Batch = (f.Batch ?? new Batch { Id = f.Id, Name = f.Title }) with { Paths = outcome.Saved ?? [] };
                         Record(f);
                         Sound.Play(f.Outgoing ? Cue.Land : Cue.Received);
-                        Say(f.Outgoing ? $"{f.Title} landed on {NameOf(f.DeviceId)}" : $"{f.Title} arrived from {NameOf(f.DeviceId)}");
+                        Say(f.Outgoing ? L.F("%@ landed on %@", f.Title, NameOf(f.DeviceId)) : L.F("%@ arrived from %@", f.Title, NameOf(f.DeviceId)));
                         break;
                     case "declined":
                         f.Failure = "Declined";
                         Unmark(f);
                         Sound.Play(Cue.Fail);
-                        Say($"{NameOf(f.DeviceId)} declined {f.Title}");
+                        Say(L.F("%@ declined %@", NameOf(f.DeviceId), f.Title));
                         break;
                     case "cancelled":
                         f.Failure = "Cancelled";
@@ -90,7 +90,7 @@ public sealed partial class Store
                         f.Failure = outcome.Message ?? "Failed";
                         Unmark(f);
                         Sound.Play(Cue.Fail);
-                        Say($"{f.Title} failed: {outcome.Message}");
+                        Say(L.F("%@ failed: %@", f.Title, outcome.Message));
                         break;
                 }
             }
@@ -111,11 +111,11 @@ public sealed partial class Store
                 var items = offer.Files.Take(5).Select(f => new Knock.Item(f.Path, Format.Bytes((long)f.Size))).ToList();
                 // Notes show what they say, so you know what you're accepting.
                 foreach (var t in offer.Texts.Take(3))
-                    items.Add(new Knock.Item("“" + (t.Length > 60 ? t[..60].ReplaceLineEndings(" ") + "…" : t.ReplaceLineEndings(" ")) + "”", "text"));
+                    items.Add(new Knock.Item("“" + (t.Length > 60 ? t[..60].ReplaceLineEndings(" ") + L.T("…") : t.ReplaceLineEndings(" ")) + "”", L.T("text")));
                 var count = offer.Files.Count + offer.Texts.Count;
                 var what = offer.Files.Count == 0
-                    ? (offer.Texts.Count == 1 ? "a note" : $"{offer.Texts.Count} notes")
-                    : $"{count} {(count == 1 ? "item" : "items")} · {Format.Bytes((long)offer.TotalBytes)}";
+                    ? (offer.Texts.Count == 1 ? L.T("a note") : L.F("%lld notes", offer.Texts.Count))
+                    : L.F("%lld items · %@", count, Format.Bytes((long)offer.TotalBytes));
                 Knock = new Knock
                 {
                     Id = offer.TransferId, DeviceName = offer.From.Name, Icon = IconOf(offer.From.Kind), Items = items,
@@ -148,10 +148,10 @@ public sealed partial class Store
                 new HistoryEntry
                 {
                     Id = text.Id.ToString(), IsText = true, Title = $"“{(text.Text.Length > 24 ? text.Text[..24] + "…" : text.Text)}”",
-                    Text = text.Text, DeviceName = text.From, Detail = "text", How = "LAN", Date = DateTime.Now,
+                    Text = text.Text, DeviceName = text.From, Detail = L.T("text"), How = L.T("LAN"), Date = DateTime.Now,
                 },
             }.Concat(History).ToList();
-            Say($"Text from {text.From}. Click it in History to copy.");
+            Say(L.F("Text from %@. Click it in History to copy.", text.From));
         }
     }
 
@@ -162,9 +162,9 @@ public sealed partial class Store
         Directory.CreateDirectory(folder.Path);
         Model.Answer(offer, true, folder.Path);
         if (offer.Files.Count > 0)
-            NoteFolder(offer.TransferId, offer, folder, offer.Files.Count == 1 ? offer.Files[0].Path : $"{offer.Files.Count} files");
+            NoteFolder(offer.TransferId, offer, folder, offer.Files.Count == 1 ? offer.Files[0].Path : L.F("%lld files", offer.Files.Count));
         Sound.Play(Cue.Accept);
-        Say($"Receiving from {offer.From.Name} into {folder.Label}");
+        Say(L.F("Receiving from %@ into %@", offer.From.Name, folder.Label));
     }
 
     /// <summary>Records where an incoming transfer is saved, on its flight (adding the flight if the sync hasn't).</summary>
@@ -197,7 +197,7 @@ public sealed partial class Store
         var peer = Model.Peers.FirstOrDefault(p => p.Id == d.Id) ?? Model.PairedDevices.FirstOrDefault(p => p.Id == d.Id);
         if (peer is null)
         {
-            Say($"{d.Name} isn’t reachable right now");
+            Say(L.F("%@ isn’t reachable right now", d.Name));
             return null;
         }
         var id = b.IsText
@@ -205,7 +205,7 @@ public sealed partial class Store
             : Model.Send(b.Paths, [], peer, b.Name);
         if (id is null)
         {
-            Say(b.Paths.Count == 0 && !b.IsText ? $"{b.Name} has no files on this PC to send" : $"Couldn’t start sending to {d.Name}");
+            Say(b.Paths.Count == 0 && !b.IsText ? L.F("%@ has no files on this PC to send", b.Name) : L.F("Couldn’t start sending to %@", d.Name));
             return null;
         }
         Flights.Add(new Flight { Id = id, DeviceId = d.Id, Outgoing = true, Title = b.Name, Meta = b.Meta, Batch = b, Progress = 0, Reach = d.Reach, Asking = 1 });
@@ -220,11 +220,11 @@ public sealed partial class Store
         Model.Answer(offer, accept, folder?.Path);
         if (accept && folder is not null)
         {
-            var files = k.Items.Where(i => i.Detail != "text").ToList();
+            var files = k.Items.Where(i => i.Detail != L.T("text")).ToList();
             if (files.Count > 0)
             {
                 // Answering already synced the core's new transfer into Flights.
-                NoteFolder(k.Id, offer, folder, files.Count == 1 ? files[0].Name : $"{offer.Files.Count} files");
+                NoteFolder(k.Id, offer, folder, files.Count == 1 ? files[0].Name : L.F("%lld files", offer.Files.Count));
                 OpenDetail(k.Id);
             }
         }
@@ -307,7 +307,7 @@ public sealed partial class Store
             RxInput = "";
             LiveReply = null;
             Sound.Play(Cue.Paired);
-            Say($"Paired with {peer.Name}. Files can now go both ways.");
+            Say(L.F("Paired with %@. Files can now go both ways.", peer.Name));
         }
         catch (CoreException e) { Sound.Play(Cue.Fail); Say(e.Sentence); }
         poll.Stop();
@@ -335,7 +335,7 @@ public sealed partial class Store
         {
             Model.AcceptReply(ReplyInput.Trim());
             ReplyInput = "";
-            Say("Reaching out to them…");
+            Say(L.T("Reaching out to them…"));
         }
         catch (CoreException e) { Say(e.Sentence); }
     }
@@ -351,9 +351,9 @@ public sealed partial class Store
             Lane = Lane.Log;
             if (Pocket is not null) _sendAfterPairing = request.Peer.Id;
             Sound.Play(Cue.Paired);
-            Say($"{request.Peer.Name} joined your orbit");
+            Say(L.F("%@ joined your orbit", request.Peer.Name));
         }
-        else Say("Not paired. The code is now void.");
+        else Say(L.T("Not paired. The code is now void."));
     }
 
     /// <summary>
@@ -408,9 +408,9 @@ public sealed partial class Store
         DeviceKind.Iphone => "iPhone",
         DeviceKind.Ipad => "iPad",
         DeviceKind.AndroidPhone => "Android",
-        DeviceKind.AndroidTablet => "Android tablet",
+        DeviceKind.AndroidTablet => L.T("Android tablet"),
         DeviceKind.WindowsPc => "Windows",
         DeviceKind.Linux => "Linux",
-        _ => "Device",
+        _ => L.T("Device"),
     };
 }

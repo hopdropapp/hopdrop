@@ -49,11 +49,13 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Title = "Hopdrop";
         var settings = AppSettings.Load();
+        // The language is picked once, at launch, as on macOS.
+        L.Use(settings.Language);
+        Title = L.T("Hopdrop");
         _model = new AppModel(DispatcherQueue);
         _model.Prepare(settings.Core);
-        _s = new Store(settings, _model, DispatcherQueue);
+        _s = new Store(settings, _model, DispatcherQueue) { Restart = () => _ = QuitAsync(restart: true) };
         Platform.Hwnd = WindowNative.GetWindowHandle(this);
 
         ReadSystem();
@@ -197,7 +199,9 @@ public sealed partial class MainWindow : Window
         _dock.Render();
         _overlays.Render();
         if (_s.Flipped != _flippedShown) Flip(_s.Flipped);
-        _tray?.SetTip("Hopdrop" + (_s.LiveFlights.Count > 0 ? $" · {_s.LiveFlights.Count} in flight" : "") + " — click to open, right-click for more");
+        _tray?.SetTip(_s.LiveFlights.Count > 0
+            ? L.F("Hopdrop · %lld in flight — click to open, right-click for more", _s.LiveFlights.Count)
+            : L.T("Hopdrop — click to open, right-click for more"));
         _quick?.Render();
     }
 
@@ -409,8 +413,8 @@ public sealed partial class MainWindow : Window
             {
                 _s.Settings.TrayTold = true;
                 _s.Settings.Save();
-                Notifications.Show("Hopdrop is still running",
-                    "Transfers keep going and nearby devices can still reach you. To quit, right-click Hopdrop in the system tray.");
+                Notifications.Show(L.T("Hopdrop is still running"),
+                    L.T("Transfers keep going and nearby devices can still reach you. To quit, right-click Hopdrop in the system tray."));
             }
             return;
         }
@@ -432,7 +436,8 @@ public sealed partial class MainWindow : Window
         _quick.ShowAt(x, y);
     }
 
-    public async Task QuitAsync()
+    /// <summary>Stops the core and exits; with <paramref name="restart"/>, opens Hopdrop again right after.</summary>
+    public async Task QuitAsync(bool restart = false)
     {
         if (_quitting) return;
         _quitting = true;
@@ -443,6 +448,13 @@ public sealed partial class MainWindow : Window
         try { await _model.StopAsync().WaitAsync(TimeSpan.FromSeconds(3)); }
         catch { }
         Notifications.Unregister();
+        if (restart && Environment.ProcessPath is { } exe)
+        {
+            // Let the new process be the one instance instead of handing over to this one.
+            Microsoft.Windows.AppLifecycle.AppInstance.GetCurrent().UnregisterKey();
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false }); }
+            catch (Exception e) { Log.Write($"restart: {e.Message}"); }
+        }
         Application.Current.Exit();
     }
 

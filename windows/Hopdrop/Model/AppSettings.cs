@@ -23,23 +23,23 @@ public static class SettingLabels
 
     public static string Summary(this CongestionControl c) => c switch
     {
-        CongestionControl.Bbr => "Fast and fair. Recommended.",
-        CongestionControl.Cubic => "Gentle. For old routers.",
-        _ => "Fixed rate, ignores loss. Can slow others.",
+        CongestionControl.Bbr => L.T("Fast and fair. Recommended."),
+        CongestionControl.Cubic => L.T("Gentle. For old routers."),
+        _ => L.T("Fixed rate, ignores loss. Can slow others."),
     };
 
     public static string Label(this DeviceVisibility v) => v switch
     {
-        DeviceVisibility.Everyone => "Visible to everyone",
-        DeviceVisibility.MyDevices => "Paired devices only",
-        _ => "Hidden",
+        DeviceVisibility.Everyone => L.T("Visible to everyone"),
+        DeviceVisibility.MyDevices => L.T("Paired devices only"),
+        _ => L.T("Hidden"),
     };
 
     public static string Summary(this DeviceVisibility v) => v switch
     {
-        DeviceVisibility.Everyone => "Anyone nearby can send to you",
-        DeviceVisibility.MyDevices => "Only your paired devices see you",
-        _ => "No one can find this PC",
+        DeviceVisibility.Everyone => L.T("Anyone nearby can send to you"),
+        DeviceVisibility.MyDevices => L.T("Only your paired devices see you"),
+        _ => L.T("No one can find this PC"),
     };
 }
 
@@ -58,28 +58,13 @@ public sealed record SavedFolder(string Path)
             if (p.StartsWith(Home, StringComparison.OrdinalIgnoreCase))
             {
                 var rest = p[Home.Length..].Trim('\\');
-                return rest.Length == 0 ? "Home" : rest;
+                return rest.Length == 0 ? L.T("Home") : rest;
             }
             return System.IO.Path.GetFileName(p) is { Length: > 0 } n ? n : p;
         }
     }
 
     public static SavedFolder Downloads => new(Platform.DownloadsFolder);
-}
-
-public static class Languages
-{
-    /// <summary>The languages Hopdrop lists, by their own names.</summary>
-    public static readonly (string Code, string Name)[] All =
-    [
-        ("en", "English"), ("id", "Bahasa Indonesia"), ("ms", "Bahasa Melayu"), ("cs", "Čeština"), ("da", "Dansk"),
-        ("de", "Deutsch"), ("es-ES", "Español (España)"), ("es-419", "Español (Latinoamérica)"), ("fr", "Français"),
-        ("it", "Italiano"), ("hu", "Magyar"), ("nl", "Nederlands"), ("nb", "Norsk"), ("pl", "Polski"),
-        ("pt-BR", "Português (Brasil)"), ("pt-PT", "Português (Portugal)"), ("ro", "Română"), ("fi", "Suomi"),
-        ("sv", "Svenska"), ("vi", "Tiếng Việt"), ("tr", "Türkçe"), ("el", "Ελληνικά"), ("bg", "Български"),
-        ("ru", "Русский"), ("uk", "Українська"), ("ar", "العربية"), ("th", "ไทย"), ("ja", "日本語"), ("ko", "한국어"),
-        ("zh-Hans", "简体中文"), ("zh-Hant", "繁體中文"),
-    ];
 }
 
 /// <summary>
@@ -138,10 +123,10 @@ public sealed class AppSettings
 
     [JsonIgnore]
     public string LanguageName =>
-        Language is null ? "Follow System" : Languages.All.FirstOrDefault(l => l.Code == Language).Name ?? "English";
+        L.NameOf(Language);
 
     [JsonIgnore]
-    public string UploadText => UploadLimit >= 100 ? "No limit" : $"{(int)UploadLimit} MB/s";
+    public string UploadText => UploadLimit >= 100 ? L.T("No limit") : $"{(int)UploadLimit} MB/s";
 
     /// <summary>Puts a folder first in the recent list.</summary>
     public void Remember(SavedFolder f) =>
