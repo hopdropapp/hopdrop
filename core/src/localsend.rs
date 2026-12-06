@@ -726,6 +726,28 @@ fn multicast_socket() -> Result<UdpSocket, CoreError> {
     Ok(UdpSocket::from_std(sock.into())?)
 }
 
+/// Sends to the LocalSend group from each interface on the local network.
+/// Left to the routing table it would leave by the default route, which may
+/// be a VPN or a proxy's TUN, and no one nearby would hear it.
+async fn multicast(udp: &UdpSocket, bytes: &[u8]) {
+    let mut sent = false;
+    for ip in net::lan_ipv4s() {
+        match send_from(ip, bytes) {
+            Ok(()) => sent = true,
+            Err(e) => tracing::debug!(%ip, error = %e, "could not announce to LocalSend apps"),
+        }
+    }
+    if !sent {
+        let _ = udp.send_to(bytes, (GROUP, PORT)).await;
+    }
+}
+
+fn send_from(ip: Ipv4Addr, bytes: &[u8]) -> std::io::Result<()> {
+    let sock = std::net::UdpSocket::bind((ip, 0))?;
+    socket2::SockRef::from(&sock).set_multicast_if_v4(&ip)?;
+    sock.send_to(bytes, (GROUP, PORT)).map(|_| ())
+}
+
 async fn listen(ls: Arc<LocalSend>, udp: Arc<UdpSocket>) {
     let mut buf = vec![0u8; 64 * 1024];
     loop {
@@ -764,7 +786,7 @@ async fn listen(ls: Arc<LocalSend>, udp: Arc<UdpSocket>) {
                 if !ok {
                     let reply = ls.my_info(&shared, Some(false));
                     if let Ok(bytes) = serde_json::to_vec(&reply) {
-                        let _ = udp.send_to(&bytes, (GROUP, PORT)).await;
+                        multicast(&udp, &bytes).await;
                     }
                 }
             });
@@ -779,7 +801,7 @@ async fn announce(ls: Arc<LocalSend>, udp: Arc<UdpSocket>) {
             if shared.accepts_strangers()
                 && let Ok(bytes) = serde_json::to_vec(&ls.my_info(&shared, Some(true)))
             {
-                let _ = udp.send_to(&bytes, (GROUP, PORT)).await;
+                multicast(&udp, &bytes).await;
             }
         }
         ls.forget_stale();

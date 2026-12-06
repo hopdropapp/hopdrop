@@ -44,3 +44,9 @@ release builds Windows.
 | Windows SDK target (`TargetFramework`) | 10.0.26100 | 10.0.28000 | The .NET SDK doesn't accept 10.0.28000 as a target platform version yet (NETSDK1140). `Microsoft.Windows.SDK.BuildTools` is on the newest. |
 | `matchit` (Rust, through axum) | 0.8.4 | 0.8.6 | axum pins it exactly. |
 | `generic-array` (Rust, through the crypto crates) | 0.14.7 | 0.14.9 | Pinned upstream. |
+
+## Patched
+
+| What | Patched copy of | Why |
+| --- | --- | --- |
+| `iroh-mdns-address-lookup` | 0.6.1, in `vendor/` | Upstream can't send mDNS on chosen interfaces, so a VPN or TUN on the default route hides devices nearby. When updating iroh, check upstream for the option and drop the copy if it's there ([HOPDROP.md](vendor/iroh-mdns-address-lookup/HOPDROP.md)); otherwise re-apply the change to the new version. |

@@ -18,18 +18,33 @@ use crate::model::Congestion;
 
 // ---- VPN bypass ----
 
+/// Interfaces on the local network: up, with IPv4, and not a loopback, a
+/// VPN or a proxy's TUN (those are often the default route, too).
+fn lan_interfaces() -> Vec<netdev::Interface> {
+    use netdev::interface::types::InterfaceType as T;
+    netdev::get_interfaces()
+        .into_iter()
+        .filter(|i| i.is_up() && i.is_running() && !i.is_loopback() && !i.is_tun() && !i.is_point_to_point())
+        .filter(|i| !matches!(i.if_type, T::Tunnel | T::ProprietaryVirtual | T::Ppp | T::Slip))
+        .filter(|i| !looks_like_tunnel(&i.name))
+        .filter(|i| !i.ipv4.is_empty())
+        .collect()
+}
+
 /// The IPv4 address of the physical interface with the default gateway,
 /// skipping tunnels, so a socket bound to it goes around a VPN.
 pub fn physical_ipv4() -> Option<Ipv4Addr> {
-    let mut candidates: Vec<_> = netdev::get_interfaces()
-        .into_iter()
-        .filter(|i| i.is_up() && i.is_running() && !i.is_loopback() && !i.is_tun() && !i.is_point_to_point())
-        .filter(|i| !looks_like_tunnel(&i.name))
-        .filter(|i| !i.ipv4.is_empty())
-        .collect();
+    let mut candidates = lan_interfaces();
     // Prefer the one with a gateway, then wired over wireless, by index.
     candidates.sort_by_key(|i| (i.gateway.is_none(), !i.is_physical(), i.index));
     candidates.first().and_then(|i| i.ipv4.iter().map(|n| n.addr()).find(|a| !a.is_link_local()))
+}
+
+/// This machine's IPv4 addresses on the local network, to send multicast
+/// from (mDNS, LocalSend). Left to the default route, multicast goes into a
+/// VPN or TUN that has taken it, and no one nearby hears it.
+pub fn lan_ipv4s() -> Vec<Ipv4Addr> {
+    lan_interfaces().iter().flat_map(|i| i.ipv4.iter().map(|n| n.addr())).collect()
 }
 
 fn looks_like_tunnel(name: &str) -> bool {

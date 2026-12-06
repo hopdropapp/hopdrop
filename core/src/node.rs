@@ -195,7 +195,13 @@ impl Node {
         }
         let endpoint = builder.bind().await.map_err(CoreError::net)?;
 
-        let mdns = MdnsAddressLookup::builder().service_name(SERVICE).build(endpoint.id()).map_err(CoreError::net)?;
+        // On the local network's interfaces, not the default route's: that
+        // may be a VPN or a proxy's TUN, where no one nearby hears it.
+        let mdns = MdnsAddressLookup::builder()
+            .service_name(SERVICE)
+            .multicast_interfaces_v4(net::lan_ipv4s)
+            .build(endpoint.id())
+            .map_err(CoreError::net)?;
         endpoint.address_lookup().map_err(CoreError::net)?.add(mdns.clone());
 
         let trust = TrustStore::load(&dir);
