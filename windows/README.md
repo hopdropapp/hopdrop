@@ -1,6 +1,6 @@
 # Hopdrop for Windows
 
-WinUI 3 on .NET 11, following the Windows artboard of the design canvas
+WinUI 3 on .NET 10, following the Windows artboard of the design canvas
 (“Windows (WinUI 3) 可交互原型”).
 
 ## Run

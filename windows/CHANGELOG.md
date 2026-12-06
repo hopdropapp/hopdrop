@@ -5,7 +5,6 @@ platforms'. A release takes its notes from the section named after its version.
 
 ## 0.1.4
 
-- Runs on .NET 11.
 - The installer's Simplified and Traditional Chinese now come with Inno Setup itself.
 
 ## 0.1.3
