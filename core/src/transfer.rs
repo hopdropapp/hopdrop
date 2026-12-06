@@ -34,6 +34,15 @@ pub(crate) const CLOSE_REFUSED: VarInt = VarInt::from_u32(2);
 
 /// How long a person has to answer an offer.
 pub(crate) const ANSWER_TIMEOUT: Duration = Duration::from_secs(10 * 60);
+/// With relay fallback off: how long a transfer waits for a direct path
+/// before it gives up. Hole punching usually takes a second or two.
+const DIRECT_WAIT: Duration = Duration::from_secs(20);
+/// Shown when no direct path came and data may not use the relay.
+pub(crate) const NO_DIRECT: &str = "No direct path to them. Turn on Relay fallback to send through the relay.";
+/// Shown to the sender when the other side takes data only directly.
+pub(crate) const THEY_WANT_DIRECT: &str = "They only take direct connections, and there’s no direct path to them.";
+/// Close reason for that.
+const DIRECT_ONLY: &[u8] = b"direct only";
 /// Progress events are sent at most this often.
 const PROGRESS_EVERY: Duration = Duration::from_millis(100);
 pub(crate) const CHUNK: usize = 256 * 1024;
@@ -88,6 +97,23 @@ pub(crate) fn route(conn: &Connection) -> Route {
         }
     }
     Route::Unknown
+}
+
+/// With relay fallback off, returns once the connection runs over a direct
+/// path, waiting while the hole punch finishes or a lost path comes back.
+/// Data never goes through the relay then; only the few bytes that set the
+/// connection up do.
+pub(crate) async fn until_direct(shared: &Shared, conn: &Connection) -> Step<()> {
+    let mut waited = Duration::ZERO;
+    while !shared.settings.read().unwrap().relay_fallback && route(conn) == Route::Relay {
+        if waited >= DIRECT_WAIT {
+            return Err(NO_DIRECT.into());
+        }
+        let step = Duration::from_millis(100);
+        tokio::time::sleep(step).await;
+        waited += step;
+    }
+    Ok(())
 }
 
 /// Sends throttled progress events.
@@ -152,6 +178,11 @@ type Step<T> = Result<T, String>;
 
 fn s(e: impl std::fmt::Display) -> String {
     e.to_string()
+}
+
+/// Whether the other side closed the connection with this reason.
+fn closed_with(conn: &Connection, reason: &[u8]) -> bool {
+    matches!(conn.close_reason(), Some(ConnectionError::ApplicationClosed(ApplicationClose { reason: r, .. })) if r.as_ref() == reason)
 }
 
 fn cancelled_by_peer(conn: &Connection) -> bool {
@@ -227,9 +258,14 @@ async fn run_send(
     transfer_id: &str,
     control: &Control,
 ) -> Step<TransferOutcome> {
+    until_direct(shared, conn).await?;
     let (mut send, mut recv) = conn.open_bi().await.map_err(s)?;
     write_frame(&mut send, offer).await.map_err(s)?;
-    let answer: Answer = read_frame(&mut recv).await.map_err(s)?;
+    let answer: Answer = match read_frame(&mut recv).await {
+        Ok(a) => a,
+        Err(_) if closed_with(conn, DIRECT_ONLY) => return Err(THEY_WANT_DIRECT.into()),
+        Err(e) => return Err(s(e)),
+    };
     if answer == Answer::Decline {
         conn.close(CLOSE_DONE, b"declined");
         return Ok(TransferOutcome::Declined);
@@ -242,6 +278,7 @@ async fn run_send(
         let mut left = src.wire.size;
         while left > 0 {
             control.while_paused().await;
+            until_direct(shared, conn).await?;
             let want = buf.len().min(left as usize);
             let n = file.read(&mut buf[..want]).await.map_err(s)?;
             if n == 0 {
@@ -285,6 +322,11 @@ impl ProtocolHandler for Inbox {
             && (!settings.local_only || route(&conn) == Route::Lan);
         if !allowed {
             conn.close(CLOSE_REFUSED, b"not accepting");
+            return Ok(());
+        }
+        // Our own rule too: with relay fallback off, nothing comes in through the relay.
+        if until_direct(shared, &conn).await.is_err() {
+            conn.close(CLOSE_REFUSED, DIRECT_ONLY);
             return Ok(());
         }
         let (mut send, mut recv) = conn.accept_bi().await?;
@@ -386,7 +428,7 @@ async fn receive(
     for (file, rel) in offer.files.iter().zip(rels) {
         let target = place.target(rel);
         let part = part_path(&target);
-        let result = receive_file(recv, &target, &part, file.size, &mut buf, &mut meter, control).await;
+        let result = receive_file(shared, conn, recv, &target, &part, file.size, &mut buf, &mut meter, control).await;
         if let Err(e) = result {
             let _ = tokio::fs::remove_file(&part).await;
             return Err(e);
@@ -404,7 +446,10 @@ pub(crate) fn part_path(target: &Path) -> PathBuf {
     target.with_file_name(name)
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn receive_file(
+    shared: &Shared,
+    conn: &Connection,
     recv: &mut RecvStream,
     target: &Path,
     part: &Path,
@@ -421,6 +466,7 @@ async fn receive_file(
     while left > 0 {
         // Not reading holds the sender back through flow control.
         control.while_paused().await;
+        until_direct(shared, conn).await?;
         let want = buf.len().min(left as usize);
         let n = recv.read(&mut buf[..want]).await.map_err(s)?.ok_or("the sender stopped early")?;
         out.write_all(&buf[..n]).await.map_err(s)?;
@@ -468,6 +514,20 @@ mod tests {
         fn paired(&self, _: Peer) {}
     }
 
+    #[test]
+    fn relay_mode_takes_only_web_urls() {
+        use crate::node::relay_mode;
+        use iroh::RelayMode;
+        let mode = |urls: &[&str]| relay_mode(&urls.iter().map(|u| u.to_string()).collect::<Vec<_>>());
+        assert!(matches!(mode(&[]), RelayMode::Default));
+        assert!(matches!(mode(&["  "]), RelayMode::Default));
+        assert!(matches!(mode(&["relay.example.com", "ftp://relay.example.com"]), RelayMode::Default));
+        match mode(&["https://sh.example.com", "bad", "https://fra.example.com"]) {
+            RelayMode::Custom(map) => assert_eq!(map.len(), 2),
+            _ => panic!("expected our two relays"),
+        }
+    }
+
     async fn node(dir: &Path, name: &str) -> (Arc<Node>, mpsc::UnboundedReceiver<Event>) {
         let (tx, rx) = mpsc::unbounded_channel();
         let config = NodeConfig {
@@ -475,6 +535,8 @@ mod tests {
             device_kind: DeviceKind::Mac,
             data_dir: dir.join(name).to_string_lossy().into_owned(),
             settings: NetworkSettings {
+                // Loopback only: no relays, nothing leaves the machine.
+                local_only: true,
                 relay_fallback: false,
                 port_mapping: false,
                 local_send: false,

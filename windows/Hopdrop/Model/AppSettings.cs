@@ -96,6 +96,8 @@ public sealed class AppSettings
     // Network
     public ReachMode Reach { get; set; } = ReachMode.Everywhere;
     public bool RelayFallback { get; set; } = true;
+    /// <summary>Relays of your own ("https://relay.example.com"); empty for n0's public ones.</summary>
+    public List<string> RelayUrls { get; set; } = [];
     public bool BypassVpn { get; set; } = true;
     public bool PortMapping { get; set; } = true;
     public bool LocalSend { get; set; } = true;
@@ -152,6 +154,7 @@ public sealed class AppSettings
         },
         LocalOnly = Reach == ReachMode.LocalOnly,
         RelayFallback = RelayFallback,
+        RelayUrls = RelayUrls.ToList(),
         BypassVpn = BypassVpn,
         PortMapping = PortMapping,
         LocalSend = LocalSend,

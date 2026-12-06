@@ -337,8 +337,15 @@ private struct NetworkSettings: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            SettingsRow(label: "Public relay fallback", detail: "n0’s free relay, only if direct fails", dimmed: s.reach == .localOnly) {
-                ThemedSwitch(label: "Public relay fallback", isOn: $s.relayFallback, disabled: s.reach == .localOnly)
+            SettingsRow(label: "Relay servers",
+                        detail: s.relayURLs.isEmpty ? "n0’s free public relays" : "Yours. Each device uses the closest one.",
+                        dimmed: s.reach == .localOnly) {
+                RelayField()
+                    .frame(width: 246)
+                    .disabled(s.reach == .localOnly)
+            }
+            SettingsRow(label: "Relay fallback", detail: "Send data through the relay when there’s no direct path", dimmed: s.reach == .localOnly) {
+                ThemedSwitch(label: "Relay fallback", isOn: $s.relayFallback, disabled: s.reach == .localOnly)
             }
             SettingsRow(label: "Bypass VPN / TUN", detail: "Use the physical network") {
                 ThemedSwitch(label: "Bypass VPN / TUN", isOn: $s.bypassVPN)
@@ -350,9 +357,43 @@ private struct NetworkSettings: View {
                 ThemedSwitch(label: "LocalSend compatibility", isOn: $s.localSend)
             }
         }
-        Small("No servers to run, ours or yours. Discovery uses mDNS and the public Mainline DHT, NAT checks use public STUN, and the only relays are n0’s free public ones.")
+        Small("No servers to run, ours or yours. Devices find each other with mDNS and the public Mainline DHT. The relay tells each device its public address and helps punch through NATs; with Relay fallback off, it never carries your files.")
             .padding(.horizontal, 2)
             .padding(.top, 4)
+    }
+}
+
+/// Relay addresses of your own, separated by commas or spaces; empty for
+/// n0's. Taken on Return. With several, each device homes on the closest.
+private struct RelayField: View {
+    @Environment(Store.self) private var store
+    @State private var draft = ""
+
+    var body: some View {
+        ThemedField(placeholder: "n0 public relays", text: $draft, mono: true) { commit() }
+            .onAppear { draft = store.settings.relayURLs.joined(separator: ", ") }
+    }
+
+    private func commit() {
+        let s = store.settings
+        var urls: [String] = []
+        for part in draft.split(whereSeparator: { $0 == "," || $0 == ";" || $0.isWhitespace }) where !urls.contains(String(part)) {
+            urls.append(String(part))
+        }
+        guard urls != s.relayURLs else { return }
+        if urls.isEmpty {
+            s.relayURLs = []
+            return store.say("Back to n0’s public relays")
+        }
+        let isRelay = { (u: String) -> Bool in
+            guard let url = URL(string: u), let scheme = url.scheme, ["https", "http"].contains(scheme) else { return false }
+            return url.host() != nil
+        }
+        if let bad = urls.first(where: { !isRelay($0) }) {
+            return store.say("\(bad) isn’t a relay address. It starts with https://")
+        }
+        s.relayURLs = urls
+        store.say("Using \(urls.count) relays of your own")
     }
 }
 

@@ -52,7 +52,7 @@ final class AppModel {
     var receiveFolder: URL = URL.downloadsDirectory.resolvingSymlinksInPath()
     /// What the node runs with. Change it through `update(_:)`.
     private(set) var settings = NetworkSettings(
-        visibility: .everyone, localOnly: false, relayFallback: true, bypassVpn: false, portMapping: true,
+        visibility: .everyone, localOnly: false, relayFallback: true, relayUrls: [], bypassVpn: false, portMapping: true,
         localSend: true, congestion: .bbr, circuitBreaker: true, uploadLimit: 0
     )
 
@@ -157,7 +157,8 @@ final class AppModel {
         let old = settings
         settings = new
         guard let node else { return }
-        let needsRestart = old.localOnly != new.localOnly || old.relayFallback != new.relayFallback
+        // Relay fallback applies at once; other relays take a new endpoint.
+        let needsRestart = old.localOnly != new.localOnly || old.relayUrls != new.relayUrls
             || old.bypassVpn != new.bypassVpn || old.portMapping != new.portMapping
             || old.congestion != new.congestion || old.circuitBreaker != new.circuitBreaker
             || (new.congestion == .brutal && old.uploadLimit != new.uploadLimit)

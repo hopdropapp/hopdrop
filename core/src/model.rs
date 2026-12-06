@@ -87,8 +87,16 @@ pub struct NetworkSettings {
     pub visibility: Visibility,
     /// Only reach devices on the local network: no relays, no DHT, no codes.
     pub local_only: bool,
-    /// Fall back to n0's free public relays when a direct path can't be made.
+    /// Let file data go through the relay when no direct path can be made.
+    /// The relay is used either way to find each other's addresses and to
+    /// punch through NATs; with this off, data waits for a direct path and
+    /// the transfer fails if none comes. Applies at once.
     pub relay_fallback: bool,
+    /// Relays of your own ("https://relay.example.com"), used instead of
+    /// n0's free public ones; empty for those. With several, each device
+    /// measures them all and homes on the closest. Takes a restart.
+    #[uniffi(default = [])]
+    pub relay_urls: Vec<String>,
     /// Bind to the physical network interface so traffic skips a VPN.
     pub bypass_vpn: bool,
     /// Ask the router for a port mapping (UPnP, PCP, NAT-PMP).
@@ -109,6 +117,7 @@ impl Default for NetworkSettings {
             visibility: Visibility::Everyone,
             local_only: false,
             relay_fallback: true,
+            relay_urls: Vec::new(),
             bypass_vpn: false,
             port_mapping: true,
             local_send: true,

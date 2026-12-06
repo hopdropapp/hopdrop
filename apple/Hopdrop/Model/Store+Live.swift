@@ -75,7 +75,8 @@ extension Store {
                     f.failure = String(localized: "Cancelled", comment: "A transfer that was stopped")
                     f.cancelled = true
                 case .failed(let message):
-                    f.failure = message
+                    // The core's sentences have translations in the catalog.
+                    f.failure = Bundle.main.localizedString(forKey: message, value: message, table: nil)
                     say("\(f.title) failed: \(message)")
                 }
             }

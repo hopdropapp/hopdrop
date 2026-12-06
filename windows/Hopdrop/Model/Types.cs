@@ -113,7 +113,7 @@ public sealed record Flight
     };
 
     /// <summary>The reason, when it is more than the title.</summary>
-    public string? FailureDetail => Failure is null or "Declined" or "Cancelled" or "Failed" ? null : Failure;
+    public string? FailureDetail => Failure is null or "Declined" or "Cancelled" or "Failed" ? null : L.T(Failure);
 }
 
 /// <summary>One record in History.</summary>

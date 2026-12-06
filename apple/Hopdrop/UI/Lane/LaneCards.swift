@@ -767,7 +767,7 @@ struct TransferCard: View {
 
     private func path(_ f: Flight, _ name: String) -> String {
         if f.asking > 0 { return String(localized: "Waiting for \(name) to accept on their screen") }
-        guard store.demo else { return f.reach == .relay ? String(localized: "Relay · n0 public") : "LAN · QUIC" }
+        guard store.demo else { return f.reach == .relay ? store.relayLabel : "LAN · QUIC" }
         switch f.reach {
         case .lan: return "LAN · 192.168.1.23 · QUIC"
         case .direct: return "Direct · IPv6 240e:3a1::9c · hole punched"

@@ -92,7 +92,7 @@ struct StageView: View {
         let p = theme.palette
         return HStack(spacing: 6) {
             Image(systemName: "cloud").foregroundStyle(p.warnFg)
-            Text("Relay · n0 public").foregroundStyle(p.warnFg)
+            Text(verbatim: store.relayLabel).foregroundStyle(p.warnFg)
         }
         .font(.system(size: 11.5, weight: .semibold))
         .padding(.horizontal, 10)

@@ -371,6 +371,11 @@ final class Store {
 
     // MARK: Messages
 
+    /// "Relay · n0 public", or "Relay · yours" with relays of your own.
+    var relayLabel: String {
+        settings.relayURLs.isEmpty ? String(localized: "Relay · n0 public") : String(localized: "Relay · yours")
+    }
+
     func say(_ text: LocalizedStringResource) {
         toastTask?.cancel()
         toast = String(localized: text)
@@ -443,7 +448,7 @@ final class Store {
         } else if liveFlights.contains(where: { $0.reach == .relay }) {
             parts.append(String(localized: "Using public relay"))
         } else if !settings.relayFallback {
-            parts.append(String(localized: "No relay"))
+            parts.append(String(localized: "Direct only"))
         }
         if !liveFlights.isEmpty { parts.append(String(localized: "\(liveFlights.count) in flight")) }
         let n = visibleCount
@@ -620,7 +625,7 @@ final class Store {
             return say("\(d.name) is outside this network. Switch Reach to Everywhere.")
         }
         if settings.reach == .everywhere && !settings.relayFallback && d.reach == .relay {
-            return say("\(d.name) can only be reached through a relay. Turn on Public relay fallback.")
+            return say("\(d.name) can only be reached through a relay. Turn on Relay fallback.")
         }
         guard let b = override ?? pocket else {
             if let running = flights.first(where: { $0.deviceID == id && !$0.done }) {

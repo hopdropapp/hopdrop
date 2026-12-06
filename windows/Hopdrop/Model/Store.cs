@@ -272,7 +272,7 @@ public sealed partial class Store
             var parts = new List<string>();
             if (Settings.Reach == ReachMode.LocalOnly) parts.Add(L.T("This Wi‑Fi only"));
             else if (LiveFlights.Any(f => f.Reach == Reach.Relay)) parts.Add(L.T("Using public relay"));
-            else if (!Settings.RelayFallback) parts.Add(L.T("No relay"));
+            else if (!Settings.RelayFallback) parts.Add(L.T("Direct only"));
             if (LiveFlights.Count > 0) parts.Add(L.F("%lld in flight", LiveFlights.Count));
             var n = VisibleCount;
             parts.Add(L.F("%lld devices around", n));
@@ -280,6 +280,9 @@ public sealed partial class Store
             return string.Join(" · ", parts);
         }
     }
+
+    /// <summary>"Relay · n0 public", or "Relay · yours" with relays of your own.</summary>
+    public string RelayLabel => Settings.RelayUrls.Count > 0 ? L.T("Relay · yours") : L.T("Relay · n0 public");
 
     public string DeviceName => Demo ? "Surface Laptop" : Model.DeviceName;
 
@@ -493,7 +496,7 @@ public sealed partial class Store
         if (Settings.Reach == ReachMode.LocalOnly && d.Ring == Ring.Far) { Say(L.F("%@ is outside this network. Switch Reach to Everywhere.", d.Name)); return; }
         if (Settings.Reach == ReachMode.Everywhere && !Settings.RelayFallback && d.Reach == Reach.Relay)
         {
-            Say(L.F("%@ can only be reached through a relay. Turn on Public relay fallback.", d.Name));
+            Say(L.F("%@ can only be reached through a relay. Turn on Relay fallback.", d.Name));
             return;
         }
         var b = batch ?? Pocket;

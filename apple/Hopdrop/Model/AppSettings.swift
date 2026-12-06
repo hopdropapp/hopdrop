@@ -103,7 +103,11 @@ final class AppSettings {
     var autoAcceptPaired: Bool { didSet { save(autoAcceptPaired, "autoAccept") } }
 
     var reach: ReachMode { didSet { save(reach.rawValue, "reach") } }
+    /// Let file data go through the relay when there's no direct path. The
+    /// relay helps find addresses and punch through NATs either way.
     var relayFallback: Bool { didSet { save(relayFallback, "relay") } }
+    /// Relays of your own ("https://relay.example.com"); empty for n0's public ones.
+    var relayURLs: [String] { didSet { save(relayURLs, "relays") } }
     var bypassVPN: Bool { didSet { save(bypassVPN, "bypassVPN") } }
     var portMapping: Bool { didSet { save(portMapping, "upnp") } }
     var localSend: Bool { didSet { save(localSend, "localSend") } }
@@ -137,6 +141,7 @@ final class AppSettings {
         autoAcceptPaired = bool("autoAccept", true)
         reach = defaults.string(forKey: "settings.reach").flatMap(ReachMode.init(rawValue:)) ?? .everywhere
         relayFallback = bool("relay", true)
+        relayURLs = defaults.stringArray(forKey: "settings.relays") ?? []
         bypassVPN = bool("bypassVPN", true)
         portMapping = bool("upnp", true)
         localSend = bool("localSend", true)
@@ -211,6 +216,7 @@ extension AppSettings {
             visibility: visibility.core,
             localOnly: reach == .localOnly,
             relayFallback: relayFallback,
+            relayUrls: relayURLs,
             bypassVpn: bypassVPN,
             portMapping: portMapping,
             localSend: localSend,

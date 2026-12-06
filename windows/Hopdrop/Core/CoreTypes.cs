@@ -55,7 +55,11 @@ public sealed record NetworkSettings
 {
     public CoreVisibility Visibility { get; init; } = CoreVisibility.Everyone;
     public bool LocalOnly { get; init; }
+    /// <summary>Let file data go through the relay when no direct path can be made. The relay
+    /// still helps find addresses and punch through NATs either way.</summary>
     public bool RelayFallback { get; init; } = true;
+    /// <summary>Relays of your own instead of n0's public ones; empty for those. The closest is used.</summary>
+    public IReadOnlyList<string> RelayUrls { get; init; } = [];
     public bool BypassVpn { get; init; }
     public bool PortMapping { get; init; } = true;
     public bool LocalSend { get; init; } = true;

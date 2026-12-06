@@ -103,6 +103,7 @@ public sealed class CoreNode : IDisposable
         ["visibility"] = Camel(s.Visibility.ToString()),
         ["localOnly"] = s.LocalOnly,
         ["relayFallback"] = s.RelayFallback,
+        ["relayUrls"] = new JsonArray(s.RelayUrls.Select(u => (JsonNode?)u).ToArray()),
         ["bypassVpn"] = s.BypassVpn,
         ["portMapping"] = s.PortMapping,
         ["localSend"] = s.LocalSend,

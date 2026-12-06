@@ -176,7 +176,7 @@ public sealed class StageView : Grid
             _relay.Padding = new Thickness(10, 4, 10, 4);
             _relay.CornerRadius = new CornerRadius(99);
             _relay.Background = Ui.Brush(th.WarnBg);
-            _relay.Child = Ui.HStack(6, Ui.Icon(Icons.Cloud, 16, th.WarnFg, 2), Ui.Text(L.T("Relay · n0 public"), 11, th.WarnFg, FontWeights.Bold));
+            _relay.Child = Ui.HStack(6, Ui.Icon(Icons.Cloud, 16, th.WarnFg, 2), Ui.Text(_s.RelayLabel, 11, th.WarnFg, FontWeights.Bold));
             _relay.Measure(new Size(400, 100));
             Canvas.SetLeft(_relay, g.Relay.X - _relay.DesiredSize.Width / 2);
             Canvas.SetTop(_relay, g.Relay.Y - _relay.DesiredSize.Height / 2);

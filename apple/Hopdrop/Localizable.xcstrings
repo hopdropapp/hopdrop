@@ -188,6 +188,52 @@
         }
       }
     },
+    "%@ can only be reached through a relay. Turn on Relay fallback.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist nur über ein Relay erreichbar. Schalte „Ersatz-Relay“ ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se puede llegar a %@ mediante un relé. Activa Relé de respaldo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n’est joignable que via un relais. Activez Relais de secours."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@にはリレー経由でしか届きません。「リレーへのフォールバック」をオンにしてください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ só é alcançável via retransmissão. Ative Retransmissão de reserva."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 只能通过中继连接。请打开“中继后备”。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 只能透過中繼連線。請打開「中繼備援」。"
+          }
+        }
+      }
+    },
     "%@ declined %@": {
       "localizations": {
         "de": {
@@ -736,6 +782,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 無法使用"
+          }
+        }
+      }
+    },
+    "%@ isn’t a relay address. It starts with https://": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist keine Relay-Adresse. Sie beginnt mit https://"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no es una dirección de relé. Empieza por https://"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n’est pas une adresse de relais. Elle commence par https://"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@はリレーのアドレスではありません。https:// で始まります"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ não é um endereço de retransmissão. Ele começa com https://"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 不是中继地址。地址以 https:// 开头"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 不是中繼位址。位址以 https:// 開頭"
           }
         }
       }
@@ -1789,6 +1881,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · 已傳給 %@"
+          }
+        }
+      }
+    },
+    "%@ · trying to go direct…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · versuche direkt…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · intentando conectar directo…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · tentative de connexion directe…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 直接接続を試行中…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · tentando conexão direta…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 正在尝试直连…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 正在嘗試直連…"
           }
         }
       }
@@ -6252,6 +6390,52 @@
         }
       }
     },
+    "Back to n0’s public relays": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück zu den öffentlichen Relays von n0"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De vuelta a los relés públicos de n0"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour aux relais publics de n0"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "n0の公開リレーに戻しました"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De volta às retransmissões públicas da n0"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复为 n0 的公共中继"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢復為 n0 的公共中繼"
+          }
+        }
+      }
+    },
     "Back · Esc": {
       "localizations": {
         "de": {
@@ -8878,6 +9062,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "直連"
+          }
+        }
+      }
+    },
+    "Direct only": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur direkt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo directo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direct uniquement"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直接接続のみ"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só direto"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅直连"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅直連"
           }
         }
       }
@@ -13622,6 +13852,53 @@
         }
       }
     },
+    "No direct path to them. Turn on Relay fallback to send through the relay.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein direkter Weg zu ihnen. Schalte „Ersatz-Relay“ ein, um über das Relay zu senden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay conexión directa con ellos. Activa Relé de respaldo para enviar por el relé."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun chemin direct vers eux. Activez Relais de secours pour passer par le relais."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相手に直接接続できません。「リレーへのフォールバック」をオンにするとリレー経由で送れます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não há caminho direto até eles. Ative Retransmissão de reserva para enviar pela retransmissão."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法与对方直连。打开“中继后备”即可通过中继发送。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法與對方直連。打開「中繼備援」即可透過中繼傳送。"
+          }
+        }
+      }
+    },
     "No hopdrop yet? Send the link instead.": {
       "localizations": {
         "de": {
@@ -13940,6 +14217,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "無中繼，無 DHT。收到對方的回覆後，請在一分鐘內貼上。"
+          }
+        }
+      }
+    },
+    "No servers to run, ours or yours. Devices find each other with mDNS and the public Mainline DHT. The relay tells each device its public address and helps punch through NATs; with Relay fallback off, it never carries your files.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Server zu betreiben, weder unsere noch deine. Geräte finden sich über mDNS und das öffentliche Mainline-DHT. Das Relay nennt jedem Gerät seine öffentliche Adresse und hilft durchs NAT; ist „Ersatz-Relay“ aus, trägt es nie deine Dateien."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin servidores que mantener, ni nuestros ni tuyos. Los dispositivos se encuentran con mDNS y la DHT pública Mainline. El relé le dice a cada dispositivo su dirección pública y ayuda a atravesar el NAT; con Relé de respaldo desactivado, nunca transporta tus archivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun serveur à faire tourner, ni chez nous ni chez vous. Les appareils se trouvent via mDNS et la DHT publique Mainline. Le relais indique à chaque appareil son adresse publique et aide à traverser le NAT ; avec Relais de secours désactivé, il ne transporte jamais vos fichiers."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私たちのものも、あなたのものも、運用するサーバーはありません。デバイスはmDNSと公開Mainline DHTで互いを見つけます。リレーは各デバイスに公開アドレスを伝え、NAT越えを助けます。「リレーへのフォールバック」がオフなら、ファイルがリレーを通ることはありません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum servidor para manter, nosso ou seu. Os dispositivos se encontram via mDNS e a DHT pública Mainline. A retransmissão informa a cada dispositivo seu endereço público e ajuda a atravessar o NAT; com Retransmissão de reserva desativada, ela nunca carrega seus arquivos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无需运行任何服务器，无论是我们的还是你的。设备通过 mDNS 和公共 Mainline DHT 互相发现。中继告诉每台设备它的公网地址，并协助穿透 NAT；关闭“中继后备”后，它绝不会转发你的文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無需執行任何伺服器，無論是我們的還是你的。裝置透過 mDNS 和公共 Mainline DHT 互相發現。中繼告訴每台裝置它的公網位址，並協助穿透 NAT；關閉「中繼備援」後，它絕不會轉送你的檔案。"
           }
         }
       }
@@ -17858,6 +18181,98 @@
         }
       }
     },
+    "Relay fallback": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ersatz-Relay"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relé de respaldo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relais de secours"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リレーへのフォールバック"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retransmissão de reserva"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中继后备"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中繼備援"
+          }
+        }
+      }
+    },
+    "Relay servers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relay-Server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidores de relé"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveurs relais"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リレーサーバー"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidores de retransmissão"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中继服务器"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中繼伺服器"
+          }
+        }
+      }
+    },
     "Relay · n0 public": {
       "localizations": {
         "de": {
@@ -17900,6 +18315,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "中繼 · n0 公共"
+          }
+        }
+      }
+    },
+    "Relay · yours": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relay · deins"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relé · tuyo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relais · le vôtre"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リレー · 自分のもの"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retransmissão · sua"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中继 · 你自己的"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中繼 · 你自己的"
           }
         }
       }
@@ -19479,6 +19940,52 @@
     },
     "Send Files…": {},
     "Send Text": {},
+    "Send data through the relay when there’s no direct path": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten über das Relay senden, wenn es keinen direkten Weg gibt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar los datos por el relé cuando no hay conexión directa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faire passer les données par le relais faute de chemin direct"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直接接続できないときはリレー経由でデータを送る"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar os dados pela retransmissão quando não há caminho direto"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有直连路径时，通过中继传输数据"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有直連路徑時，透過中繼傳輸資料"
+          }
+        }
+      }
+    },
     "Send from Finder and other apps": {
       "localizations": {
         "de": {
@@ -22176,6 +22683,53 @@
         }
       }
     },
+    "They only take direct connections, and there’s no direct path to them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie nehmen nur direkte Verbindungen an, und es gibt keinen direkten Weg zu ihnen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo aceptan conexiones directas y no hay conexión directa con ellos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ils n’acceptent que les connexions directes, et aucun chemin direct ne mène à eux."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相手は直接接続しか受け付けず、直接接続できません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eles só aceitam conexões diretas, e não há caminho direto até eles."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方只接受直连，而目前无法与对方直连。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對方只接受直連，而目前無法與對方直連。"
+          }
+        }
+      }
+    },
     "They should see this number": {
       "localizations": {
         "de": {
@@ -23241,6 +23795,118 @@
         }
       }
     },
+    "Using %lld relays of your own": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nutzt %lld eigenes Relay"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nutzt %lld eigene Relays"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Using %lld relay of your own"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Using %lld relays of your own"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Usando %lld relé propio"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Usando %lld relés propios"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld relais à vous utilisé"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld relais à vous utilisés"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分のリレー%lld台を使用中"
+          }
+        },
+        "pt-BR": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Usando %lld retransmissão própria"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Usando %lld retransmissões próprias"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在使用你自己的 %lld 台中继"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在使用你自己的 %lld 台中繼"
+          }
+        }
+      }
+    },
     "Using public relay": {
       "localizations": {
         "de": {
@@ -24300,6 +24966,52 @@
         }
       }
     },
+    "Yours. Each device uses the closest one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine. Jedes Gerät nutzt das nächste."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuyos. Cada dispositivo usa el más cercano."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les vôtres. Chaque appareil utilise le plus proche."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたのもの。各デバイスが最も近いものを使います。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seus. Cada dispositivo usa o mais próximo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你自己的。每台设备会使用最近的那台。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你自己的。每台裝置會使用最近的那台。"
+          }
+        }
+      }
+    },
     "all": {
       "localizations": {
         "de": {
@@ -24761,6 +25473,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "更多"
+          }
+        }
+      }
+    },
+    "n0 public relays": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffentliche n0-Relays"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relés públicos de n0"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relais publics n0"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "n0公開リレー"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retransmissões públicas da n0"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "n0 公共中继"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "n0 公共中繼"
+          }
+        }
+      }
+    },
+    "n0’s free public relays": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die kostenlosen öffentlichen Relays von n0"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los relés públicos y gratuitos de n0"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les relais publics gratuits de n0"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "n0の無料公開リレー"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As retransmissões públicas e gratuitas da n0"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "n0 的免费公共中继"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "n0 的免費公共中繼"
           }
         }
       }

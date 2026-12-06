@@ -141,7 +141,8 @@ public sealed class AppModel
         Settings = next;
         var node = _node;
         if (node is null) return;
-        var restart = old.LocalOnly != next.LocalOnly || old.RelayFallback != next.RelayFallback
+        // Relay fallback applies at once; a different relay takes a new endpoint.
+        var restart = old.LocalOnly != next.LocalOnly || !old.RelayUrls.SequenceEqual(next.RelayUrls)
             || old.BypassVpn != next.BypassVpn || old.PortMapping != next.PortMapping
             || old.Congestion != next.Congestion || old.CircuitBreaker != next.CircuitBreaker
             || (next.Congestion == Congestion.Brutal && old.UploadLimit != next.UploadLimit);

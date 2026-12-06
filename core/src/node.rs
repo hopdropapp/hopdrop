@@ -11,7 +11,7 @@ use std::{
 };
 
 use iroh::{
-    Endpoint, EndpointAddr, EndpointId, RelayMode, SecretKey,
+    Endpoint, EndpointAddr, EndpointId, RelayMap, RelayMode, RelayUrl, SecretKey,
     address_lookup::UserData,
     endpoint::{PortmapperConfig, QuicTransportConfig, presets},
     protocol::Router,
@@ -151,8 +151,11 @@ impl Node {
         let me = protocol::Sender { name: clean_name(&config.device_name), kind: config.device_kind };
         let settings = config.settings;
 
-        let relay =
-            if settings.relay_fallback && !settings.local_only { RelayMode::Default } else { RelayMode::Disabled };
+        // The relay is how two devices behind NATs learn their public
+        // addresses and punch through, so it stays on unless the node keeps
+        // to the local network. Whether data may go through it is
+        // `relay_fallback`, checked per transfer.
+        let relay = if settings.local_only { RelayMode::Disabled } else { relay_mode(&settings.relay_urls) };
         let transport = QuicTransportConfig::builder()
             .congestion_controller_factory(net::controller(
                 settings.congestion,
@@ -473,6 +476,19 @@ impl Drop for Node {
 }
 
 // ---- identity and announcement ----
+
+/// n0's public relays, or the ones in the settings that are valid URLs.
+/// iroh measures every relay in the map and homes on the closest.
+pub(crate) fn relay_mode(urls: &[String]) -> RelayMode {
+    let mut ours = Vec::new();
+    for u in urls.iter().map(|u| u.trim()).filter(|u| !u.is_empty()) {
+        match u.parse::<RelayUrl>() {
+            Ok(url) if u.starts_with("https://") || u.starts_with("http://") => ours.push(url),
+            _ => tracing::warn!(url = u, "not a relay URL; skipped"),
+        }
+    }
+    if ours.is_empty() { RelayMode::Default } else { RelayMode::Custom(ours.into_iter().collect::<RelayMap>()) }
+}
 
 async fn load_or_create_key(path: &Path) -> Result<SecretKey, CoreError> {
     match tokio::fs::read(path).await {

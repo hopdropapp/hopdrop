@@ -664,7 +664,7 @@ public sealed class LaneView : Grid
                     _ => "Relay n0 (ap-southeast) · punching a hole…",
                 }
                 : _s.Device(t.DeviceId) is { LocalSend: true } || t.DeviceId.StartsWith("ls:") ? "LAN · LocalSend · HTTPS"
-                : t.Reach switch { Reach.Lan => L.T("LAN · QUIC"), Reach.Direct => L.T("Direct · hole punched · QUIC"), _ => L.T("Relay n0 public · trying to go direct…") };
+                : t.Reach switch { Reach.Lan => L.T("LAN · QUIC"), Reach.Direct => L.T("Direct · hole punched · QUIC"), _ => L.F("%@ · trying to go direct…", _s.RelayLabel) };
             controls.Render($"{t.Done}|{t.Paused}|{_s.Settings.Congestion}|{t.Outgoing}", _ =>
             {
                 var st = new StackPanel { Spacing = 11 };

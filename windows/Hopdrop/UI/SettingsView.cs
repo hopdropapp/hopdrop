@@ -69,7 +69,7 @@ public sealed class SettingsView : Grid
             0 => $"{_s.Settings.Language}|{_s.Settings.SaveTo}|{string.Join(",", _s.Settings.Folders.Select(f => f.Path))}|{_s.Settings.StartWithWindows}{_s.Settings.ExplorerMenu}",
             1 => $"{_s.Settings.Appearance}|{_s.Settings.Material}|{_s.SystemDark}|{_s.SystemTransparency}",
             2 => $"{_s.Settings.AutoAcceptPaired}|{string.Join(",", _s.PairedList.Select(d => d.Id + d.Name))}",
-            3 => $"{_s.Settings.Reach}{_s.Settings.RelayFallback}{_s.Settings.BypassVpn}{_s.Settings.PortMapping}{_s.Settings.LocalSend}",
+            3 => $"{_s.Settings.Reach}{_s.Settings.RelayFallback}{string.Join(",", _s.Settings.RelayUrls)}|{_s.Settings.BypassVpn}{_s.Settings.PortMapping}{_s.Settings.LocalSend}",
             4 => $"{_s.Settings.Congestion}{_s.Settings.CircuitBreaker}",
             _ => $"{_s.Demo}|{_s.Model.Status}",
         };
@@ -378,15 +378,49 @@ public sealed class SettingsView : Grid
         var lan = st.Reach == ReachMode.LocalOnly;
         col.Children.Add(Group(th,
             reach,
-            Row(th, L.T("Public relay fallback"), L.T("n0’s free relay, only if direct fails"),
-                Toggle(th, st.RelayFallback, L.T("Public relay fallback"), v => { st.RelayFallback = v; _s.ApplyNetwork(); }, lan)),
+            Row(th, L.T("Relay servers"), st.RelayUrls.Count == 0 ? L.T("n0’s free public relays") : L.T("Yours. Each device uses the closest one."), RelayField(th, lan)),
+            Row(th, L.T("Relay fallback"), L.T("Send data through the relay when there’s no direct path"),
+                Toggle(th, st.RelayFallback, L.T("Relay fallback"), v => { st.RelayFallback = v; _s.ApplyNetwork(); }, lan)),
             Row(th, L.T("Bypass VPN / TUN"), L.T("Use the physical network"),
                 Toggle(th, st.BypassVpn, L.T("Bypass VPN / TUN"), v => { st.BypassVpn = v; _s.ApplyNetwork(); })),
             Row(th, L.T("UPnP / NAT-PMP"), L.T("Open a port on your router"),
                 Toggle(th, st.PortMapping, L.T("UPnP / NAT-PMP"), v => { st.PortMapping = v; _s.ApplyNetwork(); })),
             Row(th, L.T("LocalSend compatibility"), L.T("See LocalSend apps nearby"),
                 Toggle(th, st.LocalSend, L.T("LocalSend compatibility"), v => { st.LocalSend = v; _s.ApplyNetwork(); }))));
-        col.Children.Add(Note(th, L.T("No servers to run, ours or yours. Discovery uses mDNS and the public Mainline DHT, NAT checks use public STUN, and the only relays are n0’s free public ones.")));
+        col.Children.Add(Note(th, L.T("No servers to run, ours or yours. Devices find each other with mDNS and the public Mainline DHT. The relay tells each device its public address and helps punch through NATs; with Relay fallback off, it never carries your files.")));
+    }
+
+    /// <summary>
+    /// Relay addresses: empty for n0's, or URLs of your own separated by commas or spaces,
+    /// taken on Enter or when you leave the field.
+    /// </summary>
+    private FrameworkElement RelayField(Theme th, bool disabled)
+    {
+        var st = _s.Settings;
+        var draft = string.Join(", ", st.RelayUrls);
+        var field = Ui.Field(th, L.T("n0 public relays"), draft, v => draft = v, name: L.T("Relay servers"));
+        field.Width = 246;
+        field.IsEnabled = !disabled;
+        void Commit()
+        {
+            var urls = draft.Split((char[])[',', ';', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Distinct().ToList();
+            if (urls.SequenceEqual(st.RelayUrls)) return;
+            if (urls.Count == 0)
+            {
+                _s.Do(() => { st.RelayUrls = []; _s.ApplyNetwork(); _s.Say(L.T("Back to n0’s public relays")); });
+                return;
+            }
+            var bad = urls.FirstOrDefault(u => !Uri.TryCreate(u, UriKind.Absolute, out var x) || x.Scheme is not ("https" or "http") || x.Host.Length == 0);
+            if (bad is not null)
+            {
+                _s.Do(() => _s.Say(L.F("%@ isn’t a relay address. It starts with https://", bad)));
+                return;
+            }
+            _s.Do(() => { st.RelayUrls = urls; _s.ApplyNetwork(); _s.Say(L.F("Using %lld relays of your own", urls.Count)); });
+        }
+        field.KeyDown += (_, e) => { if (e.Key == Windows.System.VirtualKey.Enter) { e.Handled = true; Commit(); } };
+        field.LostFocus += (_, _) => Commit();
+        return field;
     }
 
     // ---- transfer ----
