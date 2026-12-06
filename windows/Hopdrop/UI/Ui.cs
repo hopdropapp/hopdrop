@@ -140,6 +140,36 @@ public static class Ui
     // ---- buttons ----
 
     /// <summary>A button with no look of its own around <paramref name="content"/>. Keeps the arrow pointer, as macOS does.</summary>
+    /// <summary>
+    /// Makes an element draggable, with <paramref name="starting"/> filling in the data.
+    /// A button takes the pointer when pressed, so CanDrag alone never starts a drag from
+    /// one: there the drag starts here, once the pointer moves a few pixels while pressed.
+    /// A press that doesn't move is still a click.
+    /// </summary>
+    public static void Draggable(UIElement e, Action<Microsoft.UI.Xaml.DragStartingEventArgs> starting, Action ended)
+    {
+        e.CanDrag = true;
+        e.DragStarting += (_, a) => starting(a);
+        e.DropCompleted += (_, _) => ended();
+        if (e is not Microsoft.UI.Xaml.Controls.Primitives.ButtonBase) return;
+        Windows.Foundation.Point? down = null;
+        e.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, a) =>
+        {
+            var p = a.GetCurrentPoint(e);
+            down = p.Properties.IsLeftButtonPressed ? p.Position : null;
+        }), true);
+        e.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler(async (_, a) =>
+        {
+            if (down is not { } d) return;
+            var p = a.GetCurrentPoint(e);
+            if (!p.Properties.IsLeftButtonPressed) { down = null; return; }
+            if (Math.Abs(p.Position.X - d.X) < 6 && Math.Abs(p.Position.Y - d.Y) < 6) return;
+            down = null;
+            await e.StartDragAsync(p);
+        }), true);
+        e.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, _) => down = null), true);
+    }
+
     public static Button Bare(UIElement content, Action onClick, string? name = null, string? tip = null)
     {
         var b = new Button

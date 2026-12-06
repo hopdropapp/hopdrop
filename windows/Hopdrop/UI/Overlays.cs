@@ -194,9 +194,7 @@ public sealed class Overlays : Grid
             main.Padding = new Thickness(2, 8, 2, 8);
             var pick = Ui.Row(main, () => _s.Do(() => _s.PickFromShelf(b)), th.Field.Opaque(), 6, b.Name);
             ToolTipService.SetToolTip(pick, L.T("Put in pocket, or drag onto a bubble"));
-            pick.CanDrag = true;
-            pick.DragStarting += (_, a) => { a.Data.SetText("hopdrop:k:" + b.Id); _s.Do(() => _s.Dragging = "k:" + b.Id); };
-            pick.DropCompleted += (_, _) => _s.Do(() => _s.Dragging = null);
+            Ui.Draggable(pick, a => { a.Data.SetText("hopdrop:k:" + b.Id); _s.Do(() => _s.Dragging = "k:" + b.Id); }, () => _s.Do(() => _s.Dragging = null));
             var x = Ui.Row(Ui.Center(Ui.Text("×", 16, th.Muted, FontWeights.ExtraBold)), () => _s.Do(() => _s.Confirm = new Confirmation.ShelfItem(b.Id, b.Name)), th.Track, 8, L.F("Remove %@ from the shelf", b.Name));
             x.Width = 28;
             x.Height = 28;

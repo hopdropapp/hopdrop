@@ -342,7 +342,8 @@ public sealed class DockView : Grid
         var s = new Surface { Height = 58, Width = 224, Content = host };
         s.Look(Math.Min(th.Radius, 14), sel ? Ui.Brush(th.Soft) : Ui.CardFill(th), sel ? new Stroke(2, false, th.Accent) : new Stroke(1, false, th.Line));
         var b = Ui.Bare(s, () => _s.Do(() => { _s.DetailId = f.Id; _s.Open(Lane.Detail); }), L.F("%@, %@", f.Title, _s.NameOf(f.DeviceId)),
-            L.T("Drag onto a bubble to send this batch there too"));
+            // Only a batch this PC has can go to more devices; an incoming one can't.
+            f.Batch is not null ? L.T("Drag onto a bubble to send this batch there too") : null);
         if (!sel) Ui.Hover(b, s, Ui.Tint(th, th.Card));
         if (clear is not null)
         {
@@ -384,17 +385,12 @@ public sealed class DockView : Grid
     }
 
     /// <summary>Lets something be dragged onto a bubble.</summary>
-    private void Draggable(UIElement e, string key)
+    private void Draggable(UIElement e, string key) => Ui.Draggable(e, a =>
     {
-        e.CanDrag = true;
-        e.DragStarting += (_, a) =>
-        {
-            a.Data.SetText("hopdrop:" + key);
-            a.Data.RequestedOperation = DataPackageOperation.Copy;
-            _s.Do(() => _s.Dragging = key);
-        };
-        e.DropCompleted += (_, _) => _s.Do(() => _s.Dragging = null);
-    }
+        a.Data.SetText("hopdrop:" + key);
+        a.Data.RequestedOperation = DataPackageOperation.Copy;
+        _s.Do(() => _s.Dragging = key);
+    }, () => _s.Do(() => _s.Dragging = null));
 
     /// <summary>The design's `wiggle`, when you click a bubble with nothing in the pocket.</summary>
     private static void Wiggle(UIElement e)
