@@ -24,6 +24,10 @@ platforms.
    `macos-v0.1.2` and pushes both. It refuses to run without the changelog
    section, off main, or with other uncommitted changes.
 
+   If the release fails, commit the fix and run the same command again: the
+   same version is built again, never the next one. See
+   [RELEASING.md](../RELEASING.md) for the rules every platform follows.
+
 [release-macos.yml](../.github/workflows/release-macos.yml) then:
 
 1. checks the tag is on main and newer than the last `macos-v*` tag;
@@ -39,12 +43,9 @@ platforms.
    `chore(release): add macos-v0.1.2 to the macOS update feed`.
 
 `macos-v0.2.0-beta.1` becomes a pre-release and stays out of the update feed.
-"Run workflow" on the Actions page (or the command below) builds, signs and
-notarizes without releasing anything:
-
-```bash
-gh workflow run release-macos.yml --repo hopdropapp/hopdrop -f version=0.1.2-dev
-```
+"Run workflow" on the Actions page builds, signs and notarizes without
+releasing anything; it's for working on the workflow, not a step before a
+release.
 
 The version in the Xcode project is only for local builds.
 

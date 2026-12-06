@@ -51,12 +51,17 @@ Windows has its own version and its own tags, apart from the other platforms:
    It commits the changelog as `chore(release): windows-v0.1.2`, tags that commit
    `windows-v0.1.2` and pushes both.
 
+   If the release fails, commit the fix and run the same command again: the
+   same version is built again, never the next one. See
+   [RELEASING.md](../RELEASING.md) for the rules every platform follows.
+
 [release-windows.yml](../.github/workflows/release-windows.yml) then tests the
 core, builds x64 and ARM64, makes an installer for each and publishes a
 release titled `windows-v0.1.1` with that changelog section as its notes and the
 installers' SHA256SUMS.txt beside them. It refuses tags that
 aren't on main or go backwards; `windows-v0.2.0-beta.1` becomes a pre-release.
-"Run workflow" on the Actions page builds the installers without releasing.
+"Run workflow" on the Actions page builds the installers without releasing;
+it's for working on the workflow, not a step before a release.
 
 The version comes from the tag (`VersionPrefix`/`VersionSuffix`); the one in
 Hopdrop.csproj is only for local builds.
