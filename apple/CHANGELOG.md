@@ -3,6 +3,14 @@
 macOS versions and tags (`macos-v<version>`) are separate from the other
 platforms'. A release takes its notes from the section named after its version.
 
+## 0.1.2
+
+- Send with Hopdrop from the Share menu in Finder and other apps. macOS adds it switched off: Settings › General takes you to the switch.
+- Closing the window keeps Hopdrop in the Dock. Quit from the Dock, the menu bar or ⌘Q.
+- Click the menu bar icon to open Hopdrop. Right-click it for files, the clipboard, codes, who can see this Mac, pausing transfers, settings and updates.
+- Remove the file in your pocket with its ×.
+- The × on shelf items no longer flickers.
+
 ## 0.1.1
 
 - Downloads as a disk image: open it and drag Hopdrop to Applications.
