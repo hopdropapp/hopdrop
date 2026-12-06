@@ -68,8 +68,15 @@ struct ThemedButtonStyle: ButtonStyle {
         Group {
             switch kind {
             case .primary:
-                label.foregroundStyle(p.onAccent)
-                    .surface(shape, fill: p.accent, border: p.btnBorder, shadows: shadows(p))
+                if theme.isGlass {
+                    // Glass surfaces only take a faint tint, which reads as
+                    // disabled here: the main action keeps its full accent.
+                    label.foregroundStyle(p.onAccent)
+                        .glassEffect(.regular.tint(p.accent), in: shape)
+                } else {
+                    label.foregroundStyle(p.onAccent)
+                        .surface(shape, fill: p.accent, border: p.btnBorder, shadows: shadows(p))
+                }
             case .secondary:
                 label.foregroundStyle(p.text)
                     .surface(shape, fill: p.card, border: p.softBtnBorder, shadows: shadows(p))
