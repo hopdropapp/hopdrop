@@ -3,6 +3,13 @@
 Windows versions and tags (`windows-v<version>`) are separate from the other
 platforms'. A release takes its notes from the section named after its version.
 
+## 0.1.7
+
+- Devices side by side find each other with a VPN on, or a proxy in TUN mode.
+- Pairing stays in step on both sides: forgetting a device tells it, so it forgets this PC too, and a new device name reaches paired devices on its own.
+- A code or link from a device you've already paired with just says so.
+- Running a suggestion under the search field no longer opens the list again.
+
 ## 0.1.6
 
 - The tray icon works as on macOS: click to open Hopdrop, right-click for a menu in Hopdrop's own style, with who can see this PC to the side.
