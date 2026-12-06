@@ -3,6 +3,10 @@
 Windows versions and tags (`windows-v<version>`) are separate from the other
 platforms'. A release takes its notes from the section named after its version.
 
+## 0.1.5
+
+- The pocket can be removed: hover it for ×, as on shelf tiles.
+
 ## 0.1.4
 
 - The installer's Simplified and Traditional Chinese now come with Inno Setup itself.
