@@ -398,7 +398,6 @@ struct ReceiveCard: View {
                             Text(n)
                                 .font(.system(size: n.count > 8 ? 20 : 26, weight: .bold, design: .monospaced))
                                 .foregroundStyle(p.softText)
-                                .textSelection(.enabled)
                         } else {
                             Text("Finding them…").font(.system(size: 13, weight: .semibold)).foregroundStyle(p.muted)
                         }
@@ -494,7 +493,6 @@ struct InviteCard: View {
                     Text(ask.safetyNumber)
                         .font(.system(size: ask.safetyNumber.count > 8 ? 20 : 26, weight: .bold, design: .monospaced))
                         .foregroundStyle(p.softText)
-                        .textSelection(.enabled)
                     HStack(spacing: 8) {
                         Spacer()
                         Button("Not them") { store.denyPairing() }.buttonStyle(.secondary)
@@ -726,7 +724,6 @@ struct TransferCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("They should see this number").font(.system(size: 12.5)).foregroundStyle(p.softText)
                         Text(n).font(.system(size: 26, weight: .bold, design: .monospaced)).foregroundStyle(p.softText)
-                            .textSelection(.enabled)
                     }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)

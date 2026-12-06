@@ -360,6 +360,15 @@ final class KeyMonitor {
                 }
                 return event
             }
+            // A click on a suggestion ran it and closed the list: the cursor
+            // leaves the field rather than open the list again.
+            if Self.hitsList(event, in: window, list: store.cmdListFrame) {
+                Task { @MainActor [weak store] in
+                    guard let store, !store.cmdOpen, Self.searchHasFocus(in: window) else { return }
+                    window.makeFirstResponder(nil)
+                }
+                return event
+            }
             // Look once the click has been handled and focus has moved.
             Task { @MainActor [weak store] in
                 guard let store, !store.flipped, !store.cmdOpen, Self.searchHasFocus(in: window) else { return }
@@ -398,12 +407,18 @@ final class KeyMonitor {
         clickToken = nil
     }
 
-    /// Whether a click lands on the search field or on the list under it.
-    private static func hitsSearch(_ event: NSEvent, in window: NSWindow, list: CGRect) -> Bool {
+    /// Whether a click lands on the list under the search field.
+    private static func hitsList(_ event: NSEvent, in window: NSWindow, list: CGRect) -> Bool {
         guard let content = window.contentView else { return false }
         var p = content.convert(event.locationInWindow, from: nil)
         if !content.isFlipped { p.y = content.bounds.height - p.y }
-        if list.contains(p) { return true }
+        return list.contains(p)
+    }
+
+    /// Whether a click lands on the search field or on the list under it.
+    private static func hitsSearch(_ event: NSEvent, in window: NSWindow, list: CGRect) -> Bool {
+        if hitsList(event, in: window, list: list) { return true }
+        guard let content = window.contentView else { return false }
         // The field: the one whose editor has the cursor, or the toolbar's
         // text field under the click.
         if let editor = window.firstResponder as? NSTextView, editor.isFieldEditor,

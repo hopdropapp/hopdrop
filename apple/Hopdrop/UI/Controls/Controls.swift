@@ -423,15 +423,35 @@ struct ThemedField: View {
 
     var body: some View {
         let p = theme.palette
-        TextField(String(localized: placeholder), text: $text)
+        let font: Font = mono ? .system(size: 12, design: .monospaced) : .system(size: 13)
+        TextField(text: $text, prompt: Text(verbatim: "")) { Text(placeholder) }
             .textFieldStyle(.plain)
-            .font(mono ? .system(size: 12, design: .monospaced) : .system(size: 13))
+            .font(font)
             .foregroundStyle(p.text)
+            .fieldPrompt(placeholder, font: font, shown: text.isEmpty)
             .padding(.horizontal, 10)
             .frame(height: 32)
             .background(p.field, in: .rect(cornerRadius: theme.smallRadius))
             .overlay(RoundedRectangle(cornerRadius: theme.smallRadius).strokeBorder(p.line))
             .onSubmit(onSubmit)
+    }
+}
+
+extension View {
+    /// A plain text field's placeholder, drawn where its text goes. AppKit
+    /// draws its own a little to the right of the text, so it jumped left
+    /// as the cursor went in. Give the field an empty prompt to use this.
+    func fieldPrompt(_ prompt: LocalizedStringResource, font: Font, shown: Bool) -> some View {
+        overlay(alignment: .leading) {
+            if shown {
+                Text(prompt)
+                    .font(font)
+                    .foregroundStyle(Color(nsColor: .placeholderTextColor))
+                    .lineLimit(1)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
     }
 }
 
@@ -477,7 +497,8 @@ struct CopyRow: View {
             }
             .lineLimit(1)
             .truncationMode(.middle)
-            .textSelection(.enabled)
+            // Not selectable: the Copy button takes it whole, and selectable
+            // text made the pointer flick between arrow and I-beam over it.
             Button(store.copyLabel(key)) { store.copy(text, key: key, message: String(localized: message)) }
                 .buttonStyle(ThemedButtonStyle(kind: .secondary, height: height))
                 .frame(minWidth: 64)

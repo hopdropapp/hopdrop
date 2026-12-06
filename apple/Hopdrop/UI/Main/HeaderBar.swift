@@ -120,10 +120,11 @@ private struct SearchField: View {
             Image(systemName: "magnifyingglass").foregroundStyle(p.muted)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: open)
-            TextField("\(theme.traits.verb) to a device, or type a pickup code…", text: $store.query)
+            TextField(text: $store.query, prompt: Text(verbatim: "")) { Text("Send to a device, or type a pickup code") }
                 .textFieldStyle(.plain)
                 .font(.system(size: 13.5))
                 .foregroundStyle(p.text)
+                .fieldPrompt("\(theme.traits.verb) to a device, or type a pickup code…", font: .system(size: 13.5), shown: store.query.isEmpty)
                 .focused($focused)
                 .accessibilityLabel("Send to a device, or type a pickup code")
                 .onSubmit {
@@ -143,7 +144,9 @@ private struct SearchField: View {
                     focused = false
                     return .handled
                 }
-                .onChange(of: store.query) { if focused || !store.query.isEmpty { store.cmdOpen = true } }
+                // Typing opens the list; running a command empties the field,
+                // and that mustn't open it again.
+                .onChange(of: store.query) { if !store.query.isEmpty { store.cmdOpen = true } }
             Text("⌘K")
                 .font(.system(size: 10.5, weight: .semibold))
                 .foregroundStyle(p.muted)
