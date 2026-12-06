@@ -33,6 +33,13 @@ jobs:
       TAG: ${{ inputs.tag }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v7
+
+      # dmgbuild, which lays out the disk image, needs Python 3.11 or newer.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
       - name: Check the release
         shell: bash
         run: |
@@ -90,16 +97,8 @@ jobs:
           API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
         run: |
           set -euo pipefail
-          stage="$WORK/stage"
           dmg="$WORK/Hopdrop-$VERSION-macos.dmg"
-          mkdir -p "$stage"
-          ditto "$WORK/app/Hopdrop.app" "$stage/Hopdrop.app"
-          ln -s /Applications "$stage/Applications"
-          for attempt in 1 2 3; do
-            if hdiutil create -volname Hopdrop -srcfolder "$stage" -format ULFO -ov "$dmg"; then break; fi
-            [[ $attempt == 3 ]] && exit 1
-            sleep 5
-          done
+          scripts/make-dmg.sh "$WORK/app/Hopdrop.app" "$dmg"
           codesign --sign "Developer ID Application" --timestamp "$dmg"
           key="$RUNNER_TEMP/AuthKey.p8"
           printf '%s' "$API_KEY" > "$key"

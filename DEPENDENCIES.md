@@ -27,6 +27,8 @@ dependency, or update them all, follow these rules.
 | Xcode | CI: `setup-xcode` with `latest-stable` | |
 | .NET | `TargetFramework` in `windows/Hopdrop/Hopdrop.csproj`, `dotnet-version` in `release-windows.yml` | Newest LTS |
 | NuGet packages | `windows/Hopdrop/Hopdrop.csproj` | Newest stable on nuget.org |
+| dmgbuild (lays out the macOS disk image) | `DMGBUILD_VERSION` in `scripts/make-dmg.sh` | Newest stable on PyPI |
+| Python (for dmgbuild) | CI: `setup-python` with `3.x` | |
 | Inno Setup | `INNO_TAG` / `INNO_SETUP` in `release-windows.yml` | Newest stable release of jrsoftware/issrc (not the `-preview` ones) |
 | GitHub Actions | `.github/workflows/*.yml` | Newest major (`@v7`) of each action |
 

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!--
+  The disk image window's background, 640 x 400 points: the main window's
+  stage in the Hop style, dark, with a flight path from Hopdrop to
+  Applications. settings.py puts the icons (80 points) at the arc's ends,
+  their names on the stickers. Finder draws icon names in black in light and
+  dark mode alike, so they need the light stickers.
+
+  After changing it, make background.tiff again:
+    scripts/render-dmg-background.sh
+-->
+<html><head><meta charset="utf-8">
+<style>
+* { margin: 0; }
+html, body { width: 640px; height: 400px; overflow: hidden; font-family: -apple-system, system-ui; -webkit-font-smoothing: antialiased; }
+body { position: relative;
+  background:
+    radial-gradient(70% 80% at 50% 52%, rgba(52,50,47,.55) 0%, rgba(52,50,47,0) 70%),
+    #18191C; }
+.grid { position: absolute; inset: 0;
+  background-image: radial-gradient(#2A2B30 1.1px, transparent 1.3px); background-size: 18px 18px; background-position: 9px 9px; }
+.hint { position: absolute; top: 40px; left: 0; right: 0; text-align: center; font-size: 13px; font-weight: 500; color: #A6A3A0; letter-spacing: .1px; }
+</style></head><body>
+<div class="grid"></div>
+<svg width="640" height="400" style="position:absolute;inset:0">
+  <g fill="none" stroke="#45423D" stroke-width="1.5" stroke-dasharray="6 8">
+    <ellipse cx="320" cy="214" rx="262" ry="150"/>
+    <ellipse cx="320" cy="214" rx="168" ry="96"/>
+  </g>
+  <!-- Like a flight path in the main window (Hop style): a quadratic arc of round dots, the ball riding it. -->
+  <path id="arc" d="M180 200 Q320 62 460 200" fill="none" stroke="#FF6A33" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0.5 9"/>
+  <circle cx="292" cy="134" r="5.5" fill="#FF6A33" opacity=".18"/>
+  <circle cx="312" cy="131" r="7" fill="#FF6A33" opacity=".38"/>
+  <g transform="translate(334 132)">
+    <circle r="9" cy="2.5" fill="#000" opacity=".35"/>
+    <circle r="8.5" fill="#FF6A33" stroke="#000" stroke-width="1.6"/>
+  </g>
+  <!-- Under the icon names; centered on the letters' cap height, as Finder draws them at 80-point icons. -->
+  <g fill="#F2EEE8">
+    <rect x="141.5" y="246" width="76" height="21" rx="10.5"/>
+    <rect x="409.25" y="246" width="100" height="21" rx="10.5"/>
+  </g>
+</svg>
+<div class="hint">Drag Hopdrop into Applications</div>
+</body></html>

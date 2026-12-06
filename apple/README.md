@@ -35,7 +35,9 @@ platforms.
    the build number (`CFBundleVersion`, which only goes up);
 3. signs it with Developer ID, notarizes and staples it;
 4. packs it twice: `Hopdrop-0.1.2-macos.dmg`, the disk image people download
-   (Hopdrop beside a link to Applications; signed, notarized and stapled too),
+   (Hopdrop beside a link to Applications, laid out by
+   [scripts/make-dmg.sh](../scripts/make-dmg.sh) on the background in
+   [Support/DiskImage](Support/DiskImage); signed, notarized and stapled too),
    and `Hopdrop-0.1.2-macos.zip`, which the app updates from, signed for Sparkle;
 5. publishes a release titled `macos-v0.1.2` with both, that changelog section
    as its notes, and SHA256SUMS.txt;
