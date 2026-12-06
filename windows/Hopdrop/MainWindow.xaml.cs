@@ -55,7 +55,8 @@ public sealed partial class MainWindow : Window
         Title = L.T("Hopdrop");
         _model = new AppModel(DispatcherQueue);
         _model.Prepare(settings.Core);
-        _s = new Store(settings, _model, DispatcherQueue) { Restart = () => _ = QuitAsync(restart: true) };
+        _s = new Store(settings, _model, DispatcherQueue) { Restart = () => _ = QuitAsync(restart: true), Quit = () => _ = QuitAsync() };
+        _s.StartUpdateChecks();
         Platform.Hwnd = WindowNative.GetWindowHandle(this);
 
         ReadSystem();

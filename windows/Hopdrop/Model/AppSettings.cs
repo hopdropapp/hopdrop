@@ -116,6 +116,10 @@ public sealed class AppSettings
 
     /// <summary>Shown the "still running in the tray" note once.</summary>
     public bool TrayTold { get; set; }
+    /// <summary>Check for, and download, new versions on their own (Settings › About).</summary>
+    public bool AutoUpdate { get; set; } = true;
+    /// <summary>The newest version the user was told is ready, so it's said once.</summary>
+    public string? UpdateNoticed { get; set; }
     /// <summary>Plays the design's scenario instead of running the core (Settings › About › Developer).</summary>
     public bool Demo { get; set; }
 
