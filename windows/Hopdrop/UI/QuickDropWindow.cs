@@ -63,6 +63,7 @@ public sealed class QuickDropWindow : Window
         var left = Math.Clamp(x - w + (int)(24 * scale), area.X + 8, area.X + area.Width - w - 8);
         var top = Math.Clamp(y - h - (int)(12 * scale), area.Y + 8, area.Y + area.Height - h - 8);
         AppWindow.MoveAndResize(new RectInt32(left, top, w, h));
+        ApplyFrame(_s.Theme);
         AppWindow.Show();
         Activate();
     }
@@ -87,7 +88,51 @@ public sealed class QuickDropWindow : Window
         if (AppWindow.Presenter is OverlappedPresenter) { }
         var tb = AppWindow.TitleBar;
         tb.ButtonForegroundColor = th.Text;
+        ApplyFrame(th);
     }
+
+    /// <summary>
+    /// The panel's outline, drawn by Windows: rounded corners like other Windows 11 pop-ups,
+    /// and the border in the theme's line color. Drawing our own square line inside the
+    /// window left it out of step with the corners Windows rounds on its own.
+    /// </summary>
+    private void ApplyFrame(Theme th)
+    {
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        // A plain pop-up: without its title bar the window keeps WS_DLGFRAME, whose own
+        // 1 px frame sat inside the rounded border Windows draws and squared off the corners.
+        const long WS_POPUP = 0x80000000, WS_DLGFRAME = 0x00400000, WS_BORDER = 0x00800000, WS_SYSMENU = 0x00080000, WS_THICKFRAME = 0x00040000;
+        const long WS_EX_WINDOWEDGE = 0x100, WS_EX_CLIENTEDGE = 0x200, WS_EX_DLGMODALFRAME = 0x1;
+        var style = GetWindowLongPtr(hwnd, -16);
+        var next = (style & ~(WS_DLGFRAME | WS_BORDER | WS_SYSMENU | WS_THICKFRAME)) | WS_POPUP;
+        var ex = GetWindowLongPtr(hwnd, -20);
+        var nextEx = ex & ~(WS_EX_WINDOWEDGE | WS_EX_CLIENTEDGE | WS_EX_DLGMODALFRAME);
+        if (next != style || nextEx != ex)
+        {
+            SetWindowLongPtr(hwnd, -16, (IntPtr)next);
+            SetWindowLongPtr(hwnd, -20, (IntPtr)nextEx);
+            // SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE
+            SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, 0x0020 | 0x0002 | 0x0001 | 0x0004 | 0x0010);
+        }
+        int round = 2; // DWMWCP_ROUND
+        DwmSetWindowAttribute(hwnd, 33, ref round, sizeof(int)); // DWMWA_WINDOW_CORNER_PREFERENCE
+        // The theme's line is often see-through; Windows wants a solid color, so lay it on the card.
+        var line = Ui.Mix(th.Card.Opaque(), th.Line.Opaque(), Math.Max(th.Line.A / 255.0, 0.14));
+        int color = line.R | (line.G << 8) | (line.B << 16); // COLORREF
+        DwmSetWindowAttribute(hwnd, 34, ref color, sizeof(int)); // DWMWA_BORDER_COLOR
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    private static extern long GetWindowLongPtr(IntPtr hwnd, int index);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+    private static extern IntPtr SetWindowLongPtr(IntPtr hwnd, int index, IntPtr value);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     private UIElement Body(Region r, Theme th)
     {
@@ -201,8 +246,9 @@ public sealed class QuickDropWindow : Window
 
     private static UIElement Frame(Theme th, UIElement content)
     {
+        // Windows rounds the corners and draws the border (see ApplyFrame).
         var s = new Surface { Content = content };
-        s.Look(0, Ui.CardFill(th, popover: true), new Stroke(1, false, th.Line));
+        s.Look(0, Ui.CardFill(th, popover: true), Stroke.None);
         return s;
     }
 
