@@ -6,13 +6,16 @@ Website: https://hopdropapp.github.io
 
 ## Download
 
-| Platform | Requires | Get it |
-| --- | --- | --- |
-| macOS | macOS 26 or later | [Latest `macos-v*` release](https://github.com/hopdropapp/hopdrop/releases?q=macos-v&expanded=true): open the disk image and drag Hopdrop to Applications |
-| Windows | Windows 10 (2004) or later, x64 or Arm64 | [Latest `windows-v*` release](https://github.com/hopdropapp/hopdrop/releases?q=windows-v&expanded=true): run the installer for your PC |
+Get Hopdrop from the [website's download section](https://hopdropapp.github.io/#download),
+which always offers each platform's newest release, or pick one from
+[all releases](https://github.com/hopdropapp/hopdrop/releases).
 
-The website's download buttons always point at the newest release. Both apps
-update themselves: Settings › About › Check for updates.
+| Platform | Requires | Install |
+| --- | --- | --- |
+| macOS | macOS 26 or later | Open the disk image and drag Hopdrop to Applications |
+| Windows | Windows 10 (2004) or later, x64 or Arm64 | Run the installer for your PC |
+
+Both apps update themselves: Settings › About › Check for updates.
 
 Each platform has its own version and changelog:
 [macOS](apple/CHANGELOG.md), [Windows](windows/CHANGELOG.md).
