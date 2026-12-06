@@ -8,7 +8,8 @@
 # A version with a suffix (macos-v0.2.0-beta.1) is marked as a pre-release and
 # left out of the update feed.
 #
-# The app is signed with Developer ID, notarized, and published as a zip.
+# The app is signed with Developer ID, notarized, and published as a disk
+# image to download and a zip to update from.
 # Then the release is added to apple/appcast.xml on main, the feed the app's
 # updater (Sparkle) reads, signed with the Sparkle key.
 #
@@ -251,6 +252,39 @@ jobs:
           mkdir -p "$DIST"
           ditto -c -k --sequesterRsrc --keepParent "$EXPORT/Hopdrop.app" "$DIST/Hopdrop-$VERSION-macos.zip"
 
+      # What people download from the website: Hopdrop beside a link to
+      # Applications. The zip above stays what the app updates itself from.
+      - name: Make the disk image
+        shell: bash
+        env:
+          SIGN: ${{ steps.secrets.outputs.sign }}
+          API_KEY: ${{ secrets.APPLE_API_KEY }}
+          API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/dmg"
+          dmg="$DIST/Hopdrop-$VERSION-macos.dmg"
+          mkdir -p "$stage"
+          ditto "$EXPORT/Hopdrop.app" "$stage/Hopdrop.app"
+          ln -s /Applications "$stage/Applications"
+          # hdiutil now and then finds the volume busy on CI runners: try again.
+          for attempt in 1 2 3; do
+            if hdiutil create -volname Hopdrop -srcfolder "$stage" -format ULFO -ov "$dmg"; then break; fi
+            [[ $attempt == 3 ]] && exit 1
+            sleep 5
+          done
+          if [[ "$SIGN" == true ]]; then
+            codesign --sign "Developer ID Application" --timestamp "$dmg"
+            key="$RUNNER_TEMP/AuthKey.p8"
+            printf '%s' "$API_KEY" > "$key"
+            xcrun notarytool submit "$dmg" \
+              --key "$key" --key-id "$API_KEY_ID" --issuer "$API_ISSUER_ID" --wait --timeout 30m
+            rm "$key"
+            xcrun stapler staple "$dmg"
+            spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"
+          fi
+
       - name: Sign the zip for the updater
         if: needs.version.outputs.release == 'true'
         shell: bash
@@ -301,15 +335,15 @@ jobs:
             echo "::warning::apple/CHANGELOG.md has no '## $VERSION' section"
             echo "Hopdrop for macOS $VERSION." > notes.md
           fi
-          printf '\nmacOS 26 or later. Unzip and move Hopdrop to Applications.\n' >> notes.md
-          (cd dist && shasum -a 256 *.zip > SHA256SUMS.txt)
+          printf '\nmacOS 26 or later. Open the disk image and drag Hopdrop to Applications.\n' >> notes.md
+          (cd dist && shasum -a 256 *.dmg *.zip > SHA256SUMS.txt)
       - name: Publish the release
         shell: bash
         run: |
           set -euo pipefail
           flags=()
           if [[ "${{ needs.version.outputs.prerelease }}" == "true" ]]; then flags+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS.txt \
+          gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.zip dist/SHA256SUMS.txt \
             --verify-tag \
             --title "$GITHUB_REF_NAME" \
             --notes-file notes.md \

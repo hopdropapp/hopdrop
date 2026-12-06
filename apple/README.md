@@ -30,9 +30,12 @@ platforms.
 2. builds a universal app with the version from the tag and the run number as
    the build number (`CFBundleVersion`, which only goes up);
 3. signs it with Developer ID, notarizes and staples it;
-4. zips it, signs the zip for Sparkle, and publishes a release titled
-   `macos-v0.1.2` with that changelog section as its notes and SHA256SUMS.txt;
-5. adds the release to [appcast.xml](appcast.xml) and commits that to main as
+4. packs it twice: `Hopdrop-0.1.2-macos.dmg`, the disk image people download
+   (Hopdrop beside a link to Applications; signed, notarized and stapled too),
+   and `Hopdrop-0.1.2-macos.zip`, which the app updates from, signed for Sparkle;
+5. publishes a release titled `macos-v0.1.2` with both, that changelog section
+   as its notes, and SHA256SUMS.txt;
+6. adds the release to [appcast.xml](appcast.xml) and commits that to main as
    `chore(release): add macos-v0.1.2 to the macOS update feed`.
 
 `macos-v0.2.0-beta.1` becomes a pre-release and stays out of the update feed.
