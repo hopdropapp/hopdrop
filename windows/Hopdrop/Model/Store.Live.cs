@@ -54,6 +54,8 @@ public sealed partial class Store
         var updated = new List<Flight>();
         foreach (var t in Enumerable.Reverse(Model.Transfers))
         {
+            // Cleared from the dock: done and recorded, so nothing more to do with it.
+            if (_cleared.Contains(t.Id)) continue;
             var f = Flights.FirstOrDefault(x => x.Id == t.Id) ?? new Flight
             {
                 Id = t.Id, DeviceId = t.PeerId, Outgoing = t.Direction == Direction.Outgoing, Title = t.Title,

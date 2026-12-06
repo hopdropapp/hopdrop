@@ -328,11 +328,36 @@ public sealed class DockView : Grid
         g.Children.Add(glyph);
         Grid.SetColumn(text, 1);
         g.Children.Add(text);
-        var s = new Surface { Height = 58, Width = 224, Content = g };
+        // A finished one can be cleared: a × in place of its ✓ on hover, or right-click.
+        var host = new Grid { Children = { g } };
+        Button? clear = null;
+        if (f.Done)
+        {
+            clear = Ui.Close(th, () => _s.Do(() => _s.ClearFlight(f.Id)), L.T("Remove"));
+            clear.VerticalAlignment = VerticalAlignment.Top;
+            clear.Margin = new Thickness(0, 6, 8, 0);
+            clear.Opacity = 0;
+            host.Children.Add(clear);
+        }
+        var s = new Surface { Height = 58, Width = 224, Content = host };
         s.Look(Math.Min(th.Radius, 14), sel ? Ui.Brush(th.Soft) : Ui.CardFill(th), sel ? new Stroke(2, false, th.Accent) : new Stroke(1, false, th.Line));
         var b = Ui.Bare(s, () => _s.Do(() => { _s.DetailId = f.Id; _s.Open(Lane.Detail); }), L.F("%@, %@", f.Title, _s.NameOf(f.DeviceId)),
             L.T("Drag onto a bubble to send this batch there too"));
         if (!sel) Ui.Hover(b, s, Ui.Tint(th, th.Card));
+        if (clear is not null)
+        {
+            b.PointerEntered += (_, _) => { clear.Opacity = 1; pct.Opacity = 0; };
+            b.PointerExited += (_, _) => { clear.Opacity = 0; pct.Opacity = 1; };
+        }
+        var items = new StackPanel();
+        Flyout? menu = null;
+        if (f.Done) items.Children.Add(Menus.Action(th, L.T("Remove"), () => { menu?.Hide(); _s.Do(() => _s.ClearFlight(f.Id)); }));
+        if (_s.AnyFinished) items.Children.Add(Menus.Action(th, L.T("Clear finished"), () => { menu?.Hide(); _s.Do(_s.ClearFinished); }));
+        if (items.Children.Count > 0)
+        {
+            menu = Menus.Flyout(Menus.Card(th, items, 180), Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.Top);
+            b.ContextFlyout = menu;
+        }
         if (f.Batch is not null) Draggable(b, f.Id);
         r.Live(() =>
         {

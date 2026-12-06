@@ -92,7 +92,18 @@ public sealed record Flight
     public double Progress { get; set; }
     public Reach Reach { get; set; }
     public bool Paused { get; set; }
-    public bool Done { get; set; }
+    public bool Done
+    {
+        get => _done;
+        set
+        {
+            if (value && !_done) DoneAt = DateTime.Now;
+            _done = value;
+        }
+    }
+    private bool _done;
+    /// <summary>When it finished, landed or not.</summary>
+    public DateTime? DoneAt { get; private set; }
     /// <summary>Set when it ended without landing.</summary>
     public string? Failure { get; set; }
     /// <summary>Demo: ticks left until the other side accepts. Live: 1 while waiting.</summary>

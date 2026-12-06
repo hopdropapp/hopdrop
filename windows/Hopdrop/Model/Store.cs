@@ -116,6 +116,47 @@ public sealed partial class Store
         Demo = settings.Demo;
         model.Changed += () => { Sync(); Touch(); };
         if (Demo) SeedDemo(); else LoadHistory();
+        _sweep = _ui.CreateTimer();
+        _sweep.Interval = TimeSpan.FromSeconds(5);
+        _sweep.IsRepeating = true;
+        _sweep.Tick += (_, _) => SweepLanded();
+        _sweep.Start();
+    }
+
+    // ---- finished transfers in the dock ----
+
+    /// <summary>How long a landed transfer stays in the dock. Failed ones stay until cleared.</summary>
+    private static readonly TimeSpan LandedStays = TimeSpan.FromMinutes(1);
+    private readonly DispatcherQueueTimer _sweep;
+    /// <summary>Finished transfers taken out of the dock; History still has them.</summary>
+    private readonly HashSet<string> _cleared = [];
+
+    public bool AnyFinished => Flights.Any(f => f.Done);
+
+    /// <summary>Takes one finished transfer out of the dock.</summary>
+    public void ClearFlight(string id) => Clear(Flights.Where(f => f.Id == id && f.Done));
+
+    /// <summary>Takes every finished transfer out of the dock, landed or not.</summary>
+    public void ClearFinished() => Clear(Flights.Where(f => f.Done));
+
+    private void Clear(IEnumerable<Flight> which)
+    {
+        var ids = which.Select(f => f.Id).ToHashSet();
+        if (ids.Count == 0) return;
+        _cleared.UnionWith(ids);
+        Flights = Flights.Where(f => !ids.Contains(f.Id)).ToList();
+        if (Lane == Lane.Detail && DetailId is { } open && ids.Contains(open)) CloseLane();
+    }
+
+    /// <summary>Landed transfers leave the dock after a minute, unless their card is open.</summary>
+    private void SweepLanded()
+    {
+        var now = DateTime.Now;
+        var open = ShownLane == Lane.Detail && !Flipped ? DetailId : null;
+        var landed = Flights.Where(f => f.Done && f.Failure is null && f.Id != open && now - f.DoneAt > LandedStays).ToList();
+        if (landed.Count == 0) return;
+        Clear(landed);
+        Touch();
     }
 
     /// <summary>Asks the views to redraw, once, on the next turn of the UI thread.</summary>
