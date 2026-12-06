@@ -584,10 +584,11 @@ public sealed class BubbleView : StackPanel
             Visibility = Visibility.Collapsed,
         };
         _dragRing.Margin = new Thickness(-7);
+        // The ring goes above the bubble, so the bubble's shadow can't cover it.
+        _box.Children.Add(_button);
         _box.Children.Add(_track);
         _box.Children.Add(_prog);
         _box.Children.Add(_dragRing);
-        _box.Children.Add(_button);
         _box.Children.Add(_badge);
         _box.HorizontalAlignment = HorizontalAlignment.Center;
         // macOS: the bubble springs to 1.06 under the pointer and while something is dragged over it.
