@@ -12,6 +12,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
     private static var waiting: [URL] = []
+    /// The store, for the menu bar item; set before the app finishes launching.
+    static weak var store: Store?
+    /// Opens the main window when there is none to bring back; set by the window's view.
+    static var openMain: (() -> Void)?
+    private var menuBar: MenuBarItem?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        if let store = Self.store { menuBar = MenuBarItem(store: store) }
+    }
 
     /// All the files of one open, at launch too (SwiftUI's onOpenURL passes
     /// only the first, and misses the one that launched the app).
@@ -27,6 +36,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let window = NSApp.windows.first(where: { DockOnClose.isMain($0) }) {
             if window.isMiniaturized { window.deminiaturize(nil) }
             window.makeKeyAndOrderFront(nil)
+        } else {
+            openMain?()
         }
         NSApp.activate()
     }

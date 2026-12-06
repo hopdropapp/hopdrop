@@ -164,7 +164,7 @@ private struct GeneralSettings: View {
         }
         SettingsHeading(text: "On this Mac")
         SettingsGroup {
-            SettingsRow(label: "Show in menu bar", detail: "Progress and quick drop") {
+            SettingsRow(label: "Show in menu bar", detail: "Click to open, right-click for more") {
                 ThemedSwitch(label: "Show in menu bar", isOn: $s.showInMenuBar)
             }
             SettingsRow(label: "Open at login", detail: "Ready to receive after you sign in") {

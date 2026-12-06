@@ -802,6 +802,22 @@ final class Store {
         say("\(f.title) is in your pocket. Click more bubbles to \(verbLower) it.")
     }
 
+    /// Transfers that are moving or paused: not asked about, finished, failed or cancelled.
+    private var pausable: [Flight] { liveFlights.filter { $0.asking == 0 && $0.failure == nil && !$0.cancelled } }
+    var canPauseAll: Bool { !pausable.isEmpty }
+    var allPaused: Bool { canPauseAll && pausable.allSatisfy(\.paused) }
+
+    /// Pauses or resumes everything in flight, from the menu bar.
+    func setAllPaused(_ paused: Bool) {
+        let ids = Set(pausable.map(\.id))
+        for i in flights.indices where ids.contains(flights[i].id) && flights[i].paused != paused {
+            flights[i].paused = paused
+            if !demo {
+                if paused { model.pause(id: flights[i].id) } else { model.resume(id: flights[i].id) }
+            }
+        }
+    }
+
     func togglePause() {
         guard let i = flights.firstIndex(where: { $0.id == detailID }) else { return }
         flights[i].paused.toggle()

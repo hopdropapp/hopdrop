@@ -10,6 +10,7 @@ struct MainView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openWindow) private var openWindow
     /// The look growing over the window after a change of style or of light
     /// and dark, and the look still under it until it covers everything.
     @State private var held: Theme?
@@ -132,7 +133,10 @@ struct MainView: View {
             wipe.window = window
             DockOnClose.install(on: window)
         })
-        .onAppear { keys.install(store) }
+        .onAppear {
+            keys.install(store)
+            AppDelegate.openMain = { [openWindow] in openWindow(id: "main") }
+        }
         .onDisappear { keys.remove() }
     }
 

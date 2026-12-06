@@ -25,6 +25,7 @@ struct HopdropApp: App {
         let store = Store(look: look, settings: settings, model: model, demo: demo)
         _store = State(initialValue: store)
         AppDelegate.receive = { store.addFiles($0) }
+        AppDelegate.store = store
     }
 
     var body: some Scene {
@@ -41,16 +42,6 @@ struct HopdropApp: App {
         .windowToolbarStyle(.unified)
         .defaultSize(width: 1200, height: 704)
         .commands { AppCommands(store: store, look: look) }
-
-        MenuBarExtra(isInserted: $settings.showInMenuBar) {
-            QuickDrop()
-                .environment(store)
-                .environment(look)
-                .preferredColorScheme(look.colorScheme)
-        } label: {
-            QuickDropLabel().environment(store)
-        }
-        .menuBarExtraStyle(.window)
 
         #if DEBUG
         Window("Developer", id: "developer") {
