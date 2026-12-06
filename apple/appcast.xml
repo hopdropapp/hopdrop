@@ -1,10 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Hopdrop for macOS updates, read by Sparkle in the app. Written by
      .github/workflows/release-macos.yml through scripts/appcast.py: don't edit by hand. -->
-<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
   <channel>
     <title>Hopdrop for macOS</title>
     <link>https://github.com/hopdropapp/hopdrop/releases</link>
     <language>en</language>
+    <item>
+      <title>Hopdrop 0.1.0</title>
+      <link>https://github.com/hopdropapp/hopdrop/releases/tag/macos-v0.1.0</link>
+      <pubDate>Sun, 06 Dec 2026 03:53:39 GMT</pubDate>
+      <sparkle:version>5</sparkle:version>
+      <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/hopdropapp/hopdrop/releases/download/macos-v0.1.0/Hopdrop-0.1.0-macos.zip" length="18913763" type="application/octet-stream" sparkle:edSignature="/3/1POYo/ZaXCstnMWOt7xzhgrAQx3CmN2PhWGwiSgnLN4r99yLorkin3LKcUJReytnHAXMvZvwVxskKn8ScAw==" />
+    </item>
   </channel>
 </rss>
