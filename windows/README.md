@@ -50,8 +50,9 @@ Windows has its own version and its own tags, apart from the other platforms:
    ```
 
 [release-windows.yml](../.github/workflows/release-windows.yml) then tests the
-core, builds x64 and ARM64, makes an installer for each and publishes
-"Hopdrop for Windows 0.1.1" with that changelog section. It refuses tags that
+core, builds x64 and ARM64, makes an installer for each and publishes a
+release titled `windows-v0.1.1` with that changelog section as its notes and the
+installers' SHA256SUMS.txt beside them. It refuses tags that
 aren't on main or go backwards; `windows-v0.2.0-beta.1` becomes a pre-release.
 "Run workflow" on the Actions page builds the installers without releasing.
 

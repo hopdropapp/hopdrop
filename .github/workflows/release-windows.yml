@@ -233,22 +233,15 @@ jobs:
             echo "::warning::windows/CHANGELOG.md has no '## $VERSION' section"
             echo "Hopdrop for Windows $VERSION." > notes.md
           fi
-          {
-            echo
-            echo "**Download:** \`Hopdrop-Windows-$VERSION-x64-setup.exe\` for most PCs, \`-arm64-setup.exe\` for ARM (Snapdragon) PCs. Windows 10 (2004) or later."
-            echo
-            echo '```'
-            (cd dist && sha256sum *.exe)
-            echo '```'
-          } >> notes.md
+          (cd dist && sha256sum *.exe > SHA256SUMS.txt)
       - name: Publish the release
         shell: bash
         run: |
           set -euo pipefail
           flags=()
           if [[ "${{ needs.version.outputs.prerelease }}" == "true" ]]; then flags+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" dist/*.exe \
+          gh release create "$GITHUB_REF_NAME" dist/*.exe dist/SHA256SUMS.txt \
             --verify-tag \
-            --title "Hopdrop for Windows $VERSION" \
+            --title "$GITHUB_REF_NAME" \
             --notes-file notes.md \
             "${flags[@]}"
