@@ -165,6 +165,7 @@ public enum Lane { Log, History, Crowd, Me, Invite, Incoming, Detail }
 /// <summary>A question asked before something is removed.</summary>
 public abstract record Confirmation
 {
+    public sealed record PocketItem(string Name) : Confirmation;
     public sealed record ShelfItem(string Id, string Name) : Confirmation;
     public sealed record ShelfAll(int Count) : Confirmation;
     public sealed record HistoryItem(string Id, string Name, bool IsText) : Confirmation;
@@ -182,6 +183,7 @@ public abstract record Confirmation
 
     public string Title => this switch
     {
+        PocketItem p => L.F("Remove “%@” from your pocket?", Bare(p.Name)),
         ShelfItem s => L.F("Remove “%@” from the shelf?", Bare(s.Name)),
         ShelfAll => L.T("Clear the shelf?"),
         HistoryItem h => L.F("Remove “%@” from history?", Bare(h.Name)),
@@ -194,7 +196,7 @@ public abstract record Confirmation
 
     public string Body => this switch
     {
-        ShelfItem => L.T("Anything already sent keeps going. You can still find it in History."),
+        PocketItem or ShelfItem => L.T("Anything already sent keeps going. You can still find it in History."),
         ShelfAll s => L.F("%lld batches will be removed. Transfers keep going and History keeps them.", s.Count),
         HistoryItem h => h.IsText ? L.T("Only the record goes. This can’t be undone.")
             : L.T("Only the record goes. The file stays where it was saved. This can’t be undone."),
@@ -207,7 +209,7 @@ public abstract record Confirmation
 
     public string Action => this switch
     {
-        ShelfItem or HistoryItem => L.T("Remove"),
+        PocketItem or ShelfItem or HistoryItem => L.T("Remove"),
         ShelfAll => L.T("Clear shelf"),
         HistoryAll => L.T("Clear history"),
         SendAgain => L.T("Send again"),

@@ -180,6 +180,7 @@ enum Lane: Equatable {
 
 /// A question asked before something is removed.
 enum Confirmation: Equatable {
+    case pocket(name: String)
     case shelfItem(id: String, name: String)
     case shelfAll(count: Int)
     case historyItem(id: String, name: String, isText: Bool)
@@ -192,6 +193,8 @@ enum Confirmation: Equatable {
 
     var title: String {
         switch self {
+        case .pocket(let name):
+            String(localized: "Remove “\(name.trimmingCharacters(in: CharacterSet(charactersIn: "“”")))” from your pocket?")
         case .shelfItem(_, let name):
             String(localized: "Remove “\(name.trimmingCharacters(in: CharacterSet(charactersIn: "“”")))” from the shelf?")
         case .shelfAll: String(localized: "Clear the shelf?")
@@ -207,7 +210,7 @@ enum Confirmation: Equatable {
 
     var body: String {
         switch self {
-        case .shelfItem: String(localized: "Anything already sent keeps going. You can still find it in History.")
+        case .pocket, .shelfItem: String(localized: "Anything already sent keeps going. You can still find it in History.")
         case .shelfAll(let n):
             String(localized: "\(n) batches will be removed. Transfers keep going and History keeps them.")
         case .historyItem(_, _, let isText):
@@ -240,7 +243,7 @@ enum Confirmation: Equatable {
 
     var action: String {
         switch self {
-        case .shelfItem, .historyItem: String(localized: "Remove", comment: "Button that removes an item from the shelf or history")
+        case .pocket, .shelfItem, .historyItem: String(localized: "Remove", comment: "Button that removes an item from the shelf or history")
         case .shelfAll: String(localized: "Clear shelf")
         case .historyAll: String(localized: "Clear history")
         case .forgetDevice: String(localized: "Forget", comment: "Button that unpairs a device")
@@ -1067,6 +1070,9 @@ final class Store {
         guard let c = confirm else { return }
         confirm = nil
         switch c {
+        case .pocket(let name):
+            pocket = nil
+            say("\(name) removed from your pocket")
         case .shelfItem(let id, let name):
             shelf.removeAll { $0.id == id }
             if shelf.isEmpty { shelfOpen = false }

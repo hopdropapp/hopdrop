@@ -131,7 +131,7 @@ public sealed class DockView : Grid
         Draggable(s, "pocket");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(s,
             sent.Count > 0 ? L.F("%@, %@, sent to %lld. Drag onto a device", p.Name, p.Meta, sent.Count) : L.F("%@, %@. Drag onto a device", p.Name, p.Meta));
-        return s;
+        return Removable(th, s, () => _s.Confirm = new Confirmation.PocketItem(p.Name), L.F("Remove %@ from your pocket", p.Name), L.T("Remove from pocket"));
     }
 
     private static Button PocketBtn(Theme th, string label, string tip, Action run)
@@ -258,6 +258,16 @@ public sealed class DockView : Grid
         var btn = Ui.Bare(s, () => _s.Do(() => _s.PickFromShelf(b)), tip, tip);
         Ui.Hover(btn, s, Ui.Tint(th, th.Card));
         Draggable(btn, "k:" + b.Id);
+        return Removable(th, btn, () => _s.Confirm = new Confirmation.ShelfItem(b.Id, b.Name), L.F("Remove %@ from the shelf", b.Name), L.T("Remove from shelf"));
+    }
+
+    /// <summary>
+    /// A pocket or shelf tile with an × on its corner while hovered or focused.
+    /// The × is inside the tile's grid, so pointing at the part that sticks
+    /// out still counts as pointing at the tile.
+    /// </summary>
+    private FrameworkElement Removable(Theme th, FrameworkElement content, Action remove, string aria, string tip)
+    {
         var x = new Border
         {
             Width = 18,
@@ -268,12 +278,12 @@ public sealed class DockView : Grid
             BorderThickness = new Thickness(1),
             Child = Ui.Center(Ui.Icon("M8 8l8 8M16 8l-8 8", 9, th.Text, 3)),
         };
-        var xb = Ui.Bare(x, () => _s.Do(() => _s.Confirm = new Confirmation.ShelfItem(b.Id, b.Name)), L.F("Remove %@ from the shelf", b.Name), L.T("Remove from shelf"));
+        var xb = Ui.Bare(x, () => _s.Do(remove), aria, tip);
         xb.HorizontalAlignment = HorizontalAlignment.Right;
         xb.VerticalAlignment = VerticalAlignment.Top;
         xb.Margin = new Thickness(0, -6, -6, 0);
         xb.Opacity = 0;
-        var tile = new Grid { Children = { btn, xb } };
+        var tile = new Grid { Children = { content, xb } };
         // ".hd-tile:hover .hd-x"
         tile.PointerEntered += (_, _) => xb.Opacity = 1;
         tile.PointerExited += (_, _) => xb.Opacity = 0;

@@ -108,6 +108,9 @@ private struct PocketCard: View {
             withAnimation(.spring(duration: 0.18, bounce: 0.8)) { wiggle = true }
             withAnimation(.spring(duration: 0.3, bounce: 0.6).delay(0.18)) { wiggle = false }
         }
+        .removable(help: "Remove from pocket", label: "Remove \(batch.name) from your pocket") {
+            store.confirm = .pocket(name: batch.name)
+        }
         .onDrag { batchDrag(batch.id) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(sent.isEmpty ? "\(batch.name), \(batch.meta). Drag onto a device"
@@ -177,7 +180,6 @@ private struct ShelfTile: View {
     @Environment(\.theme) private var theme
     @Environment(Store.self) private var store
     var batch: Batch
-    @State private var hovering = false
 
     var body: some View {
         let p = theme.palette
@@ -204,26 +206,52 @@ private struct ShelfTile: View {
         .buttonStyle(.plain)
         .help(tip)
         .accessibilityLabel(tip)
-        .onHover { hovering = $0 }
-        .overlay(alignment: .topTrailing) {
-            if hovering {
-                Button {
-                    store.confirm = .shelfItem(id: batch.id, name: batch.name)
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 8, weight: .heavy))
-                        .foregroundStyle(p.text)
-                        .frame(width: 18, height: 18)
-                        .background(p.card, in: theme.controlShape)
-                        .overlay(theme.controlShape.strokeBorder(p.line))
-                }
-                .buttonStyle(.plain)
-                .offset(x: 6, y: -6)
-                .help("Remove from shelf")
-                .accessibilityLabel("Remove \(batch.name) from the shelf")
-            }
+        .removable(help: "Remove from shelf", label: "Remove \(batch.name) from the shelf") {
+            store.confirm = .shelfItem(id: batch.id, name: batch.name)
         }
         .onDrag { batchDrag(batch.id) }
+    }
+}
+
+/// The × on the corner of a hovered pocket or shelf tile. It sticks out
+/// past the tile, so being over it counts as being over the tile: otherwise
+/// it would vanish under the pointer and come back, again and again.
+private struct Removable: ViewModifier {
+    @Environment(\.theme) private var theme
+    var help: LocalizedStringResource
+    var label: LocalizedStringResource
+    var action: () -> Void
+    @State private var overTile = false
+    @State private var overBadge = false
+
+    func body(content: Content) -> some View {
+        let p = theme.palette
+        content
+            .onHover { overTile = $0 }
+            .overlay(alignment: .topTrailing) {
+                if overTile || overBadge {
+                    Button(action: action) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 8, weight: .heavy))
+                            .foregroundStyle(p.text)
+                            .frame(width: 18, height: 18)
+                            .background(p.card, in: theme.controlShape)
+                            .overlay(theme.controlShape.strokeBorder(p.line))
+                            .contentShape(theme.controlShape)
+                    }
+                    .buttonStyle(.plain)
+                    .onHover { overBadge = $0 }
+                    .offset(x: 6, y: -6)
+                    .help(Text(help))
+                    .accessibilityLabel(Text(label))
+                }
+            }
+    }
+}
+
+private extension View {
+    func removable(help: LocalizedStringResource, label: LocalizedStringResource, action: @escaping () -> Void) -> some View {
+        modifier(Removable(help: help, label: label, action: action))
     }
 }
 

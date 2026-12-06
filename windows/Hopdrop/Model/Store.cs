@@ -880,6 +880,10 @@ public sealed partial class Store
         Confirm = null;
         switch (c)
         {
+            case Confirmation.PocketItem(var name):
+                Pocket = null;
+                Say(L.F("%@ removed from your pocket", name));
+                break;
             case Confirmation.ShelfItem(var id, var name):
                 Shelf.RemoveAll(b => b.Id == id);
                 if (Shelf.Count == 0) ShelfOpen = false;
