@@ -211,7 +211,18 @@ public sealed partial class Store
             Say(b.Paths.Count == 0 && !b.IsText ? L.F("%@ has no files on this PC to send", b.Name) : L.F("Couldn’t start sending to %@", d.Name));
             return null;
         }
-        Flights.Add(new Flight { Id = id, DeviceId = d.Id, Outgoing = true, Title = b.Name, Meta = b.Meta, Batch = b, Progress = 0, Reach = d.Reach, Asking = 1 });
+        // Model.Send tells the store at once, so Sync may already have made this flight from
+        // the core's transfer, without the batch: give it the batch rather than add a second
+        // one. Without it the card couldn't be dragged on and History lost what was sent.
+        if (Flights.FirstOrDefault(x => x.Id == id) is { } made)
+        {
+            made.Batch = b;
+            made.Meta = b.Meta;
+        }
+        else
+        {
+            Flights.Add(new Flight { Id = id, DeviceId = d.Id, Outgoing = true, Title = b.Name, Meta = b.Meta, Batch = b, Progress = 0, Reach = d.Reach, Asking = 1 });
+        }
         return id;
     }
 
