@@ -3,6 +3,10 @@
 macOS versions and tags (`macos-v<version>`) are separate from the other
 platforms'. A release takes its notes from the section named after its version.
 
+## 0.1.1
+
+- Downloads as a disk image: open it and drag Hopdrop to Applications.
+
 ## 0.1.0
 
 - First release for macOS.
