@@ -250,13 +250,17 @@ public sealed class HeaderView : Grid
         // As wide as the widest label, so it never changes width.
         var chip = new Surface { Width = 162, Height = 32, Padding = new Thickness(14, 0, 14, 0), Content = Ui.HStack(7, dot, label) };
         chip.Look(Math.Min(th.Ctrl, 16), Ui.CardFill(th), th.BtnBorder, th.BtnShadow);
-        var visBtn = Ui.Bare(chip, () => { }, L.F("Who can see this PC: %@", vis.Label()), L.T("Who can see this PC"));
+        // As with ⋯: the pills open from an anchor reaching 6 px past the button's left edge,
+        // and those 6 px sit inside the menu, so a pill growing on hover isn't clipped there.
+        const double pillRoom = 6;
+        var visAnchor = new Border { Margin = new Thickness(-pillRoom, 0, 0, 0), IsHitTestVisible = false };
+        Flyout? visFly = null;
+        var visBtn = Ui.Bare(chip, () => visFly?.ShowAt(visAnchor), L.F("Who can see this PC: %@", vis.Label()), L.T("Who can see this PC"));
         Ui.Hover(visBtn, chip, Ui.Tint(th, th.Card));
         Ui.Press(visBtn, chip);
         visBtn.Margin = new Thickness(0, 0, 4, 0);
         // macOS: the pills' left edges line up with the button's; wider ones run on to the right.
         var pills = new StackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Left };
-        Flyout? visFly = null;
         foreach (var v in Enum.GetValues<DeviceVisibility>())
         {
             var sel = v == vis;
@@ -286,11 +290,10 @@ public sealed class HeaderView : Grid
             AutomationProperties.SetItemStatus(pb, sel ? L.T("Selected") : "");
             pills.Children.Add(pb);
         }
-        visFly = Menus.Flyout(new Border { Padding = new Thickness(0, 6, 16, 24), Child = pills }, FlyoutPlacementMode.BottomEdgeAlignedLeft);
+        visFly = Menus.Flyout(new Border { Padding = new Thickness(pillRoom, 6, 16, 24), Child = pills }, FlyoutPlacementMode.BottomEdgeAlignedLeft);
         visFly.Opening += (_, _) => _s.Do(() => { _s.VisOpen = true; _s.MoreOpen = false; _s.CmdOpen = false; });
         visFly.Closed += (_, _) => _s.Do(() => _s.VisOpen = false);
-        visBtn.Flyout = visFly;
-        row.Children.Add(visBtn);
+        row.Children.Add(new Grid { Children = { visAnchor, visBtn } });
         Passthrough.Add(visBtn);
 
         // ⋯: light or dark, history, settings.
