@@ -173,9 +173,13 @@ public sealed partial class Theme
         double Lum(string c) => TryColor(c, out var v) ? 0.299 * v.R + 0.587 * v.G + 0.114 * v.B : 0;
         var surf = dk ? Lerp(0.8, 0.18) : Lerp(0.9, 0.28);
         var winA = dk ? Lerp(0.88, 0.32) : Lerp(0.94, 0.38);
-        var rim = dk ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.8)";
+        // macOS's Liquid Glass draws its own refracted edge, so a white rim is enough there.
+        // Acrylic has no edge: on a light window a white rim on a white card vanishes, so
+        // light glass gets a faint dark hairline, keeps the white highlight along the top,
+        // and lifts a little more off the window.
+        var rim = dk ? "rgba(255,255,255,0.22)" : "rgba(24,32,64,0.16)";
         var hi = dk ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.95)";
-        var drop = dk ? "rgba(0,0,0,0.45)" : "rgba(30,40,90,0.18)";
+        var drop = dk ? "rgba(0,0,0,0.45)" : "rgba(30,40,90,0.24)";
         // Ink-dark or paper-white borders turn into the light rim; colored ones (part of the style) stay, thinner.
         string Border(string b, double cap)
         {
@@ -194,13 +198,13 @@ public sealed partial class Theme
         _v["field"] = A(_v["field"], Math.Min(1, surf + 0.12));
         _v["bub"] = A(_v["bub"], surf);
         _v["labelBg"] = A(card, Math.Min(1, surf + 0.18));
-        _v["line"] = dk ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.6)";
+        _v["line"] = dk ? "rgba(255,255,255,0.14)" : "rgba(24,32,64,0.10)";
         _v["cardBorder"] = Border(_v["cardBorder"], 1.5);
         _v["btnBorder"] = Border(_v["btnBorder"], 1.5);
         _v["bubBorder"] = Border(_v["bubBorder"], 2.5);
         if (_v.TryGetValue("bubFar", out var far)) _v["bubFar"] = Border(far, 2.5);
         _v["cardShadow"] = $"inset 0 1px 1px {hi}, 0 18px 44px {drop}";
-        _v["btnShadow"] = $"inset 0 1px 0 {hi}, 0 3px 10px {(dk ? "rgba(0,0,0,0.25)" : "rgba(30,40,90,0.1)")}";
+        _v["btnShadow"] = $"inset 0 1px 0 {hi}, 0 3px 10px {(dk ? "rgba(0,0,0,0.25)" : "rgba(30,40,90,0.16)")}";
         _v["bubShadow"] = $"inset 0 1.5px 1px {hi}, inset 0 -3px 8px {(dk ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.3)")}, 0 10px 24px {drop}";
         _v["stage"] = HexRx().Replace(_v["stage"], h => A(h.Value, dk ? Lerp(0.5, 0.04) : Lerp(0.55, 0.06)));
         var mA = dk ? Lerp(0.9, 0.58) : Lerp(0.9, 0.55);
