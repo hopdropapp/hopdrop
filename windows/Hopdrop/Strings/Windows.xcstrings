@@ -865,118 +865,6 @@
         }
       }
     },
-    "%lld transfers are still in flight. They will stop, and nearby devices won’t find this PC until you open Hopdrop again." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld transfer is still in flight. It will stop, and nearby devices won’t find this PC until you open Hopdrop again."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld transfers are still in flight. They will stop, and nearby devices won’t find this PC until you open Hopdrop again."
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还有 %lld 项传输正在进行。它们会停止，并且在你再次打开 Hopdrop 之前，附近的设备找不到这台电脑。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "還有 %lld 項傳輸正在進行。它們會停止，而且在你再次打開 Hopdrop 之前，附近的裝置找不到這台電腦。"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld件の転送が進行中です。転送は停止し、Hopdropを再び開くまで近くのデバイスからこのPCが見えなくなります。"
-          }
-        },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Hay %lld transferencia en curso. Se detendrá y los dispositivos cercanos no encontrarán este PC hasta que vuelvas a abrir Hopdrop."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Hay %lld transferencias en curso. Se detendrán y los dispositivos cercanos no encontrarán este PC hasta que vuelvas a abrir Hopdrop."
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld transfert est encore en cours. Il s’arrêtera, et les appareils à proximité ne trouveront plus ce PC tant que vous n’aurez pas rouvert Hopdrop."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld transferts sont encore en cours. Ils s’arrêteront, et les appareils à proximité ne trouveront plus ce PC tant que vous n’aurez pas rouvert Hopdrop."
-                }
-              }
-            }
-          }
-        },
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Übertragung läuft noch. Sie stoppt, und Geräte in der Nähe finden diesen PC erst wieder, wenn du Hopdrop öffnest."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Übertragungen laufen noch. Sie stoppen, und Geräte in der Nähe finden diesen PC erst wieder, wenn du Hopdrop öffnest."
-                }
-              }
-            }
-          }
-        },
-        "pt-BR" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld transferência ainda está em andamento. Ela vai parar, e dispositivos por perto não vão encontrar este PC até você abrir o Hopdrop de novo."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld transferências ainda estão em andamento. Elas vão parar, e dispositivos por perto não vão encontrar este PC até você abrir o Hopdrop de novo."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "a note" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1943,48 +1831,48 @@
         }
       }
     },
-    "Hopdrop · %lld in flight — click to open, right-click for more" : {
+    "Hopdrop · %lld in flight · %lld%% — click to open, right-click for more" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hopdrop · %lld 项传输中 — 点击打开，右键查看更多"
+            "value" : "Hopdrop · %lld 项传输中 · %lld%% — 点击打开，右键查看更多"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hopdrop · %lld 項傳輸中 — 按一下打開，按右鍵查看更多"
+            "value" : "Hopdrop · %lld 項傳輸中 · %lld%% — 按一下打開，按右鍵查看更多"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hopdrop · %lld件転送中 — クリックで開く、右クリックでその他"
+            "value" : "Hopdrop · %lld件転送中 · %lld%% — クリックで開く、右クリックでその他"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hopdrop · %lld en vuelo — haz clic para abrir, clic derecho para más"
+            "value" : "Hopdrop · %lld en vuelo · %lld%% — haz clic para abrir, clic derecho para más"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hopdrop · %lld en vol — cliquez pour ouvrir, clic droit pour plus"
+            "value" : "Hopdrop · %lld en vol · %lld%% — cliquez pour ouvrir, clic droit pour plus"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hopdrop · %lld unterwegs — klicken zum Öffnen, Rechtsklick für mehr"
+            "value" : "Hopdrop · %lld unterwegs · %lld%% — klicken zum Öffnen, Rechtsklick für mehr"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hopdrop · %lld em trânsito — clique para abrir, botão direito para mais"
+            "value" : "Hopdrop · %lld em trânsito · %lld%% — clique para abrir, botão direito para mais"
           }
         }
       }
@@ -2679,52 +2567,6 @@
         }
       }
     },
-    "Nearby devices won’t find this PC until you open Hopdrop again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在你再次打开 Hopdrop 之前，附近的设备找不到这台电脑。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在你再次打開 Hopdrop 之前，附近的裝置找不到這台電腦。"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hopdropを再び開くまで、近くのデバイスからこのPCが見えなくなります。"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los dispositivos cercanos no encontrarán este PC hasta que vuelvas a abrir Hopdrop."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les appareils à proximité ne trouveront plus ce PC tant que vous n’aurez pas rouvert Hopdrop."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geräte in der Nähe finden diesen PC erst wieder, wenn du Hopdrop öffnest."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dispositivos por perto não vão encontrar este PC até você abrir o Hopdrop de novo."
-          }
-        }
-      }
-    },
     "No one can find this PC" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2817,52 +2659,6 @@
         }
       }
     },
-    "Open Hopdrop" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开 Hopdrop"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打開 Hopdrop"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hopdropを開く"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir Hopdrop"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir Hopdrop"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hopdrop öffnen"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir o Hopdrop"
-          }
-        }
-      }
-    },
     "Putting a code on the DHT…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2909,52 +2705,6 @@
         }
       }
     },
-    "Quit" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "退出"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結束"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "終了"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salir"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quitter"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beenden"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sair"
-          }
-        }
-      }
-    },
     "Quit Hopdrop" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2997,52 +2747,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sair do Hopdrop"
-          }
-        }
-      }
-    },
-    "Quit Hopdrop?" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "退出 Hopdrop？"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結束 Hopdrop？"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hopdropを終了しますか？"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Salir de Hopdrop?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quitter Hopdrop ?"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hopdrop beenden?"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sair do Hopdrop?"
           }
         }
       }

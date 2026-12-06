@@ -90,7 +90,6 @@ public sealed partial class Store
     public string Query { get => _query; set { if (value != _query) CmdIndex = 0; _query = value; } }
     public bool CmdOpen { get; set; }
     public int CmdIndex { get; set; }
-    public bool QuickOpen { get; set; }
     /// <summary>"pocket", "k:&lt;batch id&gt;" or a flight id while something is dragged.</summary>
     public string? Dragging { get; set; }
 
@@ -335,7 +334,6 @@ public sealed partial class Store
         Flipped = false;
         CmdOpen = false;
         Query = "";
-        QuickOpen = false;
         if (lane == Lane.Invite || lane == Lane.Me) RefreshInvite();
     }
 
@@ -527,7 +525,6 @@ public sealed partial class Store
     public void Send(string id, Batch? batch = null, bool again = false)
     {
         if (!Devices.TryGetValue(id, out var d)) return;
-        QuickOpen = false;
         CmdOpen = false;
         Query = "";
         Flipped = false;
@@ -614,6 +611,24 @@ public sealed partial class Store
         Activate(b with { SentTo = Flights.Where(x => x.Outgoing && x.Batch?.Id == b.Id).Select(x => x.DeviceId).ToList() });
         Lane = Lane.Log;
         Say(L.F("%@ is in your pocket. Click more bubbles to %@ it.", f.Title, VerbLower));
+    }
+
+    /// <summary>Transfers that are moving or paused: not still asking, not finished.</summary>
+    private List<Flight> Pausable => LiveFlights.Where(f => f.Asking == 0 && f.Failure is null).ToList();
+    public bool CanPauseAll => Pausable.Count > 0;
+    public bool AllPaused => CanPauseAll && Pausable.All(f => f.Paused);
+
+    /// <summary>Pauses or resumes everything in flight, from the tray menu. As on macOS.</summary>
+    public void SetAllPaused(bool paused)
+    {
+        foreach (var f in Pausable.Where(f => f.Paused != paused))
+        {
+            f.Paused = paused;
+            if (!Demo)
+            {
+                if (paused) Model.Pause(f.Id); else Model.Resume(f.Id);
+            }
+        }
     }
 
     public void TogglePause()
@@ -944,7 +959,6 @@ public sealed partial class Store
         else if (FolderMenu is not null) FolderMenu = null;
         else if (HistoryMenu is not null) HistoryMenu = null;
         else if (TextOpen || ShelfOpen) { TextOpen = false; ShelfOpen = false; }
-        else if (QuickOpen) QuickOpen = false;
         else if (Flipped) Flipped = false;
         else if (Lane != Lane.Log) Lane = Lane.Log;
         else return false;

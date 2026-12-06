@@ -145,7 +145,6 @@ public sealed partial class Store
     /// <summary>Lina knocks, wanting to send two things.</summary>
     public void StartIncoming()
     {
-        QuickOpen = false;
         CmdOpen = false;
         Query = "";
         Flipped = false;
