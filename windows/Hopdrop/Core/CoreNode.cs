@@ -71,6 +71,10 @@ public sealed class CoreNode : IDisposable
     public Task<Peer> RedeemCodeAsync(string code) =>
         Task.Run(() => Deserialize<Peer>(Call("redeemCode", new JsonObject { ["code"] = code }))!);
 
+    /// <summary>The paired device a code belongs to, or null if it isn't one; words take a DHT lookup.</summary>
+    public Task<Peer?> PairedDeviceForCodeAsync(string code) =>
+        Task.Run(() => Deserialize<Peer>(Call("pairedDeviceForCode", new JsonObject { ["code"] = code })));
+
     public string ReplyCode(string code) => Call("replyCode", new JsonObject { ["code"] = code })!.GetValue<string>();
 
     public void AcceptReplyCode(string reply) => Call("acceptReplyCode", new JsonObject { ["reply"] = reply });
@@ -130,6 +134,7 @@ public sealed class CoreNode : IDisposable
                     Deserialize<TransferOutcome>(e["outcome"])!),
                 "pairRequested" => new CoreEvent.PairRequested(Deserialize<PairRequest>(e["request"])!),
                 "paired" => new CoreEvent.Paired(Deserialize<Peer>(e["peer"])!),
+                "unpaired" => new CoreEvent.Unpaired((string)e["peerId"]!),
                 _ => null,
             };
             if (ev is not null) _sink?.Invoke(ev);

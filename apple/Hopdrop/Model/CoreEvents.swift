@@ -9,6 +9,8 @@ nonisolated enum CoreEvent: Sendable {
     case finished(transferID: String, direction: Direction, outcome: TransferOutcome)
     case pairRequested(PairRequest)
     case paired(Peer)
+    /// A paired device forgot this one, so it was forgotten here too.
+    case unpaired(id: String)
 }
 
 /// Receives callbacks from the core on its own threads and forwards them.
@@ -28,4 +30,5 @@ nonisolated final class CoreEvents: NodeListener {
     }
     func pairRequested(request: PairRequest) { sink(.pairRequested(request)) }
     func paired(peer: Peer) { sink(.paired(peer)) }
+    func unpaired(peerId: String) { sink(.unpaired(id: peerId)) }
 }

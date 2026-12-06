@@ -79,4 +79,6 @@ public abstract record CoreEvent
     public sealed record Finished(string TransferId, Direction Direction, TransferOutcome Outcome) : CoreEvent;
     public sealed record PairRequested(PairRequest Request) : CoreEvent;
     public sealed record Paired(Peer Peer) : CoreEvent;
+    /// <summary>A paired device forgot this one, so the core forgot it too.</summary>
+    public sealed record Unpaired(string PeerId) : CoreEvent;
 }

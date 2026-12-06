@@ -298,6 +298,41 @@ public sealed partial class Store
         Touch();
     }
 
+    /// <summary>
+    /// Before using a code: if it is a device paired already there's nothing to
+    /// do (names keep up on their own), so say that instead of pairing again.
+    /// </summary>
+    private async void CheckThenConnect(string code, bool reply)
+    {
+        if (CheckingCode || Redeeming) return;
+        CheckingCode = true;
+        AlreadyPaired = null;
+        Touch();
+        try
+        {
+            var known = await Model.PairedDeviceForCodeAsync(code.Trim());
+            CheckingCode = false;
+            if (code != RxInput) { Touch(); return; }
+            if (known is not null) AlreadyPaired = known.Name;
+            else if (reply) ReplyLive();
+            else RedeemLive(code);
+        }
+        catch (CoreException e)
+        {
+            CheckingCode = false;
+            Sound.Play(Cue.Fail);
+            Say(e.Sentence);
+        }
+        Touch();
+    }
+
+    /// <summary>The "paired already" note is read: clear the code.</summary>
+    public void DismissAlreadyPaired()
+    {
+        AlreadyPaired = null;
+        RxInput = "";
+    }
+
     /// <summary>Uses someone's words or link: finds them, then waits for their yes.</summary>
     private async void RedeemLive(string code)
     {

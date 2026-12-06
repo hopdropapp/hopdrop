@@ -512,6 +512,7 @@ mod tests {
         }
         fn pair_requested(&self, _: PairRequest) {}
         fn paired(&self, _: Peer) {}
+        fn unpaired(&self, _: String) {}
     }
 
     #[test]

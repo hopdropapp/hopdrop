@@ -33,7 +33,19 @@ public sealed partial class Store
     public int MeTab { get; set; }
     public int InvTab { get; set; }
     private string _rxInput = "";
-    public string RxInput { get => _rxInput; set { if (value != _rxInput) RxReply = false; _rxInput = value; } }
+    public string RxInput
+    {
+        get => _rxInput;
+        set
+        {
+            if (value != _rxInput)
+            {
+                RxReply = false;
+                AlreadyPaired = null;
+            }
+            _rxInput = value;
+        }
+    }
     public bool RxReply { get; set; }
     public string ReplyInput { get; set; } = "";
     public string? Copied { get; private set; }
@@ -70,6 +82,10 @@ public sealed partial class Store
     public Core.Invite? LiveInvite { get; set; }
     public bool InviteBusy { get; set; }
     public bool Redeeming { get; set; }
+    /// <summary>Finding out whether the code is a device paired already, before using it.</summary>
+    public bool CheckingCode { get; set; }
+    /// <summary>The paired device the code turned out to be: nothing to do, so the app says so.</summary>
+    public string? AlreadyPaired { get; set; }
     /// <summary>While redeeming: the digits the other screen shows, once they are known.</summary>
     public string? RedeemSafetyNumber { get; set; }
     public string? LiveReply { get; set; }
@@ -757,11 +773,11 @@ public sealed partial class Store
             case CodeKind.Empty or CodeKind.Bad:
                 return;
             case CodeKind.Manual:
-                if (Demo) RxReply = true; else ReplyLive();
+                if (Demo) RxReply = true; else CheckThenConnect(RxInput, reply: true);
                 break;
             default:
                 if (Demo) { RxInput = ""; StartIncoming(); }
-                else RedeemLive(RxInput);
+                else CheckThenConnect(RxInput, reply: false);
                 break;
         }
     }

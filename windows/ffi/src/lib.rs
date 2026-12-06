@@ -157,6 +157,9 @@ fn call(node: &Node, method: &str, args: Value) -> Result<Value, Fail> {
             Value::Null
         }
         "redeemCode" => json!(PeerJson::from(&RUNTIME.block_on(node.redeem_code(s("code")?))?)),
+        "pairedDeviceForCode" => {
+            json!(RUNTIME.block_on(node.paired_device_for_code(s("code")?))?.as_ref().map(PeerJson::from))
+        }
         "replyCode" => json!(node.reply_code(s("code")?)?),
         "acceptReplyCode" => {
             node.accept_reply_code(s("reply")?)?;
@@ -223,6 +226,10 @@ impl NodeListener for Events {
 
     fn paired(&self, peer: Peer) {
         self.emit(json!({ "type": "paired", "peer": PeerJson::from(&peer) }));
+    }
+
+    fn unpaired(&self, peer_id: String) {
+        self.emit(json!({ "type": "unpaired", "peerId": peer_id }));
     }
 }
 

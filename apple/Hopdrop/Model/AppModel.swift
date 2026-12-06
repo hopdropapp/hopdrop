@@ -296,6 +296,9 @@ final class AppModel {
             pairedDevices.removeAll { $0.id == peer.id }
             pairedDevices.append(peer)
             if let i = peers.firstIndex(where: { $0.id == peer.id }) { peers[i].paired = true }
+        case .unpaired(let id):
+            pairedDevices.removeAll { $0.id == id }
+            if let i = peers.firstIndex(where: { $0.id == id }) { peers[i].paired = false }
         }
     }
 }

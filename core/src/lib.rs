@@ -17,8 +17,10 @@ mod net;
 mod node;
 mod pairing;
 mod protocol;
+mod rename;
 mod transfer;
 mod trust;
+mod unpair;
 
 pub use error::CoreError;
 pub use model::*;

@@ -27,9 +27,11 @@ use crate::{
     model::{DeviceKind, Invite, NetworkSettings, NodeConfig, NodeListener, Peer, SendItem, Visibility},
     net::{self, RateLimiter},
     pairing::{self, ActiveInvite, Greeter},
-    protocol::{self, ALPN, HELLO_ALPN},
+    protocol::{self, ALPN, HELLO_ALPN, NAME_ALPN, UNPAIR_ALPN},
+    rename::{self, NameTag, Told},
     transfer::{self, Control, Inbox},
     trust::TrustStore,
+    unpair::{self, Farewell, Forgotten},
 };
 
 /// All core work runs here, whatever thread the app calls from.
@@ -73,6 +75,10 @@ pub(crate) struct Shared {
     /// Hopdrop devices seen on the local network.
     pub peers: Mutex<HashMap<EndpointId, (Peer, EndpointAddr)>>,
     pub trust: Mutex<TrustStore>,
+    /// Devices forgotten here that still have to hear it.
+    pub forgotten: Mutex<Forgotten>,
+    /// The name each paired device last heard from this one.
+    pub told: Mutex<Told>,
     /// Offers waiting for the person to answer.
     pub pending: Mutex<HashMap<String, oneshot::Sender<Decision>>>,
     /// Transfers that can be paused or cancelled.
@@ -192,6 +198,8 @@ impl Node {
         let mdns = MdnsAddressLookup::builder().service_name(SERVICE).build(endpoint.id()).map_err(CoreError::net)?;
         endpoint.address_lookup().map_err(CoreError::net)?.add(mdns.clone());
 
+        let trust = TrustStore::load(&dir);
+        let told = Told::load(&dir, &me.name, trust.ids());
         let shared = Arc::new(Shared {
             endpoint: endpoint.clone(),
             listener,
@@ -199,7 +207,9 @@ impl Node {
             limiter: RateLimiter::new(settings.upload_limit),
             settings: RwLock::new(settings.clone()),
             peers: Mutex::default(),
-            trust: Mutex::new(TrustStore::load(&dir)),
+            trust: Mutex::new(trust),
+            forgotten: Mutex::new(Forgotten::load(&dir)),
+            told: Mutex::new(told),
             pending: Mutex::default(),
             running: Mutex::default(),
             pairing: Mutex::default(),
@@ -211,9 +221,15 @@ impl Node {
         let router = Router::builder(endpoint)
             .accept(ALPN, Inbox(shared.clone()))
             .accept(HELLO_ALPN, Greeter(shared.clone()))
+            .accept(UNPAIR_ALPN, Farewell(shared.clone()))
+            .accept(NAME_ALPN, NameTag(shared.clone()))
             .spawn();
         let events = mdns.subscribe().await;
-        let tasks = vec![tokio::spawn(discover(shared.clone(), events)), tokio::spawn(republish(shared.clone()))];
+        let tasks = vec![
+            tokio::spawn(discover(shared.clone(), events)),
+            tokio::spawn(republish(shared.clone())),
+            tokio::spawn(follow_up(shared.clone())),
+        ];
         if settings.local_send {
             match LocalSend::start(&shared, &dir).await {
                 Ok(ls) => *shared.local_send.lock().unwrap() = Some(ls),
@@ -228,6 +244,18 @@ impl Node {
     #[cfg(test)]
     pub(crate) fn remember(&self, peer: Peer, addr: EndpointAddr) {
         self.shared.peers.lock().unwrap().insert(addr.id, (peer, addr));
+    }
+
+    /// Pairs with a device without asking, as if it had been.
+    #[cfg(test)]
+    pub(crate) fn trust_for_test(&self, peer_id: &str) {
+        self.shared.trust.lock().unwrap().add(peer_id, "test", DeviceKind::Mac);
+        self.shared.told.lock().unwrap().set(peer_id, &self.shared.me().name);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn waiting_to_tell(&self, peer_id: &str) -> bool {
+        self.shared.forgotten.lock().unwrap().contains(peer_id)
     }
 
     #[cfg(test)]
@@ -254,11 +282,16 @@ impl Node {
     }
 
     /// Changes the name other devices see.
+    /// Paired devices are told it too, now or once they can be reached.
     pub fn set_device_name(&self, name: String) {
         let visibility = self.shared.settings.read().unwrap().visibility;
-        let mut me = self.shared.me.write().unwrap();
-        me.name = clean_name(&name);
-        self.shared.endpoint.set_user_data_for_address_lookup(announcement(&me, visibility));
+        {
+            let mut me = self.shared.me.write().unwrap();
+            me.name = clean_name(&name);
+            self.shared.endpoint.set_user_data_for_address_lookup(announcement(&me, visibility));
+        }
+        let shared = self.shared.clone();
+        RUNTIME.spawn(async move { rename::tell_all(&shared) });
     }
 
     /// Applies new settings. Visibility, the upload limit and LocalSend
@@ -372,6 +405,13 @@ impl Node {
         RUNTIME.spawn(async move { pairing::redeem(&shared, &code).await }).await.map_err(CoreError::net)?
     }
 
+    /// The paired device a code belongs to, if it is one, so the app can say
+    /// so instead of pairing again. Three words need a DHT lookup.
+    pub async fn paired_device_for_code(&self, code: String) -> Result<Option<Peer>, CoreError> {
+        let shared = self.shared.clone();
+        RUNTIME.spawn(async move { pairing::known_device(&shared, &code).await }).await.map_err(CoreError::net)?
+    }
+
     /// For an "hd1:" code: the reply code to send back, so the other device
     /// can reach this one too. Keep `redeem_code` running meanwhile.
     pub fn reply_code(&self, code: String) -> Result<String, CoreError> {
@@ -401,21 +441,13 @@ impl Node {
         self.shared.trust.lock().unwrap().peers()
     }
 
-    /// Unpairs a device. Returns whether it was paired.
+    /// Unpairs a device, on both sides: it is told, now or once it can be
+    /// reached, and forgets this one too. Returns whether it was paired.
     pub fn forget_device(&self, peer_id: String) -> bool {
-        let gone = self.shared.trust.lock().unwrap().remove(&peer_id);
-        if gone && let Ok(id) = peer_id.parse::<EndpointId>() {
-            let mut peers = self.shared.peers.lock().unwrap();
-            let private = peers.get(&id).is_some_and(|(p, _)| p.paired);
-            if let Some((p, _)) = peers.get_mut(&id) {
-                p.paired = false;
-            }
-            if private {
-                // It only announced itself to paired devices.
-                peers.remove(&id);
-                drop(peers);
-                self.shared.listener.peer_lost(peer_id);
-            }
+        let gone = drop_trust(&self.shared, &peer_id);
+        if gone {
+            self.shared.forgotten.lock().unwrap().add(&peer_id);
+            unpair::tell_later(&self.shared, &peer_id, None);
         }
         gone
     }
@@ -546,6 +578,27 @@ fn parse_announcement(s: &str) -> Option<Announced> {
     }
 }
 
+/// Forgets a paired device here, and takes it off the radar if it was only
+/// there for being paired. Returns whether it was paired.
+pub(crate) fn drop_trust(shared: &Shared, peer_id: &str) -> bool {
+    let gone = shared.trust.lock().unwrap().remove(peer_id);
+    shared.told.lock().unwrap().remove(peer_id);
+    if gone && let Ok(id) = peer_id.parse::<EndpointId>() {
+        let mut peers = shared.peers.lock().unwrap();
+        let private = peers.get(&id).is_some_and(|(p, _)| p.paired);
+        if let Some((p, _)) = peers.get_mut(&id) {
+            p.paired = false;
+        }
+        if private {
+            // It only announced itself to paired devices.
+            peers.remove(&id);
+            drop(peers);
+            shared.listener.peer_lost(peer_id.to_string());
+        }
+    }
+    gone
+}
+
 // ---- discovery ----
 
 async fn discover(shared: Arc<Shared>, mut events: impl n0_future::Stream<Item = DiscoveryEvent> + Unpin) {
@@ -578,6 +631,12 @@ async fn discover(shared: Arc<Shared>, mut events: impl n0_future::Stream<Item =
                     }
                 };
                 let addr = endpoint_info.into_endpoint_addr();
+                // A device we forgot while it was away: now it can hear it.
+                if shared.forgotten.lock().unwrap().contains(&key) {
+                    unpair::tell_later(&shared, &key, Some(addr.clone()));
+                }
+                // A paired device that missed a new name of ours (it checks whether it did).
+                rename::tell_later(&shared, &key, Some(addr.clone()));
                 let Some(peer) = peer else {
                     // It went quiet (hidden) or private: drop it if we showed it.
                     if shared.peers.lock().unwrap().remove(&id).is_some() {
@@ -601,6 +660,22 @@ async fn discover(shared: Arc<Shared>, mut events: impl n0_future::Stream<Item =
             #[allow(unreachable_patterns)]
             _ => {}
         }
+    }
+}
+
+/// How often devices that still have something to hear are tried again.
+const FOLLOW_UP_EVERY: Duration = Duration::from_secs(10 * 60);
+/// Before the first round: devices nearby turn up on their own by then.
+const FOLLOW_UP_FIRST: Duration = Duration::from_secs(30);
+
+/// Tries again to reach devices that still have something to hear: that
+/// they were forgotten, or this device's new name.
+async fn follow_up(shared: Arc<Shared>) {
+    tokio::time::sleep(FOLLOW_UP_FIRST).await;
+    loop {
+        unpair::tell_all(&shared);
+        rename::tell_all(&shared);
+        tokio::time::sleep(FOLLOW_UP_EVERY).await;
     }
 }
 

@@ -172,23 +172,34 @@ impl ProtocolHandler for Greeter {
             paired: false,
             local_send: false,
         };
-        let request_id = uuid::Uuid::new_v4().to_string();
-        let (tx, rx) = oneshot::channel();
-        shared.pairing.lock().unwrap().insert(request_id.clone(), tx);
-        shared.listener.pair_requested(PairRequest {
-            request_id: request_id.clone(),
-            peer: peer.clone(),
-            via: invite_kind(hello.via),
-            safety_number: safety_number(shared.endpoint.id().as_bytes(), id.as_bytes()),
-        });
-        let accepted = tokio::select! {
-            a = tokio::time::timeout(ANSWER_TIMEOUT, rx) => matches!(a, Ok(Ok(true))),
-            _ = conn.closed() => false,
+        // Paired already, so trusted already: there is nothing to ask. It only
+        // happens when it forgot us and that hasn't reached us yet, or with an
+        // older version that doesn't check first; yes puts both sides level.
+        let accepted = if shared.is_paired(&peer.id) {
+            tracing::info!(peer = %id, "paired already; saying yes without asking");
+            true
+        } else {
+            let request_id = uuid::Uuid::new_v4().to_string();
+            let (tx, rx) = oneshot::channel();
+            shared.pairing.lock().unwrap().insert(request_id.clone(), tx);
+            shared.listener.pair_requested(PairRequest {
+                request_id: request_id.clone(),
+                peer: peer.clone(),
+                via: invite_kind(hello.via),
+                safety_number: safety_number(shared.endpoint.id().as_bytes(), id.as_bytes()),
+            });
+            let accepted = tokio::select! {
+                a = tokio::time::timeout(ANSWER_TIMEOUT, rx) => matches!(a, Ok(Ok(true))),
+                _ = conn.closed() => false,
+            };
+            shared.pairing.lock().unwrap().remove(&request_id);
+            accepted
         };
-        shared.pairing.lock().unwrap().remove(&request_id);
 
         let welcome = if accepted {
             shared.trust.lock().unwrap().add(&peer.id, &peer.name, peer.kind);
+            shared.forgotten.lock().unwrap().remove(&peer.id);
+            shared.told.lock().unwrap().set(&peer.id, &shared.me().name);
             Welcome::Accepted { sender: shared.me() }
         } else {
             Welcome::Declined
@@ -221,6 +232,28 @@ fn mark_peer_paired(shared: &Shared, id: &str) {
 }
 
 // ---- using someone else's code ----
+
+/// The paired device a code belongs to, if it is one: then there's no need
+/// to use the code, as names keep up on their own (see `rename`). Links and
+/// hd1 codes carry the device; three words are looked up first.
+pub(crate) async fn known_device(shared: &Arc<Shared>, input: &str) -> Result<Option<Peer>, CoreError> {
+    let code = codes::parse(input)
+        .ok_or(CoreError::InvalidInput { message: "that isn't a pickup code, an invite link or an hd1 code".into() })?;
+    let id = match code {
+        Code::Words(words) => {
+            require_remote(shared)?;
+            let addr = shared.dht.lookup_pickup(words).await?.ok_or(CoreError::Refused {
+                message: "no one is waiting with that code; check the words, or ask for a new one".into(),
+            })?;
+            addr.id
+        }
+        Code::Link { id, .. } => id,
+        Code::Manual(m) => m.addr.id,
+    };
+    let key = id.to_string();
+    let trust = shared.trust.lock().unwrap();
+    Ok(trust.get(&key).map(|t| Peer { id: key.clone(), name: t.name.clone(), kind: t.kind, paired: true, local_send: false }))
+}
 
 pub(crate) async fn redeem(shared: &Arc<Shared>, input: &str) -> Result<Peer, CoreError> {
     let code = codes::parse(input)
@@ -286,6 +319,8 @@ async fn greet(shared: &Shared, conn: &Connection, token: Token, via: Via) -> Re
             let id = conn.remote_id().to_string();
             let name = clean_name(&sender.name);
             shared.trust.lock().unwrap().add(&id, &name, sender.kind);
+            shared.forgotten.lock().unwrap().remove(&id);
+            shared.told.lock().unwrap().set(&id, &shared.me().name);
             let peer = Peer { id: id.clone(), name, kind: sender.kind, paired: true, local_send: false };
             shared.listener.paired(peer.clone());
             mark_peer_paired(shared, &id);
@@ -321,4 +356,24 @@ pub(crate) fn accept_reply(shared: &Arc<Shared>, input: &str) -> Result<(), Core
         }
     });
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{codes, unpair::tests::node};
+
+    #[tokio::test]
+    async fn a_paired_devices_link_is_known_before_use() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (a, _) = node(tmp.path(), "a").await;
+        let (b, _) = node(tmp.path(), "b").await;
+        let link = codes::link(b.id().parse().unwrap(), &codes::random_token());
+
+        assert!(a.paired_device_for_code(link.clone()).await.unwrap().is_none());
+        a.trust_for_test(&b.id());
+        let known = a.paired_device_for_code(link).await.unwrap().expect("paired");
+        assert_eq!(known.id, b.id());
+        assert!(known.paired);
+        assert!(a.paired_device_for_code("not a code".into()).await.is_err());
+    }
 }

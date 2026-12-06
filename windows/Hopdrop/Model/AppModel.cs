@@ -172,6 +172,9 @@ public sealed class AppModel
     public Task<Peer> RedeemAsync(string code) =>
         _node?.RedeemCodeAsync(code) ?? Task.FromException<Peer>(NotRunning());
 
+    public Task<Peer?> PairedDeviceForCodeAsync(string code) =>
+        _node?.PairedDeviceForCodeAsync(code) ?? Task.FromException<Peer?>(NotRunning());
+
     public string ReplyCode(string code) => (_node ?? throw NotRunning()).ReplyCode(code);
 
     public void AcceptReply(string reply) => (_node ?? throw NotRunning()).AcceptReplyCode(reply);
@@ -282,6 +285,13 @@ public sealed class AppModel
                 var i = Peers.FindIndex(p => p.Id == peer.Id);
                 if (i >= 0) Peers[i] = Peers[i] with { Paired = true };
                 break;
+            case CoreEvent.Unpaired(var id):
+            {
+                PairedDevices.RemoveAll(p => p.Id == id);
+                var j = Peers.FindIndex(p => p.Id == id);
+                if (j >= 0) Peers[j] = Peers[j] with { Paired = false };
+                break;
+            }
         }
         Changed?.Invoke();
     }

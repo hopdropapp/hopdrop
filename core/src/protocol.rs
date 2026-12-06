@@ -20,6 +20,10 @@ pub const ALPN: &[u8] = b"hopdrop/1";
 /// One stream: [`Hello`] from them, [`Welcome`] back once the person here
 /// has answered.
 pub const HELLO_ALPN: &[u8] = b"hopdrop/hello/1";
+/// ALPN of a farewell: a device that forgot this one says so (see `unpair`).
+pub const UNPAIR_ALPN: &[u8] = b"hopdrop/unpair/1";
+/// ALPN of a name change: a paired device says what it is called now (see `rename`).
+pub const NAME_ALPN: &[u8] = b"hopdrop/name/1";
 
 /// Largest frame we accept, to bound memory use.
 pub const MAX_FRAME: usize = 8 * 1024 * 1024;

@@ -263,4 +263,6 @@ pub trait NodeListener: Send + Sync {
     fn pair_requested(&self, request: PairRequest);
     /// A device was paired, from either side.
     fn paired(&self, peer: Peer);
+    /// A paired device forgot this one, so this one forgot it too.
+    fn unpaired(&self, peer_id: String);
 }

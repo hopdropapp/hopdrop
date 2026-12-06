@@ -360,9 +360,18 @@ public sealed class LaneView : Grid
             if (_rx is not null && _rx.Text != _s.RxInput) _rx.Text = _s.RxInput;
             var kind = _s.RxKind;
             var needsReply = kind == Store.CodeKind.Manual && _s.RxReply;
-            rest.Render($"{kind}|{needsReply}|{_s.Redeeming}|{_s.RedeemSafetyNumber}|{_s.ReplyCode}|{_s.CopyLabel("reply")}", _ =>
+            rest.Render($"{kind}|{needsReply}|{_s.Redeeming}|{_s.RedeemSafetyNumber}|{_s.ReplyCode}|{_s.CopyLabel("reply")}|{_s.CheckingCode}|{_s.AlreadyPaired}", _ =>
             {
                 var st = new StackPanel { Spacing = 11 };
+                if (_s.AlreadyPaired is { } known)
+                {
+                    var ok = Ui.Btn(th, L.T("Done"), () => _s.Do(_s.DismissAlreadyPaired), Ui.Kind.Primary);
+                    ok.HorizontalAlignment = HorizontalAlignment.Right;
+                    st.Children.Add(Ui.SoftBox(th, Ui.Stack(6,
+                        Ui.Bold(th, L.F("Already paired with %@", known)),
+                        Ui.Muted(th, L.T("Names stay up to date on their own, so there’s nothing to do.")), ok)));
+                    return st;
+                }
                 if (_s.Redeeming)
                 {
                     // The person who made the code sees these digits with your request.
@@ -387,8 +396,9 @@ public sealed class LaneView : Grid
                 else
                 {
                     var empty = kind is Store.CodeKind.Empty or Store.CodeKind.Bad;
-                    var cta = _s.Redeeming ? L.T("Waiting for them…") : kind == Store.CodeKind.Manual ? L.T("Make reply code") : L.T("Connect");
-                    st.Children.Add(Ui.Btn(th, cta, () => _s.Do(_s.ConnectCode), Ui.Kind.Primary, enabled: !empty && !_s.Redeeming));
+                    var cta = _s.Redeeming ? L.T("Waiting for them…") : _s.CheckingCode ? L.T("Finding them…")
+                        : kind == Store.CodeKind.Manual ? L.T("Make reply code") : L.T("Connect");
+                    st.Children.Add(Ui.Btn(th, cta, () => _s.Do(_s.ConnectCode), Ui.Kind.Primary, enabled: !empty && !_s.Redeeming && !_s.CheckingCode));
                     st.Children.Add(Ui.Small(th, L.T("One box for all three: pickup codes, invite links and manual codes. No account, no server of ours."), wrap: true));
                 }
                 return st;
@@ -534,7 +544,7 @@ public sealed class LaneView : Grid
                 num.CharacterSpacing = 40;
                 var buttons = Ui.HStack(8,
                     Ui.Btn(th, L.T("Not them"), () => _s.Do(_s.DenyPairing)),
-                    Ui.Btn(th, _s.Pocket is not null ? L.F("Pair and %@", th.VerbLower) : "Pair", () => _s.Do(_s.ApprovePairing), Ui.Kind.Primary));
+                    Ui.Btn(th, _s.Pocket is not null ? L.F("Pair and %@", th.VerbLower) : L.T("Pair"), () => _s.Do(_s.ApprovePairing), Ui.Kind.Primary));
                 buttons.HorizontalAlignment = HorizontalAlignment.Right;
                 return Ui.SoftBox(th, Ui.Stack(6, Ui.Bold(th, L.F("%@ is on the line", ask.Name)), Ui.Muted(th, L.T("Check their screen shows the same safety number.")), num, buttons));
             });
