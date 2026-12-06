@@ -313,7 +313,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Support/Info.plist;
 				SPARKLE_FEED_URL = "https://raw.githubusercontent.com/hopdropapp/hopdrop/main/apple/appcast.xml";
-				SPARKLE_PUBLIC_ED_KEY = "";
+				SPARKLE_PUBLIC_ED_KEY = "i/8cfag9MlTclsoJB3ff1+fZXCyWzDg2zyUvBPC8/Bo=";
 				CODE_SIGN_ENTITLEMENTS = Support/Hopdrop.entitlements;
 				INFOPLIST_KEY_CFBundleDisplayName = Hopdrop;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
@@ -353,7 +353,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Support/Info.plist;
 				SPARKLE_FEED_URL = "https://raw.githubusercontent.com/hopdropapp/hopdrop/main/apple/appcast.xml";
-				SPARKLE_PUBLIC_ED_KEY = "";
+				SPARKLE_PUBLIC_ED_KEY = "i/8cfag9MlTclsoJB3ff1+fZXCyWzDg2zyUvBPC8/Bo=";
 				CODE_SIGN_ENTITLEMENTS = Support/Hopdrop.entitlements;
 				INFOPLIST_KEY_CFBundleDisplayName = Hopdrop;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
