@@ -14,7 +14,8 @@
 
 name: Release Windows
 # Named like the release commit scripts/release-windows.ps1 makes: "chore(release): windows-v0.1.2".
-run-name: ${{ github.event_name == 'push' && format('chore(release): {0}', github.ref_name) || format('build windows {0} (not released)', inputs.version) }}
+# Quoted: "chore(release): …" has a colon and a space, which YAML would read as a key.
+run-name: "${{ github.event_name == 'push' && format('chore(release): {0}', github.ref_name) || format('build windows {0} (not released)', inputs.version) }}"
 
 on:
   push:
