@@ -38,6 +38,7 @@ public sealed partial class MainWindow : Window
     private readonly CanvasControl _strip1, _strip2;
     private readonly PlaneProjection _frontTurn = new(), _backTurn = new();
     private TrayIcon? _tray;
+    private TrayMenuWindow? _trayMenu;
     private bool _flippedShown;
     private bool _quitting;
     private Theme? _chromeTheme;
@@ -201,6 +202,7 @@ public sealed partial class MainWindow : Window
         if (_s.Flipped != _flippedShown) Flip(_s.Flipped);
         // macOS shows the overall progress beside the menu bar mark; the tray has no room for
         // text, so it goes in the tip.
+        _trayMenu?.Refresh();
         _tray?.SetTip(_s.TotalProgress is { } done
             ? L.F("Hopdrop · %lld in flight · %lld%% — click to open, right-click for more", _s.LiveFlights.Count, (int)done)
             : L.T("Hopdrop — click to open, right-click for more"));
@@ -437,35 +439,8 @@ public sealed partial class MainWindow : Window
     /// </summary>
     private void ShowTrayMenu(int x, int y)
     {
-        if (_tray is null) return;
-        var s = _s;
-        void Show(Action a)
-        {
-            ShowWindow();
-            s.Do(a);
-        }
-        var visibility = Enum.GetValues<DeviceVisibility>()
-            .Select(v => new TrayMenuItem(v.Label(), () => s.Do(() => { s.Settings.Visibility = v; s.ApplyNetwork(); }), Checked: s.Settings.Visibility == v))
-            .ToList();
-        var paused = s.AllPaused;
-        TrayMenuItem[] items =
-        [
-            new(L.T("Hopdrop"), Enabled: false, Bold: true),
-            new(s.Subtitle, Enabled: false),
-            TrayMenuItem.Separator,
-            new(L.T("Add Files…") + "\tCtrl+O", () => { ShowWindow(); s.ChooseFiles(); }),
-            new(L.T("Paste from Clipboard"), () => { ShowWindow(); s.Paste(); }),
-            new(L.T("Receive with code…"), () => Show(() => { s.Flipped = false; s.Open(Lane.Me); s.MeTab = 0; })),
-            TrayMenuItem.Separator,
-            new(L.T("Who can see this PC"), Submenu: visibility),
-            new(paused ? L.T("Resume All Transfers") : L.T("Pause All Transfers"), () => s.Do(() => s.SetAllPaused(!paused)), Enabled: s.CanPauseAll),
-            TrayMenuItem.Separator,
-            new(L.T("Settings…") + "\tCtrl+,", () => Show(() => s.Flipped = true)),
-            new(L.T("Check for Updates…"), () => Show(() => { s.SettingsTab = 5; s.Flipped = true; s.CheckForUpdates(manual: true); })),
-            TrayMenuItem.Separator,
-            new(L.T("Quit Hopdrop"), () => _ = QuitAsync()),
-        ];
-        _tray.ShowMenu(items, x, y, s.Theme.Dark);
+        _trayMenu ??= new TrayMenuWindow(this);
+        _trayMenu.ShowAt(x, y);
     }
 
     /// <summary>Stops the core and exits; with <paramref name="restart"/>, opens Hopdrop again right after.</summary>

@@ -2,16 +2,9 @@ using System.Runtime.InteropServices;
 
 namespace Hopdrop.UI;
 
-/// <summary>One line of the tray menu: an action, a submenu, or a separator.</summary>
-public sealed record TrayMenuItem(string Text, Action? Run = null, bool Enabled = true, bool Checked = false,
-    IReadOnlyList<TrayMenuItem>? Submenu = null, bool Bold = false)
-{
-    public static readonly TrayMenuItem Separator = new("-");
-}
-
 /// <summary>
 /// Hopdrop's icon in the notification area: click to open the window,
-/// right-click for the menu. Messages arrive through a subclass of the main window.
+/// right-click for the menu (<see cref="TrayMenuWindow"/>). Messages arrive through a subclass of the main window.
 /// </summary>
 public sealed class TrayIcon : IDisposable
 {
@@ -122,71 +115,6 @@ public sealed class TrayIcon : IDisposable
         return DefSubclassProc(hwnd, msg, wParam, lParam);
     }
 
-    /// <summary>
-    /// Shows the system's own context menu at (x, y), screen pixels, and runs what was
-    /// picked. As on macOS, where the menu bar item's right-click menu is an NSMenu.
-    /// <paramref name="dark"/> follows Hopdrop's appearance rather than Windows'.
-    /// </summary>
-    public void ShowMenu(IReadOnlyList<TrayMenuItem> items, int x, int y, bool dark)
-    {
-        // The menu's own message loop runs queued UI work too: never open a second one inside it.
-        if (_menuOpen) return;
-        _menuOpen = true;
-        try { Track(items, x, y, dark); }
-        finally { _menuOpen = false; }
-    }
-
-    private bool _menuOpen;
-
-    private void Track(IReadOnlyList<TrayMenuItem> items, int x, int y, bool dark)
-    {
-        // Menus draw dark or light by the app's preferred mode (uxtheme #135, #136).
-        try
-        {
-            SetPreferredAppMode(dark ? 2 /* ForceDark */ : 3 /* ForceLight */);
-            FlushMenuThemes();
-        }
-        catch (EntryPointNotFoundException) { }
-
-        var runs = new List<Action?>();
-        IntPtr Build(IReadOnlyList<TrayMenuItem> list)
-        {
-            var menu = CreatePopupMenu();
-            foreach (var item in list)
-            {
-                if (ReferenceEquals(item, TrayMenuItem.Separator))
-                {
-                    AppendMenu(menu, MF_SEPARATOR, UIntPtr.Zero, null);
-                    continue;
-                }
-                var flags = MF_STRING | (item.Enabled ? 0u : MF_GRAYED) | (item.Checked ? MF_CHECKED : 0u);
-                if (item.Submenu is { } sub)
-                {
-                    AppendMenu(menu, flags | MF_POPUP, (UIntPtr)(nuint)Build(sub), item.Text);
-                    continue;
-                }
-                runs.Add(item.Run);
-                AppendMenu(menu, flags, (UIntPtr)(uint)runs.Count, item.Text);
-                if (item.Bold) SetMenuDefaultItem(menu, (uint)runs.Count, 0);
-            }
-            return menu;
-        }
-        var root = Build(items);
-        try
-        {
-            // The owner must be in front, or the menu doesn't close when you click away.
-            SetForegroundWindow(_hwnd);
-            var picked = TrackPopupMenuEx(root, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY | TPM_BOTTOMALIGN | TPM_RIGHTALIGN, x, y, _hwnd, IntPtr.Zero);
-            PostMessage(_hwnd, 0 /* WM_NULL */, IntPtr.Zero, IntPtr.Zero);
-            if (picked > 0 && picked <= runs.Count) runs[(int)picked - 1]?.Invoke();
-        }
-        finally
-        {
-            // Destroying the top menu destroys its submenus too.
-            DestroyMenu(root);
-        }
-    }
-
     public void Dispose()
     {
         Remove();
@@ -241,35 +169,4 @@ public sealed class TrayIcon : IDisposable
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern uint RegisterWindowMessage(string name);
-
-    private const uint MF_STRING = 0, MF_GRAYED = 1, MF_CHECKED = 8, MF_POPUP = 0x10, MF_SEPARATOR = 0x800;
-    private const uint TPM_RIGHTBUTTON = 2, TPM_RIGHTALIGN = 8, TPM_BOTTOMALIGN = 0x20, TPM_NONOTIFY = 0x80, TPM_RETURNCMD = 0x100;
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr CreatePopupMenu();
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "AppendMenuW")]
-    private static extern bool AppendMenu(IntPtr menu, uint flags, UIntPtr id, string? text);
-
-    [DllImport("user32.dll")]
-    private static extern bool SetMenuDefaultItem(IntPtr menu, uint item, uint byPosition);
-
-    [DllImport("user32.dll")]
-    private static extern uint TrackPopupMenuEx(IntPtr menu, uint flags, int x, int y, IntPtr hwnd, IntPtr tpm);
-
-    [DllImport("user32.dll")]
-    private static extern bool DestroyMenu(IntPtr menu);
-
-    [DllImport("user32.dll")]
-    private static extern bool SetForegroundWindow(IntPtr hwnd);
-
-    [DllImport("user32.dll")]
-    private static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
-
-    // Undocumented but stable since Windows 10 1903: how the app's menus are themed.
-    [DllImport("uxtheme.dll", EntryPoint = "#135")]
-    private static extern int SetPreferredAppMode(int mode);
-
-    [DllImport("uxtheme.dll", EntryPoint = "#136")]
-    private static extern void FlushMenuThemes();
 }
