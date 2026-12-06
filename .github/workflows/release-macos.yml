@@ -108,12 +108,19 @@ jobs:
       RELEASE: ${{ needs.version.outputs.release }}
       # CFBundleVersion, which Sparkle compares: it only goes up.
       BUILD: ${{ github.run_number }}
-      SPM: ${{ runner.temp }}/spm
-      ARCHIVE: ${{ runner.temp }}/Hopdrop.xcarchive
-      EXPORT: ${{ runner.temp }}/export
       DIST: ${{ github.workspace }}/dist
     steps:
       - uses: actions/checkout@v4
+
+      # The runner context isn't available to the job's env, so these are set here.
+      - name: Set the build paths
+        shell: bash
+        run: |
+          {
+            echo "SPM=$RUNNER_TEMP/spm"
+            echo "ARCHIVE=$RUNNER_TEMP/Hopdrop.xcarchive"
+            echo "EXPORT=$RUNNER_TEMP/export"
+          } >> "$GITHUB_ENV"
 
       - uses: maxim-lobanov/setup-xcode@v1
         with:
