@@ -41,13 +41,15 @@ Problems are logged to `hopdrop.log` in that folder.
 
 Windows has its own version and its own tags, apart from the other platforms:
 
-1. Add a `## <version>` section to [CHANGELOG.md](CHANGELOG.md) and commit it to main.
-2. Tag and push:
+1. Add a `## <version>` section to [CHANGELOG.md](CHANGELOG.md): what changed, briefly.
+2. Run, on an up-to-date main:
 
    ```powershell
-   git tag windows-v0.1.1
-   git push origin windows-v0.1.1
+   scripts/release-windows.ps1 0.1.2
    ```
+
+   It commits the changelog as `chore(release): windows-v0.1.2`, tags that commit
+   `windows-v0.1.2` and pushes both.
 
 [release-windows.yml](../.github/workflows/release-windows.yml) then tests the
 core, builds x64 and ARM64, makes an installer for each and publishes a

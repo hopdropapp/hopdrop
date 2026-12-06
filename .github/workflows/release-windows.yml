@@ -1,6 +1,7 @@
-# Releases Hopdrop for Windows when a windows-v* tag is pushed:
+# Releases Hopdrop for Windows when a windows-v* tag is pushed, which
+# scripts/release-windows.ps1 does:
 #
-#   git tag windows-v0.1.1 && git push origin windows-v0.1.1
+#   scripts/release-windows.ps1 0.1.2
 #
 # Each platform has its own version and its own tags (windows-v*, macos-v*, …),
 # so releasing Windows leaves the other platforms' releases as they are.
@@ -12,8 +13,8 @@
 # WINDOWS_CERTIFICATE_PASSWORD as secrets; without them the files are unsigned.
 
 name: Release Windows
-# Each run is named after what it releases: "release windows-v0.1.2".
-run-name: ${{ github.event_name == 'push' && format('release {0}', github.ref_name) || format('build windows {0} (not released)', inputs.version) }}
+# Named like the release commit scripts/release-windows.ps1 makes: "chore(release): windows-v0.1.2".
+run-name: ${{ github.event_name == 'push' && format('chore(release): {0}', github.ref_name) || format('build windows {0} (not released)', inputs.version) }}
 
 on:
   push:
