@@ -7,6 +7,15 @@
     <link>https://github.com/hopdropapp/hopdrop/releases</link>
     <language>en</language>
     <item>
+      <title>Hopdrop 0.1.6</title>
+      <link>https://github.com/hopdropapp/hopdrop/releases/tag/macos-v0.1.6</link>
+      <pubDate>Sun, 20 Dec 2026 16:16:16 GMT</pubDate>
+      <sparkle:version>12</sparkle:version>
+      <sparkle:shortVersionString>0.1.6</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/hopdropapp/hopdrop/releases/download/macos-v0.1.6/Hopdrop-0.1.6-macos.zip" length="19062815" type="application/octet-stream" sparkle:edSignature="HNO5RxSFcVrYMA8VNM51KVGFcwjcpGtIdrzGA8PKyO6nI9ne2lPyEr6+s6BPNnUCTLt7horc9xj7TZxWPm/oDQ==" />
+    </item>
+    <item>
       <title>Hopdrop 0.1.5</title>
       <link>https://github.com/hopdropapp/hopdrop/releases/tag/macos-v0.1.5</link>
       <pubDate>Sun, 06 Dec 2026 13:23:34 GMT</pubDate>
