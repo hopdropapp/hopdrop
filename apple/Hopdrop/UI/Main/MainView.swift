@@ -4,13 +4,11 @@ import SwiftUI
 /// The main window. The front shows the orbit with the side card beside it;
 /// the back holds the settings. The dock stays put while the window flips.
 struct MainView: View {
-    @Environment(AppModel.self) private var model
     @Environment(LookSettings.self) private var look
     @Environment(Store.self) private var store
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.openWindow) private var openWindow
     /// The look growing over the window after a change of style or of light
     /// and dark, and the look still under it until it covers everything.
     @State private var held: Theme?
@@ -124,19 +122,11 @@ struct MainView: View {
         .environment(\.colorScheme, theme.dark ? .dark : .light)
         .onChange(of: LookKey(target), initial: true) { DockIcon.update(for: target) }
         .onChange(of: LookKey(target)) { old, _ in showWipe(from: old, to: target) }
-        .onChange(of: model.revision, initial: true) { if !store.demo { store.sync() } }
-        .onChange(of: store.settings.coreSettings) { _, new in
-            guard !store.demo else { return }
-            Task { await model.update(new) }
-        }
         .background(WindowReader { window in
             wipe.window = window
             DockOnClose.install(on: window)
         })
-        .onAppear {
-            keys.install(store)
-            AppDelegate.openMain = { [openWindow] in openWindow(id: "main") }
-        }
+        .onAppear { keys.install(store) }
         .onDisappear { keys.remove() }
     }
 

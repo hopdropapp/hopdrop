@@ -59,6 +59,7 @@ final class AppModel {
     let deviceName: String
     private let profile: String?
     private var node: Node?
+    private var starting = false
     /// Files picked in an open panel stay readable until their transfer ends.
     private var scopedURLs: [String: [URL]] = [:]
 
@@ -70,7 +71,8 @@ final class AppModel {
     }
 
     func start() async {
-        guard node == nil else { return }
+        guard node == nil, !starting else { return }
+        starting = true
         let dataDir = URL.applicationSupportDirectory.appending(path: profile.map { "Hopdrop-\($0)" } ?? "Hopdrop")
         let startedWith = settings
         let config = NodeConfig(
@@ -85,6 +87,7 @@ final class AppModel {
         do {
             let node = try await startNode(config: config, listener: events)
             self.node = node
+            starting = false
             status = .running(id: node.id())
             peers = node.peers()
             pairedDevices = node.pairedDevices()
@@ -97,6 +100,7 @@ final class AppModel {
                 await update(latest)
             }
         } catch {
+            starting = false
             status = .failed(error.localizedDescription)
         }
     }

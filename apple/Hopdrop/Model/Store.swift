@@ -391,20 +391,53 @@ final class Store {
     private var toastTask: Task<Void, Never>?
     private var copyTask: Task<Void, Never>?
     var tickTask: Task<Void, Never>?
+    @ObservationIgnored private var lastCoreSettings: NetworkSettings
 
     init(look: LookSettings, settings: AppSettings, model: AppModel, demo: Bool) {
         self.look = look
         self.settings = settings
         self.model = model
         self.demo = demo
+        self.lastCoreSettings = settings.coreSettings
         if demo { seedDemo() } else { loadHistory() }
         updates.say = { [weak self] in self?.say($0) }
+        followModel()
+        followCoreSettings()
+        if !demo { sync() }
         sweepTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(5))
                 self?.sweepLanded()
             }
         }
+    }
+
+    /// Mirrors core events into the store even while no window is open.
+    private func followModel() {
+        withObservationTracking {
+            _ = model.revision
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.followModel()
+                if !self.demo { self.sync() }
+            }
+        }
+    }
+
+    /// Pushes setting changes (from the window or menu bar) to the core.
+    private func followCoreSettings() {
+        let current = withObservationTracking {
+            settings.coreSettings
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.followCoreSettings()
+            }
+        }
+        guard current != lastCoreSettings else { return }
+        lastCoreSettings = current
+        guard !demo else { return }
+        Task { await model.update(current) }
     }
 
     var traits: StyleTraits { look.style.traits }

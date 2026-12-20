@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct HopdropApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
+    @Environment(\.openWindow) private var openWindow
     @State private var model: AppModel
     @State private var look: LookSettings
     @State private var settings: AppSettings
@@ -29,6 +30,14 @@ struct HopdropApp: App {
     }
 
     var body: some Scene {
+        // Registered here rather than in MainView so clicking the menu bar or
+        // Dock still opens the window after a login launch with no restored windows.
+        AppDelegate.openMain = { [openWindow] in openWindow(id: "main") }
+        return scenes
+    }
+
+    @SceneBuilder
+    private var scenes: some Scene {
         Window("Hopdrop", id: "main") {
             MainView()
                 .environment(model)
@@ -37,7 +46,6 @@ struct HopdropApp: App {
                 .environment(store)
                 .preferredColorScheme(look.colorScheme)
                 .frame(minWidth: 1040, minHeight: 640)
-                .task { await model.start() }
         }
         .windowToolbarStyle(.unified)
         .defaultSize(width: 1200, height: 704)
@@ -65,12 +73,14 @@ struct AppCommands: Commands {
             Button("Check for Updates…") {
                 store.settingsTab = 5
                 withAnimation(.easeInOut(duration: 0.28)) { store.flipped = true }
+                AppDelegate.showMainWindow()
                 store.updates.check()
             }
         }
         CommandGroup(replacing: .appSettings) {
             Button("Settings…") {
                 withAnimation(.easeInOut(duration: 0.28)) { store.flipped = true }
+                AppDelegate.showMainWindow()
             }
             .keyboardShortcut(",")
         }

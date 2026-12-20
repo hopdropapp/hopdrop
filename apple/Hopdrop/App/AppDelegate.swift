@@ -14,12 +14,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static var waiting: [URL] = []
     /// The store, for the menu bar item; set before the app finishes launching.
     static weak var store: Store?
-    /// Opens the main window when there is none to bring back; set by the window's view.
+    /// Opens the main window when there is none to bring back; set by the app scene.
     static var openMain: (() -> Void)?
     private var menuBar: MenuBarItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        if let store = Self.store { menuBar = MenuBarItem(store: store) }
+        guard let store = Self.store else { return }
+        menuBar = MenuBarItem(store: store)
+        // Start the core here rather than in MainView so a login launch with
+        // no restored windows is still online and ready to receive.
+        Task { await store.model.start() }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -28,8 +32,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// The Dock icon, clicked while the window is closed, opens it again.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        if !hasVisibleWindows { Self.showMainWindow() }
-        return false
+        guard !hasVisibleWindows else { return false }
+        // Let SwiftUI fall back to opening the default scene if nothing handled it.
+        return !Self.showMainWindow()
     }
 
     /// All the files of one open, at launch too (SwiftUI's onOpenURL passes
@@ -42,14 +47,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Opens the main window again after it was closed, or brings it forward.
-    static func showMainWindow() {
+    @discardableResult
+    static func showMainWindow() -> Bool {
         if let window = NSApp.windows.first(where: { DockOnClose.isMain($0) }) {
             if window.isMiniaturized { window.deminiaturize(nil) }
             window.makeKeyAndOrderFront(nil)
-        } else {
-            openMain?()
+            NSApp.activate()
+            return true
         }
+        guard let openMain else { return false }
+        openMain()
         NSApp.activate()
+        return true
     }
 }
 
@@ -68,7 +77,7 @@ final class DockOnClose: NSObject, NSWindowDelegate {
     }
 
     static func isMain(_ window: NSWindow) -> Bool {
-        installed[ObjectIdentifier(window)] != nil
+        window.delegate is DockOnClose
     }
 
     /// Puts itself in front of the window's delegate, once SwiftUI has set it.
