@@ -3,6 +3,11 @@
 macOS versions and tags (`macos-v<version>`) are separate from the other
 platforms'. A release takes its notes from the section named after its version.
 
+## 0.1.6
+
+- Clicking the menu bar or Dock icon now opens the window after a restart with Open at login on.
+- Hopdrop now starts receiving right after you sign in, even before you open the window.
+
 ## 0.1.5
 
 - Buttons take clicks anywhere on them, not just on their icon: the light/dark, History and Settings buttons and the device bubbles no longer ignore a click near their edge.
