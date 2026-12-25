@@ -465,6 +465,7 @@ struct QRImage: View {
 struct InviteCard: View {
     @Environment(\.theme) private var theme
     @Environment(Store.self) private var store
+    @Environment(\.stageVisible) private var stageVisible
 
     var body: some View {
         // Only scroll when the window is too short for the card: a scroll
@@ -523,10 +524,12 @@ struct InviteCard: View {
         switch store.invTab {
         case 0:
             CopyRow(text: store.inviteCode, look: .words, key: "code", message: "Copied “\(store.inviteCode)”")
-            TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                let left = max(0, Int(store.inviteExpiry.timeIntervalSince(ctx.date)))
-                Small(left > 0 ? "On the DHT · expires in \(String(format: "%02d:%02d", left / 60, left % 60)) · works once"
-                               : "Expired. Open this card again for a new code.")
+            if stageVisible {
+                TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                    inviteExpiryNote(at: ctx.date)
+                }
+            } else {
+                inviteExpiryNote(at: .now)
             }
             Steps(items: [Text("Say it or send it to them."),
                           Text("In Hopdrop they click their own bubble and paste or type it."),
@@ -555,6 +558,12 @@ struct InviteCard: View {
             }
             Small("No relay, no DHT. Paste their reply within a minute of getting it.")
         }
+    }
+
+    private func inviteExpiryNote(at date: Date) -> some View {
+        let left = max(0, Int(store.inviteExpiry.timeIntervalSince(date)))
+        return Small(left > 0 ? "On the DHT · expires in \(String(format: "%02d:%02d", left / 60, left % 60)) · works once"
+                              : "Expired. Open this card again for a new code.")
     }
 }
 

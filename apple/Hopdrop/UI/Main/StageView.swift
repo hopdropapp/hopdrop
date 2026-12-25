@@ -190,6 +190,7 @@ struct StageView: View {
 private struct FlightPaths: View {
     @Environment(\.theme) private var theme
     @Environment(Store.self) private var store
+    @Environment(\.stageVisible) private var stageVisible
     var g: StageView.Geometry
     var seated: [Device]
 
@@ -204,7 +205,7 @@ private struct FlightPaths: View {
                 path.stroke(p.arc, style: StrokeStyle(lineWidth: theme.traits.arcWidth, lineCap: .round,
                                                       dash: f.asking > 0 ? [4, 8] : theme.traits.arcDash))
             }
-            TimelineView(.animation(paused: !items.contains { $0.0.flowing })) { ctx in
+            TimelineView(.animation(paused: !stageVisible || !items.contains { $0.0.flowing })) { ctx in
                 let t = ctx.date.timeIntervalSinceReferenceDate
                 ZStack {
                     ForEach(items, id: \.0.id) { f, path in
@@ -250,22 +251,121 @@ private struct FlightPaths: View {
 
 // MARK: - Bubbles
 
-/// Makes a view bob gently, offset in time by `index`. It moves 3 points,
-/// so 24 updates a second look smooth and cost far less than every frame.
+/// Makes a view bob gently, offset in time by `index`. Core Animation runs
+/// the translation in the render server, so it costs the app zero frames and
+/// emits no per-frame UpdateCycle/CATransaction signposts.
 private struct Bob: ViewModifier {
     var index: Int
+    @Environment(\.theme) private var theme
+    @Environment(Store.self) private var store
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.stageVisible) private var stageVisible
 
     func body(content: Content) -> some View {
         if reduceMotion {
             content
         } else {
-            TimelineView(.animation(minimumInterval: 1.0 / 24)) { context in
-                let t = context.date.timeIntervalSinceReferenceDate - Double(index) * 0.41
-                content.offset(y: -3 * sin(t * .pi / 2.1))
-            }
+            BobHost(
+                active: stageVisible,
+                index: index,
+                content: content
+                    .padding(.vertical, 16)
+                    .environment(\.theme, theme)
+                    .environment(store)
+                    .environment(\.colorScheme, colorScheme)
+                    .tint(theme.palette.accent)
+            )
         }
     }
+}
+
+private struct BobHost<Content: View>: NSViewRepresentable {
+    var active: Bool
+    var index: Int
+    var content: Content
+
+    func makeNSView(context: Context) -> BobLayerView<Content> {
+        let view = BobLayerView(rootView: content)
+        view.update(rootView: content, active: active, phaseOffset: Double(index) * 0.41)
+        return view
+    }
+
+    func updateNSView(_ view: BobLayerView<Content>, context: Context) {
+        view.update(rootView: content, active: active, phaseOffset: Double(index) * 0.41)
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: BobLayerView<Content>, context: Context) -> CGSize? {
+        nsView.contentSize
+    }
+}
+
+final class BobLayerView<Content: View>: NSView {
+    private let host: NSHostingView<Content>
+    private var animating = false
+    private var phaseOffset: Double = 0
+
+    init(rootView: Content) {
+        host = NSHostingView(rootView: rootView)
+        super.init(frame: .zero)
+        wantsLayer = true
+        clipsToBounds = false
+        layer?.masksToBounds = false
+        host.sizingOptions = []
+        host.wantsLayer = true
+        host.clipsToBounds = false
+        host.layer?.masksToBounds = false
+        host.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(host)
+        NSLayoutConstraint.activate([
+            host.leadingAnchor.constraint(equalTo: leadingAnchor),
+            host.trailingAnchor.constraint(equalTo: trailingAnchor),
+            host.topAnchor.constraint(equalTo: topAnchor),
+            host.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    func update(rootView: Content, active: Bool, phaseOffset: Double) {
+        host.rootView = rootView
+        self.phaseOffset = phaseOffset
+        setAnimating(active)
+    }
+
+    override func layout() {
+        super.layout()
+        if animating && host.layer?.animation(forKey: "bob") == nil {
+            start()
+        }
+    }
+
+    private func setAnimating(_ active: Bool) {
+        guard active != animating else { return }
+        animating = active
+        if active {
+            start()
+        } else {
+            host.layer?.removeAnimation(forKey: "bob")
+        }
+    }
+
+    private func start() {
+        guard let layer = host.layer else { return }
+        let anim = CABasicAnimation(keyPath: "transform.translation.y")
+        anim.fromValue = -3.0
+        anim.toValue = 3.0
+        anim.duration = 2.1
+        anim.autoreverses = true
+        anim.repeatCount = .infinity
+        anim.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        anim.isRemovedOnCompletion = false
+        anim.beginTime = CACurrentMediaTime() - phaseOffset
+        layer.add(anim, forKey: "bob")
+    }
+
+    var contentSize: CGSize { host.fittingSize }
 }
 
 /// A device on the ring, with its name and status underneath.
@@ -338,8 +438,8 @@ struct DeviceBubble: View {
             BubbleLabel(title: d.name, detail: status.text, color: status.color)
         }
         .frame(width: 170)
-        .offset(y: 20)
         .modifier(Bob(index: index))
+        .offset(y: 20)
     }
 
     private func statusText(_ f: Flight?) -> (text: String, color: Color?) {
@@ -397,6 +497,7 @@ struct BubbleLabel: View {
 struct YouBubble: View {
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.stageVisible) private var stageVisible
     var name: String
     var visible: Bool
     var detail: String
@@ -409,7 +510,7 @@ struct YouBubble: View {
         VStack(spacing: 0) {
             ZStack {
                 if visible && !reduceMotion {
-                    PulseRings(color: theme.palette.accent)
+                    PulseRings(color: theme.palette.accent, active: stageVisible)
                         .frame(width: 180, height: 180)
                         .allowsHitTesting(false)
                 }
@@ -453,11 +554,13 @@ struct YouBubble: View {
 /// them in the render server, so they cost the app nothing per frame.
 private struct PulseRings: NSViewRepresentable {
     var color: Color
+    var active: Bool
 
     func makeNSView(context: Context) -> PulseView { PulseView() }
 
     func updateNSView(_ view: PulseView, context: Context) {
         view.color = NSColor(color).cgColor
+        view.active = active
     }
 }
 
@@ -465,6 +568,12 @@ final class PulseView: NSView {
     private let rings = [CAShapeLayer(), CAShapeLayer()]
     var color: CGColor = .clear {
         didSet { rings.forEach { $0.strokeColor = color } }
+    }
+    var active = true {
+        didSet {
+            guard active != oldValue else { return }
+            if active { start() } else { stop() }
+        }
     }
 
     override init(frame: NSRect) {
@@ -481,6 +590,7 @@ final class PulseView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func layout() {
@@ -494,7 +604,7 @@ final class PulseView: NSView {
             ring.path = CGPath(roundedRect: tile, cornerWidth: 30, cornerHeight: 30, transform: nil)
         }
         CATransaction.commit()
-        if rings[0].animation(forKey: "pulse") == nil { start() }
+        if active && rings[0].animation(forKey: "pulse") == nil { start() }
     }
 
     private func start() {
@@ -515,6 +625,13 @@ final class PulseView: NSView {
             // The second ring runs half a cycle behind the first.
             group.beginTime = now - Double(i) * 1.4
             ring.add(group, forKey: "pulse")
+        }
+    }
+
+    private func stop() {
+        for ring in rings {
+            ring.removeAnimation(forKey: "pulse")
+            ring.opacity = 0
         }
     }
 }
@@ -554,9 +671,10 @@ struct AddBubble: View {
 /// Someone knocking: a bubble with a warm halo.
 struct KnockBubble: View {
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.stageVisible) private var stageVisible
     var knock: Knock
     var action: () -> Void
-    @State private var pulse = false
 
     var body: some View {
         let p = theme.palette
@@ -569,9 +687,9 @@ struct KnockBubble: View {
                     .frame(width: 56, height: 56)
                     .surface(shape, fill: p.bub, border: Stroke(width: 2, dash: [], color: p.warnFg), shadows: p.bubShadow)
                     .background {
-                        shape.fill(p.warnBg).frame(width: 84, height: 84)
-                            .scaleEffect(pulse ? 1.08 : 0.94)
-                            .opacity(0.8)
+                        KnockHalo(shape: shape, color: p.warnBg, active: stageVisible && !reduceMotion)
+                            .frame(width: 84, height: 84)
+                            .allowsHitTesting(false)
                     }
             }
             .buttonStyle(.plain)
@@ -581,9 +699,76 @@ struct KnockBubble: View {
         }
         .frame(width: 170)
         .offset(y: 20)
-        .onAppear {
-            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { pulse = true }
-        }
+    }
+}
+
+/// Pulsing halo behind `KnockBubble`, driven by Core Animation in the render server.
+private struct KnockHalo: NSViewRepresentable {
+    var shape: AnyInsettableShape
+    var color: Color
+    var active: Bool
+
+    func makeNSView(context: Context) -> KnockHaloView { KnockHaloView() }
+
+    func updateNSView(_ view: KnockHaloView, context: Context) {
+        view.update(shape: shape, color: NSColor(color).cgColor, active: active)
+    }
+}
+
+final class KnockHaloView: NSView {
+    private let halo = CAShapeLayer()
+    private var shape: AnyInsettableShape?
+    private var active = false
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        clipsToBounds = false
+        layer?.masksToBounds = false
+        halo.opacity = 0.8
+        layer?.addSublayer(halo)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    func update(shape: AnyInsettableShape, color: CGColor, active: Bool) {
+        self.shape = shape
+        halo.fillColor = color
+        updatePath()
+        guard active != self.active else { return }
+        self.active = active
+        if active { start() } else { halo.removeAnimation(forKey: "halo") }
+    }
+
+    override func layout() {
+        super.layout()
+        updatePath()
+        if active && halo.animation(forKey: "halo") == nil { start() }
+    }
+
+    private func updatePath() {
+        guard let shape, !bounds.isEmpty else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        halo.frame = bounds
+        halo.path = shape.path(in: bounds).cgPath
+        CATransaction.commit()
+    }
+
+    private func start() {
+        let scale = CABasicAnimation(keyPath: "transform.scale")
+        scale.fromValue = 0.94
+        scale.toValue = 1.08
+        scale.duration = 0.9
+        scale.autoreverses = true
+        scale.repeatCount = .infinity
+        scale.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        scale.isRemovedOnCompletion = false
+        halo.add(scale, forKey: "halo")
     }
 }
 

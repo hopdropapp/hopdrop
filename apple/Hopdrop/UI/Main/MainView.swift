@@ -15,6 +15,7 @@ struct MainView: View {
     @State private var wipe = WipeOverlay()
     @State private var wipeTask: Task<Void, Never>?
     @State private var keys = KeyMonitor()
+    @State private var visibility = WindowVisibility()
     /// The window's turn, 0 for the stage and 180 for settings. It follows
     /// `store.flipped` with its own animation, so a flip asked for from the
     /// toolbar turns the same way as one from the menu or the keyboard.
@@ -40,6 +41,7 @@ struct MainView: View {
         VStack(spacing: 0) {
             ZStack {
                 front
+                    .environment(\.stageVisible, visibility.isVisible && !store.flipped)
                     .modifier(FlipFace(angle: angle, back: false, flat: reduceMotion))
                     .allowsHitTesting(!store.flipped)
                     .accessibilityHidden(store.flipped)
@@ -124,10 +126,14 @@ struct MainView: View {
         .onChange(of: LookKey(target)) { old, _ in showWipe(from: old, to: target) }
         .background(WindowReader { window in
             wipe.window = window
+            visibility.attach(to: window)
             DockOnClose.install(on: window)
         })
         .onAppear { keys.install(store) }
-        .onDisappear { keys.remove() }
+        .onDisappear {
+            keys.remove()
+            visibility.detach()
+        }
     }
 
     private var front: some View {
@@ -324,6 +330,77 @@ private struct ViewReader: NSViewRepresentable {
             super.viewDidMoveToWindow()
             if window != nil { found(self) }
         }
+    }
+}
+
+private struct StageVisibleKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+extension EnvironmentValues {
+    /// Whether the main stage is actually visible on screen and facing front.
+    /// Continuous animations pause when the window is hidden, minimized,
+    /// occluded, or flipped to Settings.
+    var stageVisible: Bool {
+        get { self[StageVisibleKey.self] }
+        set { self[StageVisibleKey.self] = newValue }
+    }
+}
+
+/// Tracks whether the main window is visible on screen (not closed/ordered out,
+/// minimized, hidden, or completely covered by another window).
+@Observable
+@MainActor
+final class WindowVisibility {
+    private(set) var isVisible = true
+    @ObservationIgnored private weak var window: NSWindow?
+    @ObservationIgnored private nonisolated(unsafe) var tokens: [NSObjectProtocol] = []
+
+    deinit {
+        for token in tokens { NotificationCenter.default.removeObserver(token) }
+    }
+
+    func attach(to window: NSWindow) {
+        if self.window === window {
+            DispatchQueue.main.async { [weak self] in self?.refresh() }
+            return
+        }
+        detach()
+        self.window = window
+        let nc = NotificationCenter.default
+        let windowEvents: [Notification.Name] = [
+            NSWindow.didChangeOcclusionStateNotification,
+            NSWindow.didMiniaturizeNotification,
+            NSWindow.didDeminiaturizeNotification,
+            NSWindow.willCloseNotification,
+        ]
+        for name in windowEvents {
+            tokens.append(nc.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refresh() }
+            })
+        }
+        for name in [NSApplication.didHideNotification, NSApplication.didUnhideNotification] {
+            tokens.append(nc.addObserver(forName: name, object: NSApp, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refresh() }
+            })
+        }
+        DispatchQueue.main.async { [weak self] in self?.refresh() }
+    }
+
+    func detach() {
+        for token in tokens { NotificationCenter.default.removeObserver(token) }
+        tokens.removeAll()
+        window = nil
+    }
+
+    private func refresh() {
+        guard let window else {
+            if isVisible { isVisible = false }
+            return
+        }
+        let next = window.isVisible && !window.isMiniaturized && !NSApp.isHidden
+            && window.occlusionState.contains(.visible)
+        if next != isVisible { isVisible = next }
     }
 }
 
