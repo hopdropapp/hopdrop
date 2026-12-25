@@ -46,18 +46,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Self.showMainWindow()
     }
 
+    /// The main window, whether or not `DockOnClose` has attached to it yet.
+    private static func mainWindow() -> NSWindow? {
+        NSApp.windows.first {
+            DockOnClose.isMain($0) || $0.identifier?.rawValue == "main"
+                || $0.identifier?.rawValue.hasPrefix("main-") == true
+        }
+    }
+
     /// Opens the main window again after it was closed, or brings it forward.
     @discardableResult
     static func showMainWindow() -> Bool {
-        if let window = NSApp.windows.first(where: { DockOnClose.isMain($0) }) {
+        // Clicking the menu bar icon does not activate the app, and macOS 14+'s
+        // cooperative `NSApp.activate()` is ignored while another app is active
+        // (such as after a login launch with no windows). Unhide and activate
+        // unconditionally before ordering or opening the window.
+        NSApp.unhide(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        if let window = mainWindow() {
             if window.isMiniaturized { window.deminiaturize(nil) }
             window.makeKeyAndOrderFront(nil)
-            NSApp.activate()
             return true
         }
         guard let openMain else { return false }
         openMain()
-        NSApp.activate()
+        // SwiftUI may create the window on the next turn; surface it then too.
+        DispatchQueue.main.async {
+            guard let window = mainWindow() else { return }
+            NSApp.activate(ignoringOtherApps: true)
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
+        }
         return true
     }
 }
