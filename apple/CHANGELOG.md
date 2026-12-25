@@ -3,6 +3,11 @@
 macOS versions and tags (`macos-v<version>`) are separate from the other
 platforms'. A release takes its notes from the section named after its version.
 
+## 0.1.7
+
+- Stop redrawing in the background when idle or after closing the window, so Hopdrop no longer floods macOS performance logs or keeps waking the display loop while hidden.
+- Clicking the menu bar icon now brings Hopdrop to the front even when another app is active or after a restart with Open at login on.
+
 ## 0.1.6
 
 - Clicking the menu bar or Dock icon now opens the window after a restart with Open at login on.
