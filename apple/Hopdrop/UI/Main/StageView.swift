@@ -256,6 +256,8 @@ private struct FlightPaths: View {
 /// emits no per-frame UpdateCycle/CATransaction signposts.
 private struct Bob: ViewModifier {
     var index: Int
+    /// The part that takes clicks and drops, at the top middle of the content.
+    var target: CGSize
     @Environment(\.theme) private var theme
     @Environment(Store.self) private var store
     @Environment(\.colorScheme) private var colorScheme
@@ -269,8 +271,9 @@ private struct Bob: ViewModifier {
             BobHost(
                 active: stageVisible,
                 index: index,
+                target: target,
                 content: content
-                    .padding(.vertical, 16)
+                    .padding(.vertical, BobMetrics.margin)
                     .environment(\.theme, theme)
                     .environment(store)
                     .environment(\.colorScheme, colorScheme)
@@ -280,13 +283,19 @@ private struct Bob: ViewModifier {
     }
 }
 
+private enum BobMetrics {
+    /// Room above and below the content for its shadow and its movement.
+    static let margin: CGFloat = 16
+}
+
 private struct BobHost<Content: View>: NSViewRepresentable {
     var active: Bool
     var index: Int
+    var target: CGSize
     var content: Content
 
     func makeNSView(context: Context) -> BobLayerView<Content> {
-        let view = BobLayerView(rootView: content)
+        let view = BobLayerView(rootView: content, target: target)
         view.update(rootView: content, active: active, phaseOffset: Double(index) * 0.41)
         return view
     }
@@ -304,14 +313,18 @@ final class BobLayerView<Content: View>: NSView {
     private let host: NSHostingView<Content>
     private var animating = false
     private var phaseOffset: Double = 0
+    private let target: CGSize
 
-    init(rootView: Content) {
+    init(rootView: Content, target: CGSize) {
         host = NSHostingView(rootView: rootView)
+        self.target = target
         super.init(frame: .zero)
         wantsLayer = true
         clipsToBounds = false
         layer?.masksToBounds = false
-        host.sizingOptions = []
+        // `contentSize` reads this. Without it the view is 0 × 0: the bubble
+        // still draws, past its bounds, but no click or drop can reach it.
+        host.sizingOptions = .intrinsicContentSize
         host.wantsLayer = true
         host.clipsToBounds = false
         host.layer?.masksToBounds = false
@@ -327,6 +340,15 @@ final class BobLayerView<Content: View>: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    /// Only the bubble itself. A hosting view claims its whole frame, and the
+    /// empty part of this one can lie over a neighbour.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let p = convert(point, from: superview)
+        let area = NSRect(x: bounds.midX - target.width / 2, y: bounds.maxY - BobMetrics.margin - target.height,
+                          width: target.width, height: target.height)
+        return area.contains(p) ? super.hitTest(point) : nil
+    }
 
     func update(rootView: Content, active: Bool, phaseOffset: Double) {
         host.rootView = rootView
@@ -376,6 +398,7 @@ struct DeviceBubble: View {
     var index: Int
     @State private var hovering = false
     @State private var targeted = false
+    private static let size = CGSize(width: 56, height: 56)
 
     var body: some View {
         let p = theme.palette
@@ -391,7 +414,7 @@ struct DeviceBubble: View {
                 Image(systemName: d.icon.symbol)
                     .font(.system(size: 20, weight: .regular))
                     .foregroundStyle(p.bubIcon)
-                    .frame(width: 56, height: 56)
+                    .frame(width: Self.size.width, height: Self.size.height)
                     .surface(shape, fill: p.bub, border: d.ring == .far ? (p.bubFarBorder ?? p.bubBorder) : p.bubBorder,
                              shadows: p.bubShadow)
                     .overlay {
@@ -438,7 +461,7 @@ struct DeviceBubble: View {
             BubbleLabel(title: d.name, detail: status.text, color: status.color)
         }
         .frame(width: 170)
-        .modifier(Bob(index: index))
+        .modifier(Bob(index: index, target: Self.size))
         .offset(y: 20)
     }
 
